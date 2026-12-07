@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EngagementArtifactPanel } from "@/components/engagement-artifact-panel";
 
 type AdminEngagement = {
   id: string; projectId: string; projectName: string; createdByAccountId: string;
@@ -57,6 +58,7 @@ export function AdminEngagements({ initialEngagements }: { initialEngagements: A
           <div><strong>{engagement.projectName}</strong><small>{engagement.serviceArea.replaceAll("_", " ")} · {engagement.ecosystem}</small><small>Account {engagement.createdByAccountId}</small></div>
           <p><strong>{engagement.status.replaceAll("_", " ")}</strong><br />Authorization: {engagement.authorizationState.replaceAll("_", " ")}</p>
           <details className="admin-review-application"><summary>Review requested scope</summary><p>{engagement.scope}</p></details>
+          <EngagementArtifactPanel engagementId={engagement.id} audience="admin" enabled={["scheduled", "active", "remediation", "retesting"].includes(engagement.status)} />
           {engagement.status === "requested" ? <button className="button button-outline" disabled={pending === engagement.id} onClick={() => void act(engagement.id, "qualify", { note: "Scope, conflicts, capacity, and capability review started." })} type="button">Start qualification</button> : null}
           {["requested", "qualifying", "quoted"].includes(engagement.status) ? <form className="admin-deliverable-form" onSubmit={(event) => quote(event, engagement)}>
             <label><span>Quoted scope</span><textarea defaultValue={engagement.scope} minLength={50} maxLength={8000} name="scope" required /></label>

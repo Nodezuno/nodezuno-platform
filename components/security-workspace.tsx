@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EngagementArtifactPanel } from "@/components/engagement-artifact-panel";
 
 type Project = { id: string; name: string; summary: string; state: string; engagementCount?: number };
 type Quote = { scope: string; exclusions: string; terms: string; deliverables: string[]; schedule: string; amountMinor: number; currency: "USD"; milestones: { label: string; amountMinor: number }[] };
@@ -168,6 +169,7 @@ export function SecurityWorkspace({
             <div><strong>{engagement.projectName}</strong><span>{engagement.serviceArea.replaceAll("_", " ")} · {engagement.ecosystem}</span></div>
             <p><strong>Status:</strong> {engagement.status.replaceAll("_", " ")} · <strong>Authorization:</strong> {engagement.authorizationState.replaceAll("_", " ")}</p>
             <p>{engagement.scope}</p>
+            <EngagementArtifactPanel engagementId={engagement.id} audience="owner" enabled={["scheduled", "active", "remediation", "retesting"].includes(engagement.status)} />
             {(findingRecords[engagement.id] ?? []).length > 0 ? <section className="customer-finding-list" aria-label={`Confirmed findings for ${engagement.projectName}`}>
               <h4>Confirmed security findings</h4>
               {(findingRecords[engagement.id] ?? []).map((finding) => <article className="engagement-quote" key={finding.id}>

@@ -1,5 +1,5 @@
 import { getDatabase } from "../database-binding.ts";
-import { sha256Hex } from "../crypto.ts";
+import { privateHash } from "../crypto.ts";
 import { HttpProblem } from "../http.ts";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -59,7 +59,7 @@ export async function prepareEngagementArtifact(options: { engagementId: string;
   if (Number(storedBytes?.totalBytes ?? 0) + sizeBytes > 512 * 1024 * 1024) throw new HttpProblem(429, "artifact_storage_limit_reached", "This engagement has reached its 512 MB evidence storage limit.");
   const id = crypto.randomUUID();
   const objectKey = `engagements/${options.engagementId}/${id}`;
-  const actorHash = await sha256Hex(options.accountId);
+  const actorHash = await privateHash("security-engagement-artifact-owner", options.accountId);
   const inserted = await db.batch([
     db.prepare(`INSERT INTO security_engagement_artifacts
       (id, engagement_id, uploaded_by_account_id, object_key, file_name, content_type, size_bytes, sha256, created_at)
@@ -133,7 +133,7 @@ export async function completeEngagementArtifact(options: { engagementId: string
       WHERE id = ? AND state = 'upload_pending'`).bind(etag, version, now, row.id),
     db.prepare(`INSERT INTO security_engagement_artifact_events (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
       SELECT ?, ?, 'upload_verified', ?, ?, ? WHERE EXISTS (SELECT 1 FROM security_engagement_artifacts WHERE id = ? AND state = 'available' AND uploaded_at = ?)`)
-      .bind(crypto.randomUUID(), row.id, await sha256Hex(options.accountId), JSON.stringify({ sha256: row.sha256, sizeBytes: row.sizeBytes, storageEtag: etag, storageVersionId: version }), now, row.id, now),
+      .bind(crypto.randomUUID(), row.id, await privateHash("security-engagement-artifact-owner", options.accountId), JSON.stringify({ sha256: row.sha256, sizeBytes: row.sizeBytes, storageEtag: etag, storageVersionId: version }), now, row.id, now),
   ]);
   if (Number(updated[0]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "artifact_state_conflict", "The evidence file changed while it was verified.");
   return publicArtifact({ ...row, state: "available", storageEtag: etag, storageVersionId: version, uploadedAt: now });
@@ -175,7 +175,7 @@ export async function downloadAdminEngagementArtifact(options: { engagementId: s
   const now = Date.now();
   await db.prepare(`INSERT INTO security_engagement_artifact_events (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
     VALUES (?, ?, 'admin_downloaded', ?, ?, ?)`)
-    .bind(crypto.randomUUID(), row.id, await sha256Hex(options.actorEmail.trim().toLowerCase()), JSON.stringify({ storageEtag: row.storageEtag, storageVersionId: row.storageVersionId }), now).run();
+    .bind(crypto.randomUUID(), row.id, await privateHash("security-engagement-artifact-admin", options.actorEmail.trim().toLowerCase()), JSON.stringify({ storageEtag: row.storageEtag, storageVersionId: row.storageVersionId }), now).run();
   return new Response(object.body, { headers: {
     "Cache-Control": "private, no-store, max-age=0", "Content-Disposition": `attachment; filename="${row.fileName}"`,
     "Content-Length": String(row.sizeBytes), "Content-Type": row.contentType, "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
