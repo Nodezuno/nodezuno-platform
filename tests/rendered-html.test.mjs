@@ -387,8 +387,10 @@ test("metadata ignores hostile forwarded hosts", async () => {
   });
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /https:\/\/nodezuno\.com\/og-cybersecurity\.png/);
-  assert.doesNotMatch(html, /evil\.example|javascript:/);
+  const metadataUrl = new URL("https://nodezuno.com/og-cybersecurity.png");
+  assert.ok(html.includes(`property="og:image" content="${metadataUrl.href}"`));
+  assert.ok(!html.includes("evil.example"));
+  assert.ok(!html.includes("javascript:"));
 });
 
 function escapeRegularExpression(value) {
