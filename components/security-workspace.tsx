@@ -16,18 +16,21 @@ type CustomerFinding = {
   summary: string; impact: string; recommendation: string;
   severityRationale: string; state: string; createdAt: number; riskAcceptedAt: number | null;
 };
+type CustomerReport = { id: string; engagementId: string; version: number; title: string; bodyMarkdown: string; contentHash: string; state: string; publishedAt: number | null; publicationState: string | null };
 
 export function SecurityWorkspace({
-  initialProjects, initialEngagements, initialFindings = {}, available = true,
+  initialProjects, initialEngagements, initialFindings = {}, initialReports = {}, available = true,
 }: {
   initialProjects: Project[];
   initialEngagements: Engagement[];
   initialFindings?: Record<string, CustomerFinding[]>;
+  initialReports?: Record<string, CustomerReport[]>;
   available?: boolean;
 }) {
   const [projects, setProjects] = useState(initialProjects);
   const [engagements, setEngagements] = useState(initialEngagements);
   const [findingRecords, setFindingRecords] = useState(initialFindings);
+  const [reportRecords, setReportRecords] = useState(initialReports);
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -111,6 +114,25 @@ export function SecurityWorkspace({
     finally { setBusy(false); }
   }
 
+  async function publicationDecision(engagementId: string, reportId: string, revoke = false) {
+    if (!revoke && !window.confirm("Do you authorize Nodezuno to publish this exact approved report publicly? It may contain security details. You can revoke publication later.")) return;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/v1/engagements/${engagementId}/reports`, {
+        method: revoke ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(revoke ? { reportId } : { reportId, consent: true }),
+      });
+      const body = await response.json() as { title?: string; detail?: string };
+      if (!response.ok) throw new Error(body.title ?? body.detail ?? "The publication consent could not be saved.");
+      const reports = await fetch(`/api/v1/engagements/${engagementId}/reports`, { cache: "no-store" });
+      const result = await reports.json() as { data?: { reports?: CustomerReport[] } };
+      if (reports.ok && result.data?.reports) setReportRecords((current) => ({ ...current, [engagementId]: result.data!.reports! }));
+      setNotice({ error: false, text: revoke ? "Publication consent revoked. The public report is no longer available." : "Publication consent recorded. Nodezuno must still publish the report after a separate review." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The publication consent could not be saved." }); }
+    finally { setBusy(false); }
+  }
+
   return (
     <section className="security-workspace" aria-labelledby="security-workspace-title">
       <div className="account-heading">
@@ -155,6 +177,15 @@ export function SecurityWorkspace({
                 <p>{finding.summary}</p><p><strong>Impact:</strong> {finding.impact}</p>
                 <p><strong>Recommended remediation:</strong> {finding.recommendation}</p><p><strong>Severity rationale:</strong> {finding.severityRationale}</p>
                 {finding.state === "risk_pending" ? <div className="account-actions"><p>Nodezuno requested a decision on the remaining risk. Your response does not authorize additional testing.</p><button className="button button-solid" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, true)} type="button">Accept documented risk</button><button className="button button-outline" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, false)} type="button">Decline</button></div> : null}
+              </article>)}
+            </section> : null}
+            {(reportRecords[engagement.id] ?? []).length > 0 ? <section className="customer-finding-list" aria-label={`Approved reports for ${engagement.projectName}`}>
+              <h4>Approved security reports</h4>
+              {(reportRecords[engagement.id] ?? []).map((report) => <article className="engagement-quote" key={report.id}>
+                <h5>{report.title} · version {report.version}</h5>
+                <p>Content SHA-256: <code>{report.contentHash}</code></p>
+                <details><summary>View approved report</summary><pre className="security-report-content">{report.bodyMarkdown}</pre></details>
+                {report.publicationState === "published" ? <><p>This report is public under your consent.</p><a href={`/api/v1/public/reports/${report.id}`} rel="noreferrer" target="_blank">View public report record</a><button className="button button-outline" disabled={busy} onClick={() => void publicationDecision(engagement.id, report.id, true)} type="button">Revoke publication consent</button></> : <button className="button button-outline" disabled={busy} onClick={() => void publicationDecision(engagement.id, report.id)} type="button">Authorize public publication</button>}
               </article>)}
             </section> : null}
             {engagement.quote ? <div className="engagement-quote">

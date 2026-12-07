@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { AdminEngagements } from "@/components/admin-engagements";
 import { AdminFindings } from "@/components/admin-findings";
+import { AdminReports } from "@/components/admin-reports";
 import { AdminReviewOrders } from "@/components/admin-review-orders";
 import { isAdminEmail } from "@/lib/server/admin";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/server/review-commerce";
 import { listAdminEngagements } from "@/lib/server/engagements";
 import { listAdminFindings } from "@/lib/server/findings";
+import { listAdminReports } from "@/lib/server/reports";
 
 export const dynamic = "force-dynamic";
 
@@ -63,17 +65,19 @@ export default async function AdminPage() {
         reviewOrders: AdminReviewOrderView[];
         engagements: Awaited<ReturnType<typeof listAdminEngagements>>;
         findings: Awaited<ReturnType<typeof listAdminFindings>>;
+        reports: Awaited<ReturnType<typeof listAdminReports>>;
       }
     | undefined;
 
   try {
-    const [submissions, status, chains, reviewOrderRows, engagements, findings] = await Promise.all([
+    const [submissions, status, chains, reviewOrderRows, engagements, findings, reports] = await Promise.all([
       listAdminSubmissions(),
       listPublicStatus(),
       listPublicChains(),
       listAdminReviewOrders(),
       listAdminEngagements(),
       listAdminFindings(),
+      listAdminReports(),
     ]);
     operations = {
       submissions,
@@ -82,6 +86,7 @@ export default async function AdminPage() {
       reviewOrders: await Promise.all(reviewOrderRows.map(adminReviewOrder)),
       engagements,
       findings,
+      reports,
     };
   } catch {
     return (
@@ -131,6 +136,7 @@ export default async function AdminPage() {
           />
           <AdminEngagements initialEngagements={operations.engagements} />
           <AdminFindings initialFindings={operations.findings} engagements={operations.engagements} />
+          <AdminReports initialReports={operations.reports} engagements={operations.engagements} />
           <AdminReviewOrders initialOrders={operations.reviewOrders} />
         </div>
       </section>

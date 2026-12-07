@@ -232,10 +232,11 @@ export async function createReviewOrder(options: {
 }
 
 function directCheckoutScope(input: ReviewOrderInput): string {
+  // Historical snapshot generation only. Legacy order creation is closed to callers.
   return [
-    `One frozen upgrade to the already-audited or reviewed protocol identified in this order on ${input.targetChain}.`,
-    `The service covers the submitted release boundary of up to ${input.affectedContracts} affected contracts, programs, or modules and ${input.changedLines} materially changed protocol code lines.`,
-    "It includes one evidence-backed review report, one human-signed Proceed, Remediate, or Hold recommendation, and one consolidated fix review.",
+    `One historical frozen upgrade to the previously audited or reviewed protocol identified in this order on ${input.targetChain}.`,
+    `The archived service record covers the submitted release boundary of up to ${input.affectedContracts} affected contracts, programs, or modules and ${input.changedLines} materially changed protocol code lines.`,
+    "Its archived deliverables included an evidence-backed review report, a human-signed Proceed, Remediate, or Hold recommendation, and one consolidated fix review.",
   ].join(" ");
 }
 

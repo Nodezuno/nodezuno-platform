@@ -6,6 +6,7 @@ import test from "node:test";
 import { createEngagement, createProject } from "../lib/server/engagements/index.ts";
 import { getDatabase } from "../lib/server/database-binding.ts";
 import { adminUpdateFinding, createDraftFinding, decideFindingRisk, listAdminFindings, listCustomerFindings } from "../lib/server/findings/index.ts";
+import { approveSecurityReport, createReportDraft, grantReportPublicationConsent, listCustomerReports, listPublicReport, publishConsentedReport, revokeReportPublication } from "../lib/server/reports/index.ts";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
 
@@ -98,6 +99,31 @@ test("security finding drafts require independent evidence review and owner acce
       WHERE finding_id = ? AND event_type = 'finding.risk_accepted' ORDER BY created_at DESC LIMIT 1`).bind(riskFinding.id).first();
     assert.match(decisionEvent.actor_account_hash, /^[0-9a-f]{64}$/);
     assert.equal(decisionEvent.actor_account_hash.includes(owner), false);
+
+    const reportDraft = await createReportDraft({
+      engagementId: engagement.id,
+      actorEmail: "report-author@nodezuno.com",
+      body: { title: "Example Protocol security assessment", bodyMarkdown: "## Scope and context\n\nThis report describes a bounded assessment, its assumptions, limitations, methods, and coverage. The included finding snapshot records the independently confirmed issues for this engagement." },
+    });
+    assert.equal(reportDraft.state, "draft");
+    assert.equal((await listCustomerReports(engagement.id, owner)).length, 0);
+    await assert.rejects(approveSecurityReport({ id: reportDraft.id, actorEmail: "report-author@nodezuno.com" }), (error) => error?.code === "independent_report_review_required");
+    const approvedReport = await approveSecurityReport({ id: reportDraft.id, actorEmail: "report-reviewer@nodezuno.com" });
+    assert.equal(approvedReport.state, "approved");
+    assert.equal((await listCustomerReports(engagement.id, owner)).length, 1);
+    await assert.rejects(grantReportPublicationConsent({ id: reportDraft.id, accountId: "different-account", consent: true }), (error) => error?.status === 404);
+    await assert.rejects(listPublicReport(reportDraft.id), (error) => error?.status === 404);
+    await grantReportPublicationConsent({ id: reportDraft.id, accountId: owner, consent: true });
+    await assert.rejects(listPublicReport(reportDraft.id), (error) => error?.status === 404);
+    const publication = await publishConsentedReport({ id: reportDraft.id, actorEmail: "publisher@nodezuno.com" });
+    assert.equal(publication.published, true);
+    const publicReport = await listPublicReport(reportDraft.id);
+    assert.equal(publicReport.contentHash, reportDraft.contentHash);
+    assert.equal(Object.hasOwn(publicReport, "engagementId"), false);
+    assert.equal(Object.hasOwn(publicReport, "findingSetHash"), false);
+    await assert.rejects(db.prepare("UPDATE security_reports SET body_markdown = 'tampered' WHERE id = ?").bind(reportDraft.id).run(), /immutable/);
+    await revokeReportPublication({ id: reportDraft.id, accountId: owner });
+    await assert.rejects(listPublicReport(reportDraft.id), (error) => error?.status === 404);
   } finally {
     closeSqliteDatabase(pathname);
     for (const [name, value] of Object.entries(previous)) {
