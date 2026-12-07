@@ -67,7 +67,9 @@ function view(row: EngagementRow): EngagementView {
   if (row.quoteJson) {
     try { quote = JSON.parse(row.quoteJson) as EngagementQuote; } catch { quote = null; }
   }
-  const { quoteJson: _quoteJson, ...rest } = row;
+  const rest = Object.fromEntries(
+    Object.entries(row).filter(([key]) => key !== "quoteJson"),
+  ) as Omit<EngagementRow, "quoteJson">;
   return { ...rest, quote };
 }
 
@@ -141,7 +143,9 @@ export async function createProject(options: { accountId: string; key: string; b
     .bind(options.accountId, options.key).first<Record<string, unknown>>();
   if (existing) {
     if (existing.requestHash !== requestHash) throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different project details.");
-    const { requestHash: _hash, ...project } = existing;
+    const project = Object.fromEntries(
+      Object.entries(existing).filter(([key]) => key !== "requestHash"),
+    );
     return { project, replayed: true };
   }
   const id = crypto.randomUUID();
@@ -159,7 +163,9 @@ export async function createProject(options: { accountId: string; key: string; b
     .bind(options.accountId, options.key).first<ProjectSummary & { requestHash: string }>();
   if (!stored) throw new HttpProblem(503, "project_unavailable", "The project workspace could not be read after storage.");
   if (stored.requestHash !== requestHash) throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different project details.");
-  const { requestHash: _hash, ...project } = stored;
+  const project = Object.fromEntries(
+    Object.entries(stored).filter(([key]) => key !== "requestHash"),
+  );
   return { project, replayed: Number(inserted.meta?.changes ?? 0) !== 1 };
 }
 

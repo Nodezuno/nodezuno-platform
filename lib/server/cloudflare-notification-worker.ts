@@ -311,7 +311,6 @@ async function hydrateMessage(
     const name = safeLine(order.contactName);
     if (["deposit_verified", "balance_verified", "payment_reconciled"].includes(String(payload.action))) {
       const payment = await paymentConfirmation(db, order.id, String(payload.action), String(payload.confirmationId ?? ""));
-      const phaseLabel = payment.phase === "deposit" ? "scheduling deposit" : "final balance";
       const amount = atomicDisplay(payment.receivedAmountAtomic);
       const tx = payment.transactionHash;
       const txUrl = `https://etherscan.io/tx/${tx}`;

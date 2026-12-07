@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 type AccountDataExportProps = {
@@ -21,6 +22,7 @@ export function AccountDataExport({
   betterAuthManaged,
 }: AccountDataExportProps) {
   const [state, setState] = useState<ExportState>({ status: "idle" });
+  const router = useRouter();
 
   async function downloadExport() {
     setState({ status: "downloading" });
@@ -111,9 +113,7 @@ export function AccountDataExport({
           "The current session could not be closed. Try again.",
         );
       }
-      window.location.assign(
-        "/login?return_to=%2Faccount%23data-export",
-      );
+      router.push("/login?return_to=%2Faccount%23data-export");
     } catch (error) {
       setState({
         status: "error",

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   type FormEvent,
   type RefObject,
@@ -64,6 +65,7 @@ export function AccountSecurity({
   hostSignOutPath,
   identifier,
 }: AccountSecurityProps) {
+  const router = useRouter();
   const [sessionState, setSessionState] =
     useState<SessionHistoryState>({
       status: betterAuthManaged ? "loading" : "idle",
@@ -262,7 +264,7 @@ export function AccountSecurity({
         {},
         "Your sessions were revoked, but the browser cookie could not be cleared.",
       );
-      window.location.assign("/login?return_to=%2Faccount");
+      router.push("/login?return_to=%2Faccount");
     } catch (error) {
       setNotice({
         message: errorMessage(
@@ -284,7 +286,7 @@ export function AccountSecurity({
         {},
         "We could not close this session.",
       );
-      window.location.assign("/login?return_to=%2Faccount");
+      router.push("/login?return_to=%2Faccount");
     } catch (error) {
       setNotice({
         message: errorMessage(

@@ -1,4 +1,5 @@
 import { getDatabase } from "../database-binding.ts";
+import { consumeRateLimit } from "../database.ts";
 import { privateHash } from "../crypto.ts";
 import { HttpProblem } from "../http.ts";
 
@@ -43,6 +44,7 @@ export async function prepareEngagementArtifact(options: { engagementId: string;
   const bucket = await requireBucket(options.bucket);
   const db = await getDatabase();
   await requireOwner(db, options.engagementId, options.accountId);
+  await limitArtifactActor("prepare", options.accountId, 20, 60 * 60_000);
   const now = Date.now();
   const stale = await db.prepare(`SELECT object_key AS objectKey FROM security_engagement_artifacts
     WHERE engagement_id = ? AND uploaded_by_account_id = ? AND state = 'upload_pending' AND created_at <= ? LIMIT 50`)
@@ -88,6 +90,7 @@ export async function uploadEngagementArtifact(options: {
   if (!row) throw new HttpProblem(404, "artifact_not_found", "The evidence file was not found.");
   if (row.state !== "upload_pending" || Date.now() - row.createdAt > 30 * 60_000) throw new HttpProblem(409, "artifact_upload_closed", "This evidence upload is no longer open.");
   await requireOwner(db, options.engagementId, options.accountId);
+  await limitArtifactActor("upload", options.accountId, 20, 60 * 60_000);
   if (!options.contentLength || !/^\d{1,9}$/.test(options.contentLength) || Number(options.contentLength) !== row.sizeBytes ||
       options.contentType?.split(";", 1)[0]?.trim().toLowerCase() !== row.contentType || options.sha256?.trim().toLowerCase() !== row.sha256 || !options.body) {
     throw new HttpProblem(422, "artifact_manifest_mismatch", "The upload must match its approved size, type, and SHA-256 manifest.");
@@ -114,6 +117,7 @@ export async function completeEngagementArtifact(options: { engagementId: string
     .bind(options.artifactId, options.engagementId, options.accountId).first<Artifact>();
   if (!row) throw new HttpProblem(404, "artifact_not_found", "The evidence file was not found.");
   await requireOwner(db, options.engagementId, options.accountId);
+  await limitArtifactActor("verify", options.accountId, 20, 60 * 60_000);
   if (row.state === "available") return publicArtifact(row);
   if (row.state !== "upload_pending") throw new HttpProblem(409, "artifact_closed", "This evidence file is closed.");
   let object;
@@ -144,6 +148,7 @@ export async function downloadEngagementArtifact(options: { engagementId: string
   const bucket = await requireBucket(options.bucket);
   const db = await getDatabase();
   await requireOwner(db, options.engagementId, options.accountId);
+  await limitArtifactActor("owner_download", options.accountId, 20, 60 * 60_000);
   const row = await db.prepare(`${SELECT} WHERE a.id = ? AND a.engagement_id = ? AND a.uploaded_by_account_id = ? AND a.state = 'available' LIMIT 1`)
     .bind(options.artifactId, options.engagementId, options.accountId).first<Artifact>();
   if (!row || !row.storageEtag || !row.storageVersionId) throw new HttpProblem(404, "artifact_not_found", "The verified evidence file was not found.");
@@ -163,6 +168,7 @@ export async function downloadAdminEngagementArtifact(options: { engagementId: s
   if (!ID.test(options.artifactId) || !ID.test(options.engagementId)) throw new HttpProblem(400, "artifact_id_invalid", "The evidence file identifier is invalid.");
   const bucket = await requireBucket(options.bucket);
   const db = await getDatabase();
+  await limitArtifactActor("admin_download", options.actorEmail.trim().toLowerCase(), 40, 60 * 60_000);
   const row = await db.prepare(`${SELECT} WHERE a.id = ? AND a.engagement_id = ? AND a.state = 'available' LIMIT 1`)
     .bind(options.artifactId, options.engagementId).first<Artifact>();
   if (!row || !row.storageEtag || !row.storageVersionId) throw new HttpProblem(404, "artifact_not_found", "The verified evidence file was not found.");
@@ -195,6 +201,14 @@ async function requireBucket(override?: Bucket): Promise<Bucket> {
   const bucket = await siteDeliverablesBucket();
   if (!bucket) throw new HttpProblem(503, "artifact_storage_unavailable", "The private Cloudflare R2 bucket is not bound to this Worker.");
   return bucket;
+}
+async function limitArtifactActor(action: string, actor: string, limit: number, windowMs: number) {
+  await consumeRateLimit({
+    scope: `security_artifact_${action}`,
+    subjectHash: await privateHash("security-engagement-artifact-rate-limit", actor),
+    limit,
+    windowMs,
+  });
 }
 function validateManifest(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) throw new HttpProblem(422, "artifact_invalid", "Send a valid evidence file manifest.");

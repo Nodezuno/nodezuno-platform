@@ -697,6 +697,3 @@ function adminText(value: unknown, field: string, min: number, max: number): str
 function optionalAdminText(value: unknown, max: number): string | null {
   if (value === undefined || value === null || value === "") return null; if (typeof value !== "string" || value.trim().length > max) throw new HttpProblem(422, "validation_failed", "The next action is invalid."); return value.trim();
 }
-function parseFutureDate(value: unknown, now: number): number {
-  if (typeof value !== "string") throw new HttpProblem(422, "validation_failed", "Choose a proposal expiry date."); const parsed = Date.parse(value); if (!Number.isFinite(parsed) || parsed <= now + 60 * 60 * 1000 || parsed > now + 30 * 24 * 60 * 60 * 1000) throw new HttpProblem(422, "validation_failed", "Proposal expiry must be between one hour and 30 days from now."); return parsed;
-}

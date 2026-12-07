@@ -54,6 +54,10 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     assert.equal((await listAdminEngagementArtifacts(engagement.id)).length, 1);
     const adminResponse = await downloadAdminEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorEmail: "reviewer@nodezuno.com", bucket });
     assert.equal(adminResponse.status, 200);
+    for (let attempt = 0; attempt < 19; attempt += 1) {
+      await downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
+    }
+    await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket }), (error) => error?.status === 429 && error?.code === "rate_limit_exceeded");
     const event = await db.prepare("SELECT event_type FROM security_engagement_artifact_events WHERE artifact_id = ? ORDER BY created_at DESC LIMIT 1").bind(prepared.artifact.id).first("event_type");
     assert.equal(event, "admin_downloaded");
     await assert.rejects(db.prepare("UPDATE security_engagement_artifact_events SET event_type = 'tampered' WHERE artifact_id = ?").bind(prepared.artifact.id).run(), /immutable/);

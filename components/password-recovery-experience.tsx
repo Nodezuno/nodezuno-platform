@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Brand } from "./brand";
 
@@ -17,6 +18,7 @@ export function PasswordRecoveryExperience({
   returnTo,
   token = "",
 }: PasswordRecoveryExperienceProps) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -91,9 +93,7 @@ export function PasswordRecoveryExperience({
         );
       }
       if (mode === "reset") {
-        window.location.assign(
-          `${loginPath}&error=password_reset`,
-        );
+        router.push(`${loginPath}&error=password_reset`);
         return;
       }
       setComplete(true);
