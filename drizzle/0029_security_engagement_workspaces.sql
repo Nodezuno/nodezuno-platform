@@ -59,7 +59,7 @@ CREATE TABLE security_engagement_events (
   id TEXT PRIMARY KEY NOT NULL,
   engagement_id TEXT NOT NULL REFERENCES security_engagements(id) ON DELETE RESTRICT,
   event_type TEXT NOT NULL CHECK (length(event_type) BETWEEN 1 AND 80),
-  actor_account_id TEXT,
+  actor_account_hash TEXT CHECK (actor_account_hash IS NULL OR (length(actor_account_hash) = 64 AND actor_account_hash NOT GLOB '*[^a-f0-9]*')),
   actor_email TEXT,
   detail_json TEXT NOT NULL CHECK (length(detail_json) BETWEEN 2 AND 16384),
   created_at INTEGER NOT NULL

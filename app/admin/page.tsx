@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { AdminEngagements } from "@/components/admin-engagements";
+import { AdminFindings } from "@/components/admin-findings";
 import { AdminReviewOrders } from "@/components/admin-review-orders";
 import { isAdminEmail } from "@/lib/server/admin";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
@@ -17,6 +18,7 @@ import {
   listAdminReviewOrders,
 } from "@/lib/server/review-commerce";
 import { listAdminEngagements } from "@/lib/server/engagements";
+import { listAdminFindings } from "@/lib/server/findings";
 
 export const dynamic = "force-dynamic";
 
@@ -60,16 +62,18 @@ export default async function AdminPage() {
         chains: Awaited<ReturnType<typeof listPublicChains>>;
         reviewOrders: AdminReviewOrderView[];
         engagements: Awaited<ReturnType<typeof listAdminEngagements>>;
+        findings: Awaited<ReturnType<typeof listAdminFindings>>;
       }
     | undefined;
 
   try {
-    const [submissions, status, chains, reviewOrderRows, engagements] = await Promise.all([
+    const [submissions, status, chains, reviewOrderRows, engagements, findings] = await Promise.all([
       listAdminSubmissions(),
       listPublicStatus(),
       listPublicChains(),
       listAdminReviewOrders(),
       listAdminEngagements(),
+      listAdminFindings(),
     ]);
     operations = {
       submissions,
@@ -77,6 +81,7 @@ export default async function AdminPage() {
       chains,
       reviewOrders: await Promise.all(reviewOrderRows.map(adminReviewOrder)),
       engagements,
+      findings,
     };
   } catch {
     return (
@@ -125,6 +130,7 @@ export default async function AdminPage() {
             initialSubmissions={operations.submissions}
           />
           <AdminEngagements initialEngagements={operations.engagements} />
+          <AdminFindings initialFindings={operations.findings} engagements={operations.engagements} />
           <AdminReviewOrders initialOrders={operations.reviewOrders} />
         </div>
       </section>

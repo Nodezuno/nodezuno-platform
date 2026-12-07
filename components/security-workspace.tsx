@@ -10,16 +10,24 @@ type Engagement = {
   authorizationStatement: string; quote: Quote | null; quoteHash: string | null;
   quoteVersion: number; quoteExpiresAt: number | null; acceptedAt: number | null;
 };
+type CustomerFinding = {
+  id: string; engagementId: string; findingCode: string; title: string;
+  weaknessId: string; category: string; severity: string; confidence: string;
+  summary: string; impact: string; recommendation: string;
+  severityRationale: string; state: string; createdAt: number; riskAcceptedAt: number | null;
+};
 
 export function SecurityWorkspace({
-  initialProjects, initialEngagements, available = true,
+  initialProjects, initialEngagements, initialFindings = {}, available = true,
 }: {
   initialProjects: Project[];
   initialEngagements: Engagement[];
+  initialFindings?: Record<string, CustomerFinding[]>;
   available?: boolean;
 }) {
   const [projects, setProjects] = useState(initialProjects);
   const [engagements, setEngagements] = useState(initialEngagements);
+  const [findingRecords, setFindingRecords] = useState(initialFindings);
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -87,6 +95,22 @@ export function SecurityWorkspace({
     finally { setBusy(false); }
   }
 
+  async function decideRisk(engagementId: string, finding: CustomerFinding, accepted: boolean) {
+    const decision = accepted ? "accept the documented residual risk" : "decline risk acceptance";
+    if (!window.confirm(`Confirm that you ${decision} for ${finding.findingCode}? This records your decision and does not authorize additional testing.`)) return;
+    const note = window.prompt("Add a short rationale for your decision.");
+    if (!note) return;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/v1/engagements/${engagementId}/findings/${finding.id}/risk-decision`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accepted, note }) });
+      const body = await response.json() as { data?: { findings?: CustomerFinding[] }; title?: string; detail?: string };
+      if (!response.ok || !body.data?.findings) throw new Error(body.title ?? body.detail ?? "The risk decision could not be saved.");
+      setFindingRecords((current) => ({ ...current, [engagementId]: body.data!.findings! }));
+      setNotice({ error: false, text: "Your finding risk decision was recorded." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The risk decision could not be saved." }); }
+    finally { setBusy(false); }
+  }
+
   return (
     <section className="security-workspace" aria-labelledby="security-workspace-title">
       <div className="account-heading">
@@ -122,6 +146,17 @@ export function SecurityWorkspace({
             <div><strong>{engagement.projectName}</strong><span>{engagement.serviceArea.replaceAll("_", " ")} · {engagement.ecosystem}</span></div>
             <p><strong>Status:</strong> {engagement.status.replaceAll("_", " ")} · <strong>Authorization:</strong> {engagement.authorizationState.replaceAll("_", " ")}</p>
             <p>{engagement.scope}</p>
+            {(findingRecords[engagement.id] ?? []).length > 0 ? <section className="customer-finding-list" aria-label={`Confirmed findings for ${engagement.projectName}`}>
+              <h4>Confirmed security findings</h4>
+              {(findingRecords[engagement.id] ?? []).map((finding) => <article className="engagement-quote" key={finding.id}>
+                <h5>{finding.findingCode} · {finding.title}</h5>
+                <p><strong>Severity:</strong> {finding.severity} · <strong>Status:</strong> {finding.state.replaceAll("_", " ")} · <strong>Confidence:</strong> {finding.confidence}</p>
+                {finding.weaknessId ? <p><strong>Weakness reference:</strong> {finding.weaknessId}</p> : null}
+                <p>{finding.summary}</p><p><strong>Impact:</strong> {finding.impact}</p>
+                <p><strong>Recommended remediation:</strong> {finding.recommendation}</p><p><strong>Severity rationale:</strong> {finding.severityRationale}</p>
+                {finding.state === "risk_pending" ? <div className="account-actions"><p>Nodezuno requested a decision on the remaining risk. Your response does not authorize additional testing.</p><button className="button button-solid" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, true)} type="button">Accept documented risk</button><button className="button button-outline" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, false)} type="button">Decline</button></div> : null}
+              </article>)}
+            </section> : null}
             {engagement.quote ? <div className="engagement-quote">
               <h4>Quote v{engagement.quoteVersion} · {engagement.quote.currency} {(engagement.quote.amountMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}</h4>
               <p>{engagement.quote.scope}</p><p><strong>Exclusions:</strong> {engagement.quote.exclusions}</p>

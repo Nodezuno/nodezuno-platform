@@ -366,6 +366,45 @@ test("account deletion requires the account password and removes linked data", a
       Date.now(),
       userId,
     ).run();
+    const projectId = "a1111111-1111-4111-8111-111111111111";
+    const engagementId = "b2222222-2222-4222-8222-222222222222";
+    const findingId = "c3333333-3333-4333-8333-333333333333";
+    const retainedAt = Date.now();
+    await database.prepare(`INSERT INTO security_projects
+      (id, owner_account_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
+      VALUES (?, ?, 'Deletion retention project', 'Contract record retained after account deletion', ?, ?, ?, ?)`)
+      .bind(projectId, userId, "delete-account-project-key", "a".repeat(64), retainedAt, retainedAt).run();
+    await database.prepare(`INSERT INTO security_engagements
+      (id, project_id, created_by_account_id, service_area, ecosystem, scope_text, status,
+       authorization_state, authorization_statement, authorization_attested_at,
+       quote_json, quote_hash, quote_version, quote_expires_at, accepted_at,
+       accepted_by_account_id, idempotency_key, request_hash, created_at, updated_at)
+      VALUES (?, ?, ?, 'smart_contract', 'Ethereum',
+       'Retained accepted engagement scope for account deletion privacy regression coverage.',
+       'accepted', 'customer_attested', 'Customer attests authorized request; testing waits for review.', ?,
+       '{}', ?, 1, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(engagementId, projectId, userId, retainedAt, "b".repeat(64), retainedAt + 86_400_000,
+        retainedAt, userId, "delete-account-engagement-key", "c".repeat(64), retainedAt, retainedAt).run();
+    await database.prepare(`INSERT INTO security_engagement_events
+      (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
+      VALUES ('engagement-event-delete', ?, 'quote.accepted', ?, '{}', ?)`)
+      .bind(engagementId, "e".repeat(64), retainedAt).run();
+    await database.prepare(`INSERT INTO security_findings
+      (id, engagement_id, finding_code, title, category, severity, confidence, summary,
+       impact, recommendation, severity_rationale, state, created_by, confirmed_by,
+       evidence_reference, risk_accepted_by_account_id, risk_accepted_at, confirmed_at,
+       created_at, updated_at)
+      VALUES (?, ?, 'F-DELETE', 'Retained accepted risk record', 'access_control', 'medium', 'high',
+       'Retained finding summary with enough text to satisfy the required minimum length.',
+       'Impact record retained for the accepted historical engagement after account deletion.',
+       'Recommendation record retained for the accepted historical engagement after account deletion.',
+       'Severity rationale retained with the accepted risk record for audit purposes.', 'accepted_risk',
+       'reviewer@example.com', 'reviewer@example.com', 'retained-evidence-reference-0001', ?, ?, ?, ?, ?)`)
+      .bind(findingId, engagementId, userId, retainedAt, retainedAt, retainedAt, retainedAt).run();
+    await database.prepare(`INSERT INTO security_finding_events
+      (id, finding_id, event_type, actor_account_hash, actor_email, detail_json, created_at)
+      VALUES ('finding-event-delete', ?, 'finding.risk_accepted', ?, 'customer', '{}', ?)`)
+      .bind(findingId, "d".repeat(64), retainedAt).run();
 
     const wrongPassword = await authRequest(auth, "/delete-user", {
       body: { password: "wrong password" },
@@ -402,6 +441,20 @@ test("account deletion requires the account password and removes linked data", a
     ).bind("audit-account-delete").first();
     assert.equal(auditRecord.actor_account_id, null);
     assert.equal(auditRecord.actor_email, null);
+    const retainedProject = await database.prepare("SELECT owner_account_id FROM security_projects WHERE id = ?").bind(projectId).first();
+    assert.equal(retainedProject.owner_account_id, `deleted:${projectId}`);
+    const retainedEngagement = await database.prepare(`SELECT created_by_account_id, accepted_by_account_id
+      FROM security_engagements WHERE id = ?`).bind(engagementId).first();
+    assert.equal(retainedEngagement.created_by_account_id, `deleted:${projectId}`);
+    assert.equal(retainedEngagement.accepted_by_account_id, `deleted:${projectId}`);
+    const retainedEngagementEvent = await database.prepare(`SELECT actor_account_hash FROM security_engagement_events WHERE id = 'engagement-event-delete'`).first();
+    assert.equal(retainedEngagementEvent.actor_account_hash, "e".repeat(64));
+    const retainedRisk = await database.prepare(`SELECT risk_accepted_by_account_id, state
+      FROM security_findings WHERE id = ?`).bind(findingId).first();
+    assert.equal(retainedRisk.risk_accepted_by_account_id, `deleted:${projectId}`);
+    assert.equal(retainedRisk.state, "accepted_risk");
+    const retainedDecision = await database.prepare(`SELECT actor_account_hash FROM security_finding_events WHERE id = 'finding-event-delete'`).first();
+    assert.equal(retainedDecision.actor_account_hash, "d".repeat(64));
     assert.equal(
       (await authRequest(auth, "/get-session", {
         cookie,

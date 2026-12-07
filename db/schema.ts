@@ -192,7 +192,7 @@ export const securityEngagementEvents = sqliteTable(
       .notNull()
       .references(() => securityEngagements.id, { onDelete: "restrict" }),
     eventType: text("event_type").notNull(),
-    actorAccountId: text("actor_account_id"),
+    actorAccountHash: text("actor_account_hash"),
     actorEmail: text("actor_email"),
     detailJson: text("detail_json").notNull().default("{}"),
     createdAt: integer("created_at").notNull(),
@@ -203,6 +203,58 @@ export const securityEngagementEvents = sqliteTable(
       table.createdAt,
     ),
   ],
+);
+
+export const securityFindings = sqliteTable(
+  "security_findings",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id").notNull().references(
+      () => securityEngagements.id, { onDelete: "restrict" },
+    ),
+    findingCode: text("finding_code").notNull(),
+    title: text("title").notNull(),
+    weaknessId: text("weakness_id").notNull().default(""),
+    category: text("category").notNull(),
+    severity: text("severity").notNull(),
+    confidence: text("confidence").notNull(),
+    summary: text("summary").notNull(),
+    impact: text("impact").notNull(),
+    recommendation: text("recommendation").notNull(),
+    severityRationale: text("severity_rationale").notNull(),
+    state: text("state").notNull().default("draft"),
+    createdBy: text("created_by").notNull(),
+    confirmedBy: text("confirmed_by"),
+    evidenceReference: text("evidence_reference"),
+    riskPreviousState: text("risk_previous_state"),
+    riskAcceptedByAccountId: text("risk_accepted_by_account_id"),
+    riskAcceptedAt: integer("risk_accepted_at"),
+    version: integer("version").notNull().default(1),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    confirmedAt: integer("confirmed_at"),
+  },
+  (table) => [
+    uniqueIndex("security_findings_engagement_code_unique").on(table.engagementId, table.findingCode),
+    index("security_findings_engagement_state_idx").on(table.engagementId, table.state, table.createdAt),
+    index("security_findings_state_updated_idx").on(table.state, table.updatedAt),
+  ],
+);
+
+export const securityFindingEvents = sqliteTable(
+  "security_finding_events",
+  {
+    id: text("id").primaryKey(),
+    findingId: text("finding_id").notNull().references(
+      () => securityFindings.id, { onDelete: "restrict" },
+    ),
+    eventType: text("event_type").notNull(),
+    actorAccountHash: text("actor_account_hash"),
+    actorEmail: text("actor_email").notNull(),
+    detailJson: text("detail_json").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("security_finding_events_finding_created_idx").on(table.findingId, table.createdAt)],
 );
 
 export const notificationOutbox = sqliteTable(

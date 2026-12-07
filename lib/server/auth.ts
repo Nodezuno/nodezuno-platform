@@ -224,6 +224,21 @@ export async function createNodezunoAuth(
                    )`,
               )
               .bind(user.id),
+            accountDatabase.prepare(`UPDATE security_engagements
+              SET created_by_account_id = 'deleted:' || project_id,
+                  accepted_by_account_id = CASE WHEN accepted_by_account_id = ? THEN 'deleted:' || project_id ELSE accepted_by_account_id END
+              WHERE project_id IN (SELECT id FROM security_projects WHERE owner_account_id = ?)`)
+              .bind(user.id, user.id),
+            accountDatabase.prepare(`UPDATE security_findings
+              SET risk_accepted_by_account_id = 'deleted:' || (
+                SELECT project_id FROM security_engagements WHERE id = security_findings.engagement_id)
+              WHERE risk_accepted_by_account_id = ? AND engagement_id IN (
+                SELECT e.id FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
+                WHERE p.owner_account_id = ?)`)
+              .bind(user.id, user.id),
+            accountDatabase.prepare(`UPDATE security_projects SET owner_account_id = 'deleted:' || id
+              WHERE owner_account_id = ?`)
+              .bind(user.id),
             accountDatabase
               .prepare(
                 `DELETE FROM submissions WHERE submitted_by_account_id = ?`,

@@ -17,6 +17,8 @@ export const accountDataExportLimits = {
   securityProjects: 50,
   securityEngagements: 50,
   securityEngagementEvents: 250,
+  securityFindings: 100,
+  securityFindingEvents: 500,
   stablecoinPaymentIntents: 100,
   stablecoinPaymentClaims: 100,
   stablecoinPaymentReconciliations: 100,
@@ -549,7 +551,8 @@ export async function buildAccountDataExport(options: {
         e.agreement_reference AS agreementReference,
         e.quote_json AS quoteJson, e.quote_hash AS quoteHash,
         e.quote_version AS quoteVersion, e.quote_expires_at AS quoteExpiresAt,
-        e.accepted_at AS acceptedAt, e.active_started_at AS activeStartedAt,
+        e.accepted_at AS acceptedAt, e.accepted_by_account_id AS acceptedByAccountId,
+        e.active_started_at AS activeStartedAt,
         e.created_at AS createdAt, e.updated_at AS updatedAt
       FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
       WHERE p.owner_account_id = ?
@@ -564,6 +567,27 @@ export async function buildAccountDataExport(options: {
       WHERE p.owner_account_id = ?
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityEngagementEvents + 1),
+    database.prepare(`SELECT f.id, f.engagement_id AS engagementId,
+        f.finding_code AS findingCode, f.title, f.weakness_id AS weaknessId,
+        f.category, f.severity, f.confidence, f.summary, f.impact,
+        f.recommendation, f.severity_rationale AS severityRationale, f.state,
+        f.created_at AS createdAt, f.updated_at AS updatedAt, f.confirmed_at AS confirmedAt,
+        f.risk_accepted_at AS riskAcceptedAt
+      FROM security_findings f
+      JOIN security_engagements e ON e.id = f.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE p.owner_account_id = ?
+      ORDER BY f.created_at DESC, f.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityFindings + 1),
+    database.prepare(`SELECT ev.id, ev.finding_id AS findingId,
+        ev.event_type AS eventType, ev.created_at AS createdAt
+      FROM security_finding_events ev
+      JOIN security_findings f ON f.id = ev.finding_id
+      JOIN security_engagements e ON e.id = f.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE p.owner_account_id = ?
+      ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityFindingEvents + 1),
   ];
   const results = await database.batch(statements);
 
@@ -619,10 +643,18 @@ export async function buildAccountDataExport(options: {
     results[12]?.results,
     accountDataExportLimits.securityEngagementEvents,
   );
+  const securityFindings = boundedRows<Record<string, unknown>>(
+    results[13]?.results,
+    accountDataExportLimits.securityFindings,
+  );
+  const securityFindingEvents = boundedRows<Record<string, unknown>>(
+    results[14]?.results,
+    accountDataExportLimits.securityFindingEvents,
+  );
   const syntheticEmail = isSyntheticWalletEmail(email);
 
   return {
-    schemaVersion: "7",
+    schemaVersion: "8",
     exportedAt: isoTimestamp(exportedAt),
     account: {
       id: account.id,
@@ -725,6 +757,7 @@ export async function buildAccountDataExport(options: {
       agreementReviewedAt: row.agreementReviewedAt === null ? null : optionalIsoTimestamp(Number(row.agreementReviewedAt)),
       quoteExpiresAt: row.quoteExpiresAt === null ? null : optionalIsoTimestamp(Number(row.quoteExpiresAt)),
       acceptedAt: row.acceptedAt === null ? null : optionalIsoTimestamp(Number(row.acceptedAt)),
+      acceptedByAccountId: row.acceptedByAccountId,
       activeStartedAt: row.activeStartedAt === null ? null : optionalIsoTimestamp(Number(row.activeStartedAt)),
       createdAt: isoTimestamp(Number(row.createdAt)),
       updatedAt: isoTimestamp(Number(row.updatedAt)),
@@ -733,6 +766,17 @@ export async function buildAccountDataExport(options: {
       ...row,
       eventData: typeof row.detailJson === "string" ? safelyParseJson(row.detailJson) : {},
       detailJson: undefined,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+    })),
+    securityFindings: securityFindings.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+      updatedAt: isoTimestamp(Number(row.updatedAt)),
+      confirmedAt: row.confirmedAt === null ? null : optionalIsoTimestamp(Number(row.confirmedAt)),
+      riskAcceptedAt: row.riskAcceptedAt === null ? null : optionalIsoTimestamp(Number(row.riskAcceptedAt)),
+    })),
+    securityFindingEvents: securityFindingEvents.rows.map((row) => ({
+      ...row,
       createdAt: isoTimestamp(Number(row.createdAt)),
     })),
     stablecoinPaymentIntents: stablecoinPaymentIntents.rows.map((row) => ({
@@ -864,6 +908,8 @@ export async function buildAccountDataExport(options: {
         securityProjects: securityProjects.truncated,
         securityEngagements: securityEngagements.truncated,
         securityEngagementEvents: securityEngagementEvents.truncated,
+        securityFindings: securityFindings.truncated,
+        securityFindingEvents: securityFindingEvents.truncated,
         stablecoinPaymentIntents: stablecoinPaymentIntents.truncated,
         stablecoinPaymentClaims: stablecoinPaymentClaims.truncated,
         stablecoinPaymentReconciliations: stablecoinPaymentReconciliations.truncated,

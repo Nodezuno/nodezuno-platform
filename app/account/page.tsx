@@ -14,6 +14,7 @@ import {
 } from "@/lib/server/database";
 import { listReviewOrdersForAccount } from "@/lib/server/review-commerce";
 import { listEngagements, listProjects } from "@/lib/server/engagements";
+import { listCustomerFindings } from "@/lib/server/findings";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,7 @@ export default async function AccountPage() {
   let submissions: SubmissionSummary[] = [];
   let projects: Awaited<ReturnType<typeof listProjects>> = [];
   let engagements: Awaited<ReturnType<typeof listEngagements>> = [];
+  let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
   if (user.accountId) {
     try {
       reviewOrders = await listReviewOrdersForAccount(user.accountId);
@@ -90,6 +92,11 @@ export default async function AccountPage() {
       [projects, engagements] = await Promise.all([
         listProjects(user.accountId), listEngagements(user.accountId),
       ]);
+      const findingLists = await Promise.all(engagements.map(async (engagement) => [
+        engagement.id,
+        await listCustomerFindings(engagement.id, user.accountId!),
+      ] as const));
+      findingsByEngagement = Object.fromEntries(findingLists);
     } catch { workspaceUnavailable = true; }
   }
   if (user.accountId || contactEmail) {
@@ -144,6 +151,7 @@ export default async function AccountPage() {
               available={Boolean(user.accountId) && !workspaceUnavailable}
               initialEngagements={engagements}
               initialProjects={projects}
+              initialFindings={findingsByEngagement}
             />
           </div>
           {reviewOrdersUnavailable || submissionsUnavailable ? (

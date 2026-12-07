@@ -267,9 +267,11 @@ function PrivacyDocument() {
               payment records may be retained as needed to respond to requests,
               deliver work, preserve security and audit history, handle
               disputes, or meet legal and accounting obligations. Workspace
-              records are not available to the deleted account after
-              credentials are removed. Historical private order links may
-              remain usable.
+              ownership is detached from the deleted login, and immutable
+              customer event records retain only a one-way account fingerprint
+              rather than the login account ID. Retained workspace records are
+              not available to the deleted account after credentials are
+              removed. Historical private order links may remain usable.
               Customer sessions expire logically after seven days. Public
               blockchain records cannot be deleted by Nodezuno. Contact{" "}
               <a href="mailto:info@nodezuno.com">info@nodezuno.com</a> for a

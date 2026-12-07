@@ -207,10 +207,10 @@ export async function createEngagement(options: { accountId: string; key: string
       ON CONFLICT(created_by_account_id, idempotency_key) DO NOTHING`)
       .bind(id, projectId, options.accountId, serviceArea, ecosystem, scope, authorizationStatement, now, options.key, requestHash, now, now),
     db.prepare(`INSERT INTO security_engagement_events
-      (id, engagement_id, event_type, actor_account_id, detail_json, created_at)
+      (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
       SELECT ?, ?, 'engagement.requested', ?, ?, ? WHERE EXISTS (
         SELECT 1 FROM security_engagements WHERE id = ? AND request_hash = ?)`)
-      .bind(crypto.randomUUID(), id, options.accountId, JSON.stringify({ projectId, serviceArea, ecosystem }), now, id, requestHash),
+      .bind(crypto.randomUUID(), id, await sha256Hex(options.accountId), JSON.stringify({ projectId, serviceArea, ecosystem }), now, id, requestHash),
     db.prepare(`UPDATE security_projects SET updated_at = ?
       WHERE id = ? AND owner_account_id = ? AND EXISTS (
         SELECT 1 FROM security_engagements WHERE id = ? AND request_hash = ?)`)
@@ -261,11 +261,11 @@ export async function acceptEngagementQuote(options: { id: string; accountId: st
       AND quote_hash = ? AND quote_expires_at > ? AND accepted_at IS NULL`)
       .bind(now, options.accountId, now, options.id, row.projectId, row.quoteVersion, row.quoteHash, now),
     db.prepare(`INSERT INTO security_engagement_events
-      (id, engagement_id, event_type, actor_account_id, detail_json, created_at)
+      (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
       SELECT ?, ?, 'quote.accepted', ?, ?, ? WHERE EXISTS (
         SELECT 1 FROM security_engagements WHERE id = ? AND status = 'accepted'
           AND quote_version = ? AND quote_hash = ? AND accepted_at = ?)`)
-      .bind(crypto.randomUUID(), options.id, options.accountId, JSON.stringify({ quoteVersion: row.quoteVersion, quoteHash: row.quoteHash }), now, options.id, row.quoteVersion, row.quoteHash, now),
+      .bind(crypto.randomUUID(), options.id, await sha256Hex(options.accountId), JSON.stringify({ quoteVersion: row.quoteVersion, quoteHash: row.quoteHash }), now, options.id, row.quoteVersion, row.quoteHash, now),
   ]);
   if (Number(results[0]?.meta?.changes ?? 0) !== 1 || Number(results[1]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "engagement_update_conflict", "The quote changed while acceptance was being recorded. Reload and try again.");
   return getCustomerEngagement(options.id, options.accountId);
@@ -277,15 +277,13 @@ export async function getCustomerEngagement(id: string, accountId: string) {
   const row = await db.prepare(`${engagementSelect}
     WHERE e.id = ? AND p.owner_account_id = ? LIMIT 1`).bind(id, accountId).first<EngagementRow>();
   if (!row) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
-  const events = await db.prepare(`SELECT event_type AS type, actor_email AS actor,
-      detail_json AS detailJson, created_at AS createdAt
+  const events = await db.prepare(`SELECT event_type AS type,
+      created_at AS createdAt
     FROM security_engagement_events WHERE engagement_id = ? ORDER BY created_at ASC`)
-    .bind(id).all<{ type: string; actor: string | null; detailJson: string; createdAt: number }>();
-  return { ...view(row), events: (events.results ?? []).map((event) => ({ ...event, detail: safeJson(event.detailJson) })) };
-}
-
-function safeJson(value: string): unknown {
-  try { return JSON.parse(value) as unknown; } catch { return { error: "invalid_event_json" }; }
+    .bind(id).all<{ type: string; createdAt: number }>();
+  // Audit events contain internal qualification notes and references to separately
+  // stored authorization/agreement records. Expose only event names and times.
+  return { ...view(row), events: (events.results ?? []).map(({ type, createdAt }) => ({ type, createdAt })) };
 }
 
 export async function listAdminEngagements(limit = 100) {

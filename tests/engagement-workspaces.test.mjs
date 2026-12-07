@@ -173,6 +173,10 @@ test("private project and engagement lifecycle enforces quote and authorization 
       customerView?.events.map((event) => event.type),
       ["engagement.requested", "engagement.qualify", "engagement.quote", "quote.accepted", "engagement.verify_agreement", "engagement.verify_authorization", "engagement.schedule", "engagement.start"],
     );
+    assert.equal(JSON.stringify(customerView?.events).includes("operator@nodezuno.com"), false);
+    assert.equal(JSON.stringify(customerView?.events).includes("authorization-record-2026-0001"), false);
+    assert.equal(JSON.stringify(customerView?.events).includes("qualification note"), false);
+    assert.equal(Object.hasOwn(customerView?.events[1] ?? {}, "detail"), false);
   } finally {
     closeSqliteDatabase(pathname);
     for (const [name, value] of Object.entries(previous)) {
