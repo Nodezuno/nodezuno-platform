@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
+import { AdminEngagements } from "@/components/admin-engagements";
 import { AdminReviewOrders } from "@/components/admin-review-orders";
 import { isAdminEmail } from "@/lib/server/admin";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
@@ -15,6 +16,7 @@ import {
   type AdminReviewOrderView,
   listAdminReviewOrders,
 } from "@/lib/server/review-commerce";
+import { listAdminEngagements } from "@/lib/server/engagements";
 
 export const dynamic = "force-dynamic";
 
@@ -57,21 +59,24 @@ export default async function AdminPage() {
         status: Awaited<ReturnType<typeof listPublicStatus>>;
         chains: Awaited<ReturnType<typeof listPublicChains>>;
         reviewOrders: AdminReviewOrderView[];
+        engagements: Awaited<ReturnType<typeof listAdminEngagements>>;
       }
     | undefined;
 
   try {
-    const [submissions, status, chains, reviewOrderRows] = await Promise.all([
+    const [submissions, status, chains, reviewOrderRows, engagements] = await Promise.all([
       listAdminSubmissions(),
       listPublicStatus(),
       listPublicChains(),
       listAdminReviewOrders(),
+      listAdminEngagements(),
     ]);
     operations = {
       submissions,
       status,
       chains,
       reviewOrders: await Promise.all(reviewOrderRows.map(adminReviewOrder)),
+      engagements,
     };
   } catch {
     return (
@@ -103,7 +108,7 @@ export default async function AdminPage() {
             <span className="section-kicker">Nodezuno operations</span>
             <h1>Platform operations center.</h1>
             <p>
-              Manage release-review orders, customer deliverables, intake,
+              Manage security enquiries, retained customer records,
               and published website status. Signed in as <strong>{email}</strong>.
             </p>
           </div>
@@ -119,6 +124,7 @@ export default async function AdminPage() {
             initialServices={operations.status.services}
             initialSubmissions={operations.submissions}
           />
+          <AdminEngagements initialEngagements={operations.engagements} />
           <AdminReviewOrders initialOrders={operations.reviewOrders} />
         </div>
       </section>

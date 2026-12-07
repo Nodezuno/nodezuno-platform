@@ -1,0 +1,23 @@
+import { accountIdentityFromRequest } from "@/lib/server/account-identity";
+import { createEngagement, listEngagements } from "@/lib/server/engagements";
+import { apiJson, assertSameOrigin, HttpProblem, readIdempotencyKey, readJsonBody, requestIdFor, responseFromError } from "@/lib/server/http";
+
+export async function GET(request: Request) {
+  const requestId = requestIdFor(request);
+  try {
+    const user = await accountIdentityFromRequest(request);
+    if (!user?.accountId) throw new HttpProblem(401, "authentication_required", "Sign in with a Nodezuno account to view private engagements.");
+    return apiJson({ data: { engagements: await listEngagements(user.accountId) }, requestId }, { requestId });
+  } catch (error) { return responseFromError(error, requestId); }
+}
+
+export async function POST(request: Request) {
+  const requestId = requestIdFor(request);
+  try {
+    assertSameOrigin(request);
+    const user = await accountIdentityFromRequest(request);
+    if (!user?.accountId) throw new HttpProblem(401, "authentication_required", "Sign in with a Nodezuno account to request an assessment.");
+    const result = await createEngagement({ accountId: user.accountId, key: readIdempotencyKey(request), body: await readJsonBody(request) });
+    return apiJson({ data: result, requestId }, { requestId, status: result.replayed ? 200 : 201 });
+  } catch (error) { return responseFromError(error, requestId); }
+}

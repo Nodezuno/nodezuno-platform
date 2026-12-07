@@ -1,10 +1,10 @@
 export const brandMessaging = {
-  tagline: "Cybersecurity reviews for smart contract and protocol upgrades.",
+  tagline: "Cybersecurity for the decentralized world.",
   shortDescription:
-    "Independent cybersecurity reviews for planned smart contract and protocol upgrades across supported EVM and non-EVM blockchains.",
+    "Independent Web3 cybersecurity services, research, and security engineering for the decentralized economy.",
   description:
-    "Nodezuno provides independent cybersecurity reviews for planned smart contract and protocol upgrades across supported EVM and non-EVM blockchains. We compare each planned release with the version covered by a prior audit or security review, test material changes, and deliver prioritized findings, evidence where feasible, and a reviewer-signed recommendation before deployment.",
-  socialTitle: "Cybersecurity for Smart Contract and Protocol Upgrades",
+    "Nodezuno helps secure the decentralized economy through independent security assessments, cybersecurity research, cryptographic assurance, security engineering, and threat intelligence. Engagement scope and capabilities are confirmed for each request.",
+  socialTitle: "Cybersecurity for the Decentralized World",
   socialDescription:
-    "Planning an upgrade? Nodezuno compares the planned smart contract or protocol release with the version covered by a prior audit or security review, then tests material changes. Get prioritized findings, evidence where feasible, and a reviewer-signed recommendation before deployment.",
+    "Independent Web3 security assessments, research, and engineering for smart contracts, blockchain protocols, digital assets, and the infrastructure around them.",
 } as const;

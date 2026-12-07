@@ -26,6 +26,7 @@ function contract(methods, auth, options = {}) {
     errors: options.errors ?? true,
     origin: options.origin ?? "none",
     requestId: options.requestId ?? "per-handler",
+    retired: options.retired ?? false,
   };
 }
 
@@ -40,6 +41,8 @@ const routeContracts = new Map(
       origin: "required",
     }),
     "admin/review-orders": contract(["GET"], "admin"),
+    "admin/engagements": contract(["GET"], "admin"),
+    "admin/engagements/[id]": contract(["PATCH"], "admin", { body: "json", origin: "required" }),
     "admin/review-orders/[id]": contract(["PATCH"], "admin", {
       body: "json",
       origin: "required",
@@ -75,6 +78,10 @@ const routeContracts = new Map(
     "auth/providers": contract(["GET"], "public"),
     "auth/session": contract(["GET"], "public"),
     chains: contract(["GET"], "public"),
+    projects: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    engagements: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    "engagements/[id]": contract(["GET"], "account"),
+    "engagements/[id]/accept": contract(["POST"], "account", { body: "json", origin: "required" }),
     health: contract(["GET"], "public"),
     live: contract(["GET"], "public", { errors: false }),
     "newsletter/subscriptions": contract(["POST"], "public", {
@@ -91,9 +98,9 @@ const routeContracts = new Map(
     }),
     ready: contract(["GET"], "public", { errors: false }),
     "review-orders": contract(["POST"], "public", {
-      body: "json",
       origin: "required",
       requestId: "observed",
+      retired: true,
     }),
     "review-orders/[id]": contract(["GET"], "review-capability", {
       requestId: "observed",
@@ -110,11 +117,11 @@ const routeContracts = new Map(
     ),
     "review-orders/[id]/payment-intents": contract(
       ["POST"],
-      "review-capability",
+      "public",
       {
-        body: "json",
         origin: "required",
         requestId: "observed",
+        retired: true,
       },
     ),
     "review-orders/[id]/payment-intents/[intentId]/claims": contract(
@@ -141,6 +148,7 @@ const routeContracts = new Map(
 
 const authenticationPatterns = {
   admin: /\brequire(?:Fresh)?AdminRequest\(request\)/,
+  account: /\baccountIdentityFromRequest\(request\)/,
   "review-capability":
     /\b(?:authorizeReviewOrder|createStablecoinPaymentIntent|submitStablecoinPaymentClaim)\(/,
 };
@@ -267,6 +275,11 @@ test("every audited v1 route keeps its authentication and response contract", as
       /\b(?:apiJson|problemResponse|responseFromError|apiRedirect)\(|new Response\(/,
       `${pathname} must use a reviewed response path`,
     );
+    if (expected.retired) {
+      assert.match(source, /status: 410/);
+      assert.match(source, /This order flow is no longer available|Legacy payment instructions are unavailable/);
+      assert.doesNotMatch(source, /createReviewOrder\(|createStablecoinPaymentIntent\(/);
+    }
     if (expected.direct) {
       assert.match(source, /Cache-Control/);
       assert.match(source, /Content-Type/);

@@ -68,10 +68,7 @@ test("repository copy does not contain em dashes", async () => {
 });
 
 test("copy-enabled resources expose visible success and failure feedback", async () => {
-  const components = [
-    "components/documentation-experience.tsx",
-    "components/press-kit-experience.tsx",
-  ];
+  const components = ["components/press-kit-experience.tsx"];
 
   for (const component of components) {
     const source = await readFile(path.join(repositoryRoot, component), "utf8");
@@ -88,12 +85,5 @@ test("copy-enabled resources expose visible success and failure feedback", async
   );
   assert.match(paymentPortal, /navigator\.clipboard\.writeText/);
   assert.match(paymentPortal, /aria-live="polite"/);
-  assert.match(paymentPortal, /Recipient address copied\./);
-  assert.match(paymentPortal, /Exact amount copied\./);
-  assert.match(paymentPortal, /Copy was blocked by this browser/);
-  assert.match(paymentPortal, /ETHEREUM MAINNET PAYMENT/);
-  assert.match(paymentPortal, /USDC/);
-  assert.match(paymentPortal, /USDT/);
-  assert.match(paymentPortal, /Telegram username \*/);
-  assert.match(paymentPortal, /Sanjay will check the transaction manually/);
+  assert.match(paymentPortal, /Historical checkout closed/);
 });

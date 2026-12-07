@@ -76,8 +76,13 @@ export function AccountSecurity({
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showChangedPassword, setShowChangedPassword] = useState(false);
   const [revokeAfterPasswordChange, setRevokeAfterPasswordChange] =
     useState(true);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const deleteConfirmationRef = useRef<HTMLInputElement | null>(null);
   const revokeConfirmRef = useRef<HTMLButtonElement | null>(null);
   const revokeEverywhereConfirmRef = useRef<HTMLButtonElement | null>(null);
   const confirmationTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -156,23 +161,35 @@ export function AccountSecurity({
     function cancelConfirmation(event: KeyboardEvent) {
       if (
         event.key !== "Escape" ||
-        (!confirmSessionToken && !confirmEverywhere)
+        (!confirmSessionToken &&
+          !confirmEverywhere &&
+          !confirmDeleteAccount)
       ) {
         return;
       }
       setConfirmSessionToken(null);
       setConfirmEverywhere(false);
+      setConfirmDeleteAccount(false);
+      setDeleteConfirmation("");
+      setDeletePassword("");
       const trigger = confirmationTriggerRef.current;
       confirmationTriggerRef.current = null;
       window.requestAnimationFrame(() => trigger?.focus());
     }
     document.addEventListener("keydown", cancelConfirmation);
     return () => document.removeEventListener("keydown", cancelConfirmation);
-  }, [confirmEverywhere, confirmSessionToken]);
+  }, [confirmDeleteAccount, confirmEverywhere, confirmSessionToken]);
+
+  useEffect(() => {
+    if (confirmDeleteAccount) deleteConfirmationRef.current?.focus();
+  }, [confirmDeleteAccount]);
 
   function closeConfirmation() {
     setConfirmSessionToken(null);
     setConfirmEverywhere(false);
+    setConfirmDeleteAccount(false);
+    setDeleteConfirmation("");
+    setDeletePassword("");
     const trigger = confirmationTriggerRef.current;
     confirmationTriggerRef.current = null;
     window.requestAnimationFrame(() => trigger?.focus());
@@ -319,6 +336,7 @@ export function AccountSecurity({
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setShowChangedPassword(false);
       setNotice({
         message: revokeAfterPasswordChange
           ? "Your password changed and every other session was signed out."
@@ -332,6 +350,41 @@ export function AccountSecurity({
         tone: "error",
       });
     } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function deleteAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+    if (deleteConfirmation !== "DELETE") {
+      setNotice({
+        message: "Type DELETE exactly as shown to confirm account deletion.",
+        tone: "error",
+      });
+      return;
+    }
+    if (authMethod === "email" && !deletePassword) {
+      setNotice({
+        message: "Enter your current password to confirm account deletion.",
+        tone: "error",
+      });
+      return;
+    }
+
+    setPendingAction("delete-account");
+    try {
+      await postAuth(
+        "/api/auth/delete-user",
+        authMethod === "email" ? { password: deletePassword } : {},
+        "We could not delete this account.",
+      );
+      window.location.replace("/account/deleted");
+    } catch (error) {
+      setNotice({
+        message: accountDeletionErrorMessage(error),
+        tone: "error",
+      });
       setPendingAction(null);
     }
   }
@@ -554,6 +607,17 @@ export function AccountSecurity({
               Use a unique password with 12 to 128 characters. Nodezuno will
               verify your current password before saving a replacement.
             </p>
+            <button
+              aria-pressed={showChangedPassword}
+              className="security-text-button"
+              disabled={pendingAction !== null}
+              onClick={() =>
+                setShowChangedPassword((current) => !current)
+              }
+              type="button"
+            >
+              {showChangedPassword ? "Hide passwords" : "Show passwords"}
+            </button>
             <form
               className="security-password-form"
               onSubmit={(event) => void changePassword(event)}
@@ -564,10 +628,9 @@ export function AccountSecurity({
                   autoComplete="current-password"
                   disabled={pendingAction !== null}
                   maxLength={128}
-                  minLength={12}
                   onChange={(event) => setCurrentPassword(event.target.value)}
                   required
-                  type="password"
+                  type={showChangedPassword ? "text" : "password"}
                   value={currentPassword}
                 />
               </label>
@@ -581,7 +644,7 @@ export function AccountSecurity({
                   minLength={12}
                   onChange={(event) => setNewPassword(event.target.value)}
                   required
-                  type="password"
+                  type={showChangedPassword ? "text" : "password"}
                   value={newPassword}
                 />
               </label>
@@ -594,7 +657,7 @@ export function AccountSecurity({
                   minLength={12}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   required
-                  type="password"
+                  type={showChangedPassword ? "text" : "password"}
                   value={confirmPassword}
                 />
               </label>
@@ -688,6 +751,102 @@ export function AccountSecurity({
               type="button"
             >
               Sign out everywhere
+            </button>
+          )}
+        </article>
+
+        <article className="security-panel security-danger-panel">
+          <span className="security-panel-label">Permanent account action</span>
+          <h3>Delete your Nodezuno account.</h3>
+          <p>
+            This permanently removes your Nodezuno sign-in, linked wallet
+            identities, and active sessions. Account-linked website enquiries
+            are deleted too.
+          </p>
+          <small>
+            Existing review orders and payment records are not cancelled or
+            erased. They may be retained for delivery, disputes, abuse
+            prevention, or legal and accounting needs. Saved private order links
+            may remain usable. Email accounts must confirm with their current
+            password. Wallet and Google accounts need a sign-in from the last
+            15 minutes.
+          </small>
+          {confirmDeleteAccount ? (
+            <form
+              className="security-password-form security-delete-form"
+              onSubmit={(event) => void deleteAccount(event)}
+            >
+              <label>
+                <span>Type DELETE to confirm</span>
+                <input
+                  autoComplete="off"
+                  disabled={pendingAction !== null}
+                  onChange={(event) =>
+                    setDeleteConfirmation(event.target.value)
+                  }
+                  ref={deleteConfirmationRef}
+                  required
+                  value={deleteConfirmation}
+                />
+              </label>
+              {authMethod === "email" ? (
+                <label>
+                  <span>Current password</span>
+                  <input
+                    autoComplete="current-password"
+                    disabled={pendingAction !== null}
+                    maxLength={128}
+                    onChange={(event) =>
+                      setDeletePassword(event.target.value)
+                    }
+                    required
+                    type="password"
+                    value={deletePassword}
+                  />
+                </label>
+              ) : null}
+              <div className="security-inline-actions">
+                <button
+                  className="button security-danger-button"
+                  disabled={
+                    pendingAction !== null ||
+                    deleteConfirmation !== "DELETE" ||
+                    (authMethod === "email" && !deletePassword)
+                  }
+                  type="submit"
+                >
+                  {pendingAction === "delete-account"
+                    ? "Deleting account..."
+                    : "Permanently delete account"}
+                </button>
+                <button
+                  className="security-text-button"
+                  disabled={pendingAction !== null}
+                  onClick={closeConfirmation}
+                  type="button"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              className="button security-danger-button"
+              disabled={pendingAction !== null}
+              onClick={() => {
+                confirmationTriggerRef.current =
+                  document.activeElement instanceof HTMLButtonElement
+                    ? document.activeElement
+                    : null;
+                setDeleteConfirmation("");
+                setDeletePassword("");
+                setConfirmDeleteAccount(true);
+                setConfirmEverywhere(false);
+                setConfirmSessionToken(null);
+              }}
+              type="button"
+            >
+              Continue to account deletion
             </button>
           )}
         </article>
@@ -1090,6 +1249,21 @@ function passwordErrorMessage(error: unknown): string {
     }
   }
   return errorMessage(error, "We could not change your password.");
+}
+
+function accountDeletionErrorMessage(error: unknown): string {
+  if (error instanceof AuthRequestError) {
+    if (error.code === "INVALID_PASSWORD") {
+      return "The current password is incorrect. Check it and try again.";
+    }
+    if (error.code === "SESSION_EXPIRED") {
+      return "For your security, sign in again and retry account deletion.";
+    }
+    if (error.code === "CREDENTIAL_ACCOUNT_NOT_FOUND") {
+      return "This identity has no Nodezuno password. Sign in again to confirm deletion.";
+    }
+  }
+  return errorMessage(error, "We could not delete this account.");
 }
 
 function errorMessage(error: unknown, fallback: string): string {

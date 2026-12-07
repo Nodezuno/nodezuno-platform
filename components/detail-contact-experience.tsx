@@ -26,13 +26,13 @@ const submissionFormConfig: Record<
 > = {
   general: {
     kind: "sales",
-    kicker: "Contact Nodezuno",
-    title: "Start with the right conversation.",
+    kicker: "Request an Audit",
+    title: "Tell us what you need to secure.",
     intro:
-      "Use this form for partnerships, research, company questions, or another non-sensitive enquiry. Release reviews have a separate structured order path.",
-    question: "What would you like to discuss?",
+      "Share public project context and a high-level scope. We will review feasibility, authorization, expertise, and next steps. A submission is an enquiry, not an accepted engagement or authorization to test.",
+    question: "What system or security question should we understand?",
     placeholder:
-      "Share the public context, organization, topic, desired next step, and any relevant deadline. Do not include secrets, confidential source, credentials, or exploit material.",
+      "Include public project links, technologies, systems you are authorized to have assessed, security goals, and target timing. Never include seed phrases, private keys, credentials, production secrets, exploit payloads, or confidential source code.",
     successTitle: "Thanks for getting in touch.",
     contact: "info@nodezuno.com",
   },

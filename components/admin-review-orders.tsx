@@ -76,22 +76,6 @@ export function AdminReviewOrders({ initialOrders }: { initialOrders: AdminRevie
     await mutate(order.id, { action: "confirm_payment_manually", note });
   }
 
-  async function issueProposal(order: AdminReviewOrderView, form: HTMLFormElement) {
-    const data = new FormData(form);
-    const expiresAt = new Date(String(data.get("expiresAt") ?? ""));
-    if (Number.isNaN(expiresAt.getTime())) {
-      setNotice({ kind: "error", message: "Choose a valid proposal expiry date and time." });
-      return;
-    }
-    await mutate(order.id, {
-      action: "issue_proposal",
-      scope: String(data.get("scope") ?? ""),
-      exclusions: String(data.get("exclusions") ?? ""),
-      reviewer: String(data.get("reviewer") ?? ""),
-      expiresAt: expiresAt.toISOString(),
-    });
-  }
-
   async function refreshOrders() {
     const response = await fetch("/api/v1/admin/review-orders?limit=100", { cache: "no-store" });
     const body = await response.json() as { data?: { orders?: AdminReviewOrderView[] } };
@@ -219,8 +203,8 @@ export function AdminReviewOrders({ initialOrders }: { initialOrders: AdminRevie
     <section className="admin-section" id="review-orders">
       <div className="admin-section-head">
         <div>
-          <span className="section-kicker">Revenue operations</span>
-          <h2>Smart contract and protocol release review orders</h2>
+          <span className="section-kicker">Historical records</span>
+              <h2>Legacy engagement records</h2>
         </div>
         <small>{orders.length} most recent</small>
       </div>
@@ -232,8 +216,6 @@ export function AdminReviewOrders({ initialOrders }: { initialOrders: AdminRevie
       <div className="admin-table">
         {orders.map((order) => {
           const actions = stateActions[order.status] ?? [];
-          const canIssueProposalFromState = order.status === "qualification_pending" || order.status === "needs_information" || order.status === "proposal_ready";
-          const canIssueProposal = canIssueProposalFromState && order.fixedPriceCommerceEligible;
           return (
             <article className="admin-row admin-review-order" key={order.id}>
               <div>
@@ -409,45 +391,6 @@ export function AdminReviewOrders({ initialOrders }: { initialOrders: AdminRevie
                   </button>
                 </form>
               ) : null}
-              {canIssueProposal ? (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void issueProposal(order, event.currentTarget);
-                  }}
-                >
-                  <label>
-                    <span>Included scope</span>
-                    <textarea defaultValue="One stable upgrade to an already-audited or reviewed blockchain protocol on the stated target network." minLength={30} name="scope" required />
-                  </label>
-                  <label>
-                    <span>Exclusions</span>
-                    <textarea defaultValue="New protocol audit, custody, deployment, incident response, and work outside the frozen release boundary." minLength={20} name="exclusions" required />
-                  </label>
-                  <label>
-                    <span>Named reviewer</span>
-                    <input minLength={2} name="reviewer" required />
-                  </label>
-                  <label>
-                    <span>Proposal expiry</span>
-                    <input name="expiresAt" required type="datetime-local" />
-                  </label>
-                  <button className="button button-solid" disabled={pending === order.id} type="submit">
-                    {order.status === "proposal_ready" ? "Reissue fixed $7,500 proposal" : "Issue fixed $7,500 proposal"}
-                  </button>
-                </form>
-              ) : null}
-              {canIssueProposalFromState && !order.fixedPriceCommerceEligible ? (
-                <div className="admin-notice" role="note">
-                  <strong>Supported target confirmation required.</strong>{" "}
-                  {order.targetChain} is not a recognized review target. Request a
-                  corrected network category before issuing the fixed $7,500
-                  proposal or a $3,750 Ethereum payment instruction.
-                  <button className="button button-solid" disabled type="button">
-                    Fixed-price proposal unavailable
-                  </button>
-                </div>
-              ) : null}
               {actions.length ? (
                 <div className="admin-review-actions">
                   {actions.map((action) => (
@@ -470,7 +413,7 @@ export function AdminReviewOrders({ initialOrders }: { initialOrders: AdminRevie
             </article>
           );
         })}
-        {orders.length === 0 ? <p className="admin-empty">No release review orders have been received.</p> : null}
+        {orders.length === 0 ? <p className="admin-empty">No retained legacy engagement records are available.</p> : null}
       </div>
     </section>
   );

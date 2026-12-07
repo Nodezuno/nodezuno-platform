@@ -1,0 +1,140 @@
+"use client";
+
+import { useState } from "react";
+
+type Project = { id: string; name: string; summary: string; state: string; engagementCount?: number };
+type Quote = { scope: string; exclusions: string; terms: string; deliverables: string[]; schedule: string; amountMinor: number; currency: "USD"; milestones: { label: string; amountMinor: number }[] };
+type Engagement = {
+  id: string; projectId: string; projectName: string; serviceArea: string;
+  ecosystem: string; scope: string; status: string; authorizationState: string;
+  authorizationStatement: string; quote: Quote | null; quoteHash: string | null;
+  quoteVersion: number; quoteExpiresAt: number | null; acceptedAt: number | null;
+};
+
+export function SecurityWorkspace({
+  initialProjects, initialEngagements, available = true,
+}: {
+  initialProjects: Project[];
+  initialEngagements: Engagement[];
+  available?: boolean;
+}) {
+  const [projects, setProjects] = useState(initialProjects);
+  const [engagements, setEngagements] = useState(initialEngagements);
+  const [busy, setBusy] = useState(false);
+  const [now] = useState(() => Date.now());
+  const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
+
+  async function submitProject(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice(null);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    try {
+      const response = await fetch("/api/v1/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ name: data.get("name"), summary: data.get("summary") }),
+      });
+      const body = await response.json() as { data?: { project?: Project }; title?: string; detail?: string };
+      if (!response.ok || !body.data?.project) throw new Error(body.title ?? body.detail ?? "The project could not be created.");
+      setProjects((items) => [body.data!.project!, ...items]);
+      form.reset();
+      setNotice({ error: false, text: "Private project workspace created." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The project could not be created." }); }
+    finally { setBusy(false); }
+  }
+
+  async function submitEngagement(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice(null);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    try {
+      const response = await fetch("/api/v1/engagements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({
+          projectId: data.get("projectId"), serviceArea: data.get("serviceArea"),
+          ecosystem: data.get("ecosystem"), scope: data.get("scope"),
+          authorizationAttested: data.get("authorizationAttested") === "on",
+        }),
+      });
+      const body = await response.json() as { data?: { engagement?: Engagement }; title?: string; detail?: string };
+      if (!response.ok || !body.data?.engagement) throw new Error(body.title ?? body.detail ?? "The engagement request could not be stored.");
+      setEngagements((items) => [body.data!.engagement!, ...items]);
+      form.reset();
+      setNotice({ error: false, text: "Scoped security engagement request received. No testing is authorized or scheduled by this request." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The engagement request could not be stored." }); }
+    finally { setBusy(false); }
+  }
+
+  async function acceptQuote(engagement: Engagement) {
+    if (!window.confirm("Accept this exact quote, including scope, exclusions, terms, deliverables, schedule, and payment milestones? Acceptance does not authorize testing until Nodezuno verifies written authorization.")) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/v1/engagements/${engagement.id}/accept`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quoteVersion: engagement.quoteVersion, accepted: true }),
+      });
+      const body = await response.json() as { data?: { engagement?: Engagement }; title?: string; detail?: string };
+      if (!response.ok || !body.data?.engagement) throw new Error(body.title ?? body.detail ?? "The quote could not be accepted.");
+      setEngagements((items) => items.map((item) => item.id === engagement.id ? body.data!.engagement! : item));
+      setNotice({ error: false, text: "Quote acceptance recorded. Work remains blocked until written authorization is verified and scheduling is confirmed." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The quote could not be accepted." }); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <section className="security-workspace" aria-labelledby="security-workspace-title">
+      <div className="account-heading">
+        <div>
+          <span className="section-kicker">Engagement platform</span>
+          <h2 id="security-workspace-title">Projects and security engagements.</h2>
+          <p>Private workspaces are visible only to the signed-in account owner and Nodezuno administrators. Each engagement records scope, quote acceptance, and the separate authorization review gate.</p>
+        </div>
+      </div>
+      {!available ? <p className="account-partial-warning" role="status">Project workspaces are temporarily unavailable. Existing enquiries and retained records remain available below.</p> : null}
+      {notice ? <p className={notice.error ? "form-error" : "form-success"} role={notice.error ? "alert" : "status"}>{notice.text}</p> : null}
+      <div className="security-workspace-grid">
+        <form className="contact-form security-workspace-form" onSubmit={submitProject}>
+          <h3>Create a private project</h3>
+          <label><span>Project name</span><input maxLength={160} minLength={2} name="name" required /></label>
+          <label><span>System overview</span><textarea maxLength={3000} minLength={1} name="summary" required rows={3} /></label>
+          <button className="button button-outline" disabled={busy || !available} type="submit">Create project</button>
+        </form>
+        <form className="contact-form security-workspace-form" onSubmit={submitEngagement}>
+          <h3>Request a scoped assessment</h3>
+          <label><span>Project</span><select defaultValue="" name="projectId" required><option disabled value="">Choose project</option>{projects.filter((project) => project.state === "active").map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
+          <label><span>Service area</span><select defaultValue="" name="serviceArea" required><option disabled value="">Choose service</option><option value="smart_contract">Smart contract security</option><option value="protocol">Blockchain protocol security</option><option value="defi">DeFi security</option><option value="cross_chain">Cross-chain security</option><option value="cryptography">Cryptography and formal methods</option><option value="wallet">Wallet security</option><option value="institutional">Institutional cybersecurity</option><option value="application_infrastructure">Application and infrastructure security</option><option value="incident_response">Incident response</option><option value="security_engineering">Security engineering</option><option value="other">Other</option></select></label>
+          <label><span>Ecosystem or technology</span><input maxLength={120} name="ecosystem" placeholder="For example, Ethereum and Solidity" required /></label>
+          <label><span>Requested scope</span><textarea maxLength={8000} minLength={50} name="scope" placeholder="Systems, repository or public references, goals, intended methods, exclusions, and timing. Do not include credentials, private keys, seed phrases, secrets, or confidential source files." required rows={5} /></label>
+          <label className="check-field"><input name="authorizationAttested" required type="checkbox" /><span>I am authorized to request assessment of the systems identified above. I understand this statement does not authorize testing; written authorization and an accepted quote are required before work begins.</span></label>
+          <button className="button button-solid" disabled={busy || projects.length === 0 || !available} type="submit">Request an Audit</button>
+        </form>
+      </div>
+      <div className="security-engagement-list">
+        <h3>Your engagement requests</h3>
+        {engagements.length === 0 ? <p className="account-empty">No security engagements have been requested from this workspace.</p> : engagements.map((engagement) => (
+          <article className="account-record" key={engagement.id}>
+            <div><strong>{engagement.projectName}</strong><span>{engagement.serviceArea.replaceAll("_", " ")} · {engagement.ecosystem}</span></div>
+            <p><strong>Status:</strong> {engagement.status.replaceAll("_", " ")} · <strong>Authorization:</strong> {engagement.authorizationState.replaceAll("_", " ")}</p>
+            <p>{engagement.scope}</p>
+            {engagement.quote ? <div className="engagement-quote">
+              <h4>Quote v{engagement.quoteVersion} · {engagement.quote.currency} {(engagement.quote.amountMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}</h4>
+              <p>{engagement.quote.scope}</p><p><strong>Exclusions:</strong> {engagement.quote.exclusions}</p>
+              <p><strong>Engagement terms:</strong> {engagement.quote.terms}</p>
+              <ul>{engagement.quote.deliverables.map((item) => <li key={item}>{item}</li>)}</ul>
+              <p><strong>Schedule:</strong> {engagement.quote.schedule}</p>
+              <ul>{engagement.quote!.milestones.map((item) => <li key={item.label}>{item.label}: {engagement.quote!.currency} {(item.amountMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}</li>)}</ul>
+              {engagement.status === "quoted" && engagement.quoteExpiresAt && engagement.quoteExpiresAt > now ? <button className="button button-outline" disabled={busy} onClick={() => void acceptQuote(engagement)} type="button">Accept this quote</button> : null}
+            </div> : null}
+            <small>Request does not authorize or schedule active testing. No secret material should be submitted through this form.</small>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}

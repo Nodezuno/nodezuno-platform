@@ -331,7 +331,29 @@
   }
 }
 
-/* Upgrade Assurance buyer journey */
+.security-workspace { display: grid; gap: 28px; padding: 34px; border: 1px solid #2b3a30; border-radius: 16px; background: #0e1711; }
+.security-workspace > .account-heading { margin-bottom: 0; }
+.security-workspace-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 22px; align-items: start; }
+.security-workspace-form { align-content: start; min-width: 0; padding: 24px; border: 1px solid #2b3a30; border-radius: 12px; background: #121d15; }
+.security-workspace-form h3, .security-engagement-list h3 { margin: 0; color: #f4f7f3; font-size: 1.25rem; }
+.security-workspace-form .check-field { align-items: flex-start; }
+.security-workspace-form .check-field input { margin-top: 4px; }
+.security-engagement-list { display: grid; gap: 16px; }
+.account-record { display: grid; gap: 12px; padding: 22px; border: 1px solid #2b3a30; border-radius: 12px; background: #121d15; }
+.account-record > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; }
+.account-record > div:first-child strong { color: #f4f7f3; }
+.account-record > div:first-child span, .account-record > small { color: #b2c1b5; font-size: .875rem; }
+.account-record p { margin: 0; color: #c4d0c6; line-height: 1.65; overflow-wrap: anywhere; }
+.engagement-quote { display: grid; gap: 10px; padding: 18px; border: 1px solid #3d5b3a; border-radius: 8px; background: #17241a; }
+.engagement-quote h4 { margin: 0; color: #d5f0ba; }
+.engagement-quote ul { display: grid; gap: 6px; margin: 0; padding-left: 22px; color: #c4d0c6; }
+@media (max-width: 800px) {
+  .security-workspace { padding: 20px; }
+  .security-workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .security-workspace-form { padding: 18px; }
+}
+
+/* Legacy customer record interface */
 
 .admin-review-order {
   align-items: start;
@@ -7102,6 +7124,27 @@ p {
   margin-top: 18px;
 }
 
+.account-deleted .account-empty {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.account-deleted h1 {
+  max-width: 800px;
+  margin: 18px 0;
+  font-size: clamp(36px, 5vw, 68px);
+  font-weight: 560;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+}
+
+.account-deleted-actions {
+  display: flex;
+  margin-top: 24px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .account-partial-warning {
   padding: 26px 30px;
   border-color: rgba(255, 202, 101, 0.22);
@@ -7651,7 +7694,8 @@ p {
   text-transform: uppercase;
 }
 
-.security-password-form input[type="password"] {
+.security-password-form input[type="password"],
+.security-password-form input[type="text"] {
   width: 100%;
   height: 50px;
   padding: 0 14px;
@@ -7662,7 +7706,8 @@ p {
   color: var(--paper);
 }
 
-.security-password-form input[type="password"]:focus {
+.security-password-form input[type="password"]:focus,
+.security-password-form input[type="text"]:focus {
   border-color: rgba(199, 255, 69, 0.4);
 }
 
@@ -7749,6 +7794,10 @@ p {
   margin-top: 16px;
   gap: 18px;
   flex-wrap: wrap;
+}
+
+.security-delete-form {
+  max-width: 540px;
 }
 
 .admin-console {
@@ -19952,7 +20001,7 @@ body:has(.auth-page) > .ambient-pointer {
   }
 }
 
-/* Nodezuno Upgrade Assurance */
+/* Legacy engagement record interface */
 .ua-home {
   --ua-bg: #060908;
   --ua-bg-soft: #0a0f0d;

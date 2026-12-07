@@ -6,6 +6,7 @@ import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { verifyMessage, type Address, type Hex } from "viem";
 import { parseSiweMessage } from "viem/siwe";
 import { getDb } from "../../db/index.ts";
+import { getDatabase } from "./database-binding.ts";
 import {
   authAccounts,
   authRateLimits,
@@ -207,6 +208,37 @@ export async function createNodezunoAuth(
       updateAge: DEFAULT_SESSION_REFRESH_SECONDS,
       freshAge: 15 * 60,
       cookieCache: { enabled: false },
+    },
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          const accountDatabase = database ?? await getDatabase();
+          await accountDatabase.batch([
+            accountDatabase
+              .prepare(
+                `DELETE FROM notification_outbox
+                 WHERE topic = 'submission.received'
+                   AND entity_id IN (
+                     SELECT id FROM submissions WHERE submitted_by_account_id = ?
+                   )`,
+              )
+              .bind(user.id),
+            accountDatabase
+              .prepare(
+                `DELETE FROM submissions WHERE submitted_by_account_id = ?`,
+              )
+              .bind(user.id),
+            accountDatabase
+              .prepare(
+                `UPDATE developer_audit_events
+                 SET actor_account_id = NULL, actor_email = NULL
+                 WHERE actor_account_id = ?`,
+              )
+              .bind(user.id),
+          ]);
+        },
+      },
     },
     verification: {
       storeIdentifier: "hashed",

@@ -7,7 +7,7 @@ retired RPC, node, explorer, gRPC, or developer-workspace products.
 ## Service boundaries
 
 - Public pages and first-party forms run through the Cloudflare Worker.
-- D1 stores accounts, contact submissions, review orders, payment state,
+- D1 stores accounts, security enquiries, retained legacy engagement records, payment history,
   status content, notifications, and administrative history.
 - Private R2 stores finalized deliverables. The Worker authorizes downloads.
 - Zoho SMTP sends account, contact, newsletter, and order notifications.
@@ -58,9 +58,9 @@ deployed, monitored, and supported by current evidence.
 
 ## Customer and payment operations
 
-- Contact and review-order submissions appear in the restricted admin area.
-- Review orders are created from the fixed scope. Contact intake is not a
-  customer acceptance or a payment receipt.
+- Security enquiries appear in the restricted admin area. An enquiry is not an
+  accepted engagement, written authorization, payment obligation, or approval
+  to test a system.
 - Never treat an entered transaction hash, screenshot, or block-explorer page
   as proof by itself. Confirm the Ethereum Mainnet token, recipient, exact
   amount, success, and finality, then record the manual decision.
@@ -69,10 +69,12 @@ deployed, monitored, and supported by current evidence.
 - Do not ask a customer to resend while a transfer is unresolved. Handle any
   duplicate, wrong-network, wrong-token, late, or mismatched transfer as an
   operator case.
-- Start work only after required payment, materials, scope, conflicts, reviewer
-  capacity, and schedule are confirmed.
-- Upload final deliverables to the authorized order. Finalize them only after
-  integrity and content review.
+- Do not begin a new assessment until a dedicated engagement workflow records
+  the accepted scope, written authorization, conflicts review, reviewer
+  capacity, schedule, and commercial terms. Website intake alone is not enough.
+- Handle retained customer records only under their customer-specific accepted
+  terms. Upload confidential deliverables only to the authorized record, and
+  finalize them only after integrity and content review.
 
 ## Email operations
 

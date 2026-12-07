@@ -416,9 +416,10 @@ export async function adminUpdateReviewOrder(options: {
   if (!order) throw new HttpProblem(404, "review_order_not_found", "The review request was not found.");
   const now = Date.now();
   const action = options.body.action;
-  const allowedKeys = action === "issue_proposal"
-    ? new Set(["action", "scope", "exclusions", "reviewer", "expiresAt", "nextAction"])
-    : action === "confirm_payment_manually"
+  if (action === "issue_proposal") {
+    throw new HttpProblem(410, "legacy_commerce_closed", "Legacy commercial proposals are closed. Create a new cybersecurity engagement through the current request process.");
+  }
+  const allowedKeys = action === "confirm_payment_manually"
       ? new Set(["action", "note", "nextAction"])
     : new Set(["action", "nextAction"]);
   if (Object.keys(options.body).some((key) => !allowedKeys.has(key))) {
@@ -428,40 +429,14 @@ export async function adminUpdateReviewOrder(options: {
   let nextAction = optionalAdminText(options.body.nextAction, 1000);
   const statements: D1PreparedStatement[] = [];
   let releaseDeliverables = false;
-  let proposalVersionAfter = order.proposalVersion;
+  const proposalVersionAfter = order.proposalVersion;
   let manualPaymentAudit: {
     claimId: string;
     transactionHash: string;
     note: string;
     phase: "deposit" | "balance";
   } | null = null;
-  if (action === "issue_proposal") {
-    if (!["qualification_pending", "needs_information", "proposal_ready"].includes(order.status)) throw new HttpProblem(409, "review_transition_invalid", "A proposal cannot be issued from this state.");
-    if (!isFixedPriceReviewTarget(order.targetChain)) {
-      throw new HttpProblem(
-        409,
-        "fixed_price_proposal_unavailable",
-        "This target is not in the supported fixed-price review catalog. Request corrected network information before issuing a proposal.",
-      );
-    }
-    const scope = adminText(options.body.scope, "scope", 30, 5000);
-    const exclusions = adminText(options.body.exclusions, "exclusions", 20, 5000);
-    const reviewer = adminText(options.body.reviewer, "reviewer", 2, 160);
-    const expiresAt = parseFutureDate(options.body.expiresAt, now);
-    const version = (order.proposalVersion ?? 0) + 1;
-    proposalVersionAfter = version;
-    status = "proposal_ready";
-    nextAction ??= "Review and accept the exact proposal before creating the Ethereum payment instruction.";
-    statements.push(db.prepare(`UPDATE review_orders SET status = 'proposal_ready',
-      proposal_version = ?, proposal_title = 'Smart contract and protocol release security review',
-      proposal_scope = ?, proposal_exclusions = ?, proposal_reviewer = ?,
-      proposal_issued_at = ?, proposal_expires_at = ?, proposal_accepted_at = NULL,
-      next_action = ?, updated_at = ?
-      WHERE id = ? AND status = ? AND proposal_version IS ?`).bind(
-        version, scope, exclusions, reviewer, now, expiresAt, nextAction, now,
-        order.id, order.status, order.proposalVersion,
-      ));
-  } else if (action === "confirm_payment_manually") {
+  if (action === "confirm_payment_manually") {
     const paymentConfiguration = await stablecoinPaymentConfiguration();
     if (paymentConfiguration.mode !== "manual_ethereum") {
       throw new HttpProblem(409, "manual_payment_confirmation_unavailable", "Manual payment confirmation is available only in the manual-payment deployment mode.");

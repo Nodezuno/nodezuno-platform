@@ -13,9 +13,9 @@ import { Brand } from "./brand";
 import styles from "./site-header.module.css";
 
 const directNavigation = [
-  { label: "Release Review", href: "/product" },
-  { label: "How It Works", href: "/methodology" },
-  { label: "Pricing", href: "/pricing" },
+  { label: "Services", href: "/services" },
+  { label: "Platform", href: "/platform/intelligence" },
+  { label: "Research", href: "/research" },
 ] as const;
 
 function groupId(label: string) {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { identitySignOutPath } from "@/app/chatgpt-auth";
 import { AccountDataExport } from "@/components/account-data-export";
 import { AccountSecurity } from "@/components/account-security";
+import { SecurityWorkspace } from "@/components/security-workspace";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import { getAuthProviderAvailability } from "@/lib/server/auth";
 import {
@@ -12,11 +13,12 @@ import {
   type SubmissionSummary,
 } from "@/lib/server/database";
 import { listReviewOrdersForAccount } from "@/lib/server/review-commerce";
+import { listEngagements, listProjects } from "@/lib/server/engagements";
 
 export const dynamic = "force-dynamic";
 
 const kindLabels: Record<string, string> = {
-  sales: "Company enquiry",
+  sales: "Security engagement enquiry",
   press: "Press enquiry",
   career_interest: "Career interest",
   security_contact: "Security contact",
@@ -32,18 +34,15 @@ const submissionStatusLabels: Record<string, string> = {
 function submissionKindLabel(submission: SubmissionSummary): string {
   if (submission.kind === "sales") {
     if (submission.sourcePath === "/company/contact") return "General enquiry";
-    if (submission.sourcePath === "/contact/upgrade-assurance") {
-      return "Release review enquiry";
-    }
-    return "Company enquiry";
+    return "Security engagement enquiry";
   }
   return kindLabels[submission.kind] ?? "Enquiry";
 }
 
 const reviewStatusLabels: Record<string, string> = {
-  qualification_pending: "Checkout preparing",
+  qualification_pending: "Legacy record",
   needs_information: "Information needed",
-  proposal_ready: "Ready for payment",
+  proposal_ready: "Historical terms retained",
   deposit_pending: "Payment in progress",
   deposit_paid: "Payment confirmed",
   scheduled: "Scheduled",
@@ -73,17 +72,25 @@ export default async function AccountPage() {
     contactEmail ?? user.walletAddress ?? "Secure Nodezuno account";
   const providers = await getAuthProviderAvailability();
   let reviewOrdersUnavailable = false;
+  let workspaceUnavailable = false;
   let submissionsUnavailable = false;
   let reviewOrders: Awaited<
     ReturnType<typeof listReviewOrdersForAccount>
   > = [];
   let submissions: SubmissionSummary[] = [];
+  let projects: Awaited<ReturnType<typeof listProjects>> = [];
+  let engagements: Awaited<ReturnType<typeof listEngagements>> = [];
   if (user.accountId) {
     try {
       reviewOrders = await listReviewOrdersForAccount(user.accountId);
     } catch {
       reviewOrdersUnavailable = true;
     }
+    try {
+      [projects, engagements] = await Promise.all([
+        listProjects(user.accountId), listEngagements(user.accountId),
+      ]);
+    } catch { workspaceUnavailable = true; }
   }
   if (user.accountId || contactEmail) {
     try {
@@ -101,29 +108,29 @@ export default async function AccountPage() {
         <div className="container">
           <nav className="console-navigation" aria-label="Review account">
             <Link aria-current="page" href="/account">
-              Review portal
+              Security workspace
             </Link>
+            <Link href="/account#engagements">Engagements</Link>
             <Link href="/account#data-export">Data export</Link>
             <Link href="/account#security">Security</Link>
-            <Link href="/review/start">Start a review</Link>
-            <Link href="/docs">Documentation</Link>
+            <Link href="#engagements">Request an Audit</Link>
+            <Link href="/platform/intelligence">Platform status</Link>
           </nav>
           <div className="account-heading">
             <div>
-              <span className="section-kicker">Smart contract and protocol release review portal</span>
-              <h1>Service orders, payments, and deliverables.</h1>
+              <span className="section-kicker">Private customer workspace</span>
+              <h1>Requests and protected deliverables.</h1>
               <p>
-                Open private service orders, complete payment, track work, and
-                download reports released to{" "}
+                View requests and access reports explicitly released to{" "}
                 <strong>{accountIdentifier}</strong>.
               </p>
             </div>
             <div className="account-actions">
-              <Link className="button button-solid" href="/review/start">
-                Start a review <span aria-hidden="true">↗</span>
+              <Link className="button button-solid" href="#engagements">
+                Request an Audit <span aria-hidden="true">↗</span>
               </Link>
-              <Link className="button button-outline" href="/methodology">
-                Review methodology
+              <Link className="button button-outline" href="/services">
+                Security services
               </Link>
             </div>
           </div>
@@ -132,6 +139,13 @@ export default async function AccountPage() {
 
       <section className="section-pad" id="requests">
         <div className="container">
+          <div id="engagements">
+            <SecurityWorkspace
+              available={Boolean(user.accountId) && !workspaceUnavailable}
+              initialEngagements={engagements}
+              initialProjects={projects}
+            />
+          </div>
           {reviewOrdersUnavailable || submissionsUnavailable ? (
             <div className="account-empty account-partial-warning" role="status">
               <span className="section-kicker">Partial availability</span>
@@ -158,13 +172,12 @@ export default async function AccountPage() {
             submissions.length === 0 ? (
             <div className="account-empty">
               <span className="section-kicker">No requests yet</span>
-              <h2>Have a smart contract or protocol release to review?</h2>
+              <h2>Discuss a security engagement.</h2>
               <p>
-                Submit public details about one bounded protocol upgrade, then
-                continue directly to the secure scheduling-deposit checkout.
+                Share a high-level description of the system and security goals. An enquiry does not start work or authorize testing.
               </p>
-              <Link className="button button-solid" href="/review/start">
-                Start a review
+              <Link className="button button-solid" href="#engagements">
+                Request an Audit
               </Link>
             </div>
           ) : reviewOrders.length > 0 || submissions.length > 0 ? (
@@ -182,12 +195,11 @@ export default async function AccountPage() {
                 <article className="request-card" key={order.id}>
                   <div>
                     <span className="section-kicker">
-                      Release review service order
+                      Historical engagement record
                     </span>
                     <h2>{order.company}</h2>
                     <p>
-                      {order.nextAction ??
-                        `Open the private review record for ${order.targetChain}.`}
+                      {`Access the preserved private record for ${order.targetChain}. New legacy payment instructions are disabled.`}
                     </p>
                     <Link
                       className="button button-outline"

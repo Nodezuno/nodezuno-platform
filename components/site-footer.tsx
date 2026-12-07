@@ -50,7 +50,7 @@ export function SiteFooter() {
         <div>
           <Link href="/legal">Legal overview</Link>
         </div>
-        <span>Cybersecurity for the version you ship.</span>
+        <span>Cybersecurity for the decentralized world.</span>
       </div>
     </footer>
   );

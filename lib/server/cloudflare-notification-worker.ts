@@ -291,8 +291,8 @@ async function hydrateMessage(
     const capability = await privateReviewCapability(order);
     const trackingUrl = new URL(`/review/${encodeURIComponent(order.id)}#access=${encodeURIComponent(capability)}`, origin).toString();
     return message(email, `Your service order: ${reference}`,
-      `Hello ${safeLine(order.contactName)},\n\nYour private blockchain upgrade service-order page for ${company} is ready. Reference: ${reference}. Open the secure page for the current order status, scope, service terms, payment details, and next step.\n\nOpen your private service order: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Upgrade Assurance`,
-      `<p>Hello ${escapeHtml(safeLine(order.contactName))},</p><p>Your private service-order page for ${escapeHtml(company)} is ready. Reference: <strong>${escapeHtml(reference)}</strong>.</p><p><a href="${escapeHtml(trackingUrl)}">Open your private service order</a></p><p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`);
+      `Hello ${safeLine(order.contactName)},\n\nYour private Nodezuno engagement record for ${company} is ready. Reference: ${reference}. Open the secure page to review retained scope, status, and any applicable customer-specific terms.\n\nOpen your private engagement record: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Web3 Security`,
+      `<p>Hello ${escapeHtml(safeLine(order.contactName))},</p><p>Your private Nodezuno engagement record for ${escapeHtml(company)} is ready. Reference: <strong>${escapeHtml(reference)}</strong>.</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement record</a></p><p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`);
   }
 
   if (row.topic === "review.lifecycle.buyer") {
@@ -319,13 +319,13 @@ async function hydrateMessage(
         ? "Your service order is active. Nodezuno will begin work using the submitted scope and contact you if private materials are needed."
         : "Your final balance is complete. Nodezuno will release the final evidence package through your private engagement page.";
       return message(email, `Payment confirmed: ${reference}`,
-        `Hello ${name},\n\nYour ${phaseLabel} payment is confirmed from finalized Ethereum Mainnet evidence.\n\nAmount: ${amount} ${payment.receivedAsset}\nNetwork: Ethereum Mainnet\nTransaction: ${tx}\nConfirmed: ${new Date(payment.confirmedAt).toISOString()}\nEtherscan: ${txUrl}\n\n${workMessage}\n\nOpen your private engagement page: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Upgrade Assurance`,
-        `<p>Hello ${escapeHtml(name)},</p><p>Your <strong>${escapeHtml(phaseLabel)}</strong> payment is confirmed from finalized Ethereum Mainnet evidence.</p><p>Amount: <strong>${escapeHtml(amount)} ${escapeHtml(payment.receivedAsset)}</strong><br>Network: Ethereum Mainnet<br>Transaction: <code>${escapeHtml(tx)}</code><br>Confirmed: ${escapeHtml(new Date(payment.confirmedAt).toISOString())}</p><p><a href="${escapeHtml(txUrl)}">View the transaction on Etherscan</a></p><p>${escapeHtml(workMessage)}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement page</a></p><p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`);
+        `Hello ${name},\n\nA payment associated with your retained Nodezuno engagement record is confirmed from finalized Ethereum Mainnet evidence.\n\nAmount: ${amount} ${payment.receivedAsset}\nNetwork: Ethereum Mainnet\nTransaction: ${tx}\nConfirmed: ${new Date(payment.confirmedAt).toISOString()}\nEtherscan: ${txUrl}\n\n${workMessage}\n\nOpen your private engagement record: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Web3 Security`,
+        `<p>Hello ${escapeHtml(name)},</p><p>A payment associated with your retained Nodezuno engagement record is confirmed from finalized Ethereum Mainnet evidence.</p><p>Amount: <strong>${escapeHtml(amount)} ${escapeHtml(payment.receivedAsset)}</strong><br>Network: Ethereum Mainnet<br>Transaction: <code>${escapeHtml(tx)}</code><br>Confirmed: ${escapeHtml(new Date(payment.confirmedAt).toISOString())}</p><p><a href="${escapeHtml(txUrl)}">View the transaction on Etherscan</a></p><p>${escapeHtml(workMessage)}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement record</a></p><p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`);
     }
     const statusMessage = safeLine(payload.message, 1000);
     return message(email, `${lifecycleSubject(String(payload.action), reference)}`,
-      `Hello ${name},\n\n${statusMessage}\n\nReference: ${reference}\nCompany: ${safeLine(order.company)}\n\nOpen your private engagement page: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Upgrade Assurance`,
-      `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(statusMessage)}</p><p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(safeLine(order.company))}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement page</a></p><p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`);
+      `Hello ${name},\n\n${statusMessage}\n\nReference: ${reference}\nCompany: ${safeLine(order.company)}\n\nOpen your private engagement record: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Web3 Security`,
+      `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(statusMessage)}</p><p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(safeLine(order.company))}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement record</a></p><p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`);
   }
 
   if (row.topic === "newsletter.confirmation.requested") {

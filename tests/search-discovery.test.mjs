@@ -66,5 +66,5 @@ test("sitemap contains each canonical public content page once", () => {
     false,
   );
   assert.equal(urls.some((url) => url.includes("/review/start")), false);
-  assert.equal(urls.some((url) => url.includes("/contact/sales")), false);
+  assert.equal(urls.some((url) => url.includes("/contact/sales")), true);
 });

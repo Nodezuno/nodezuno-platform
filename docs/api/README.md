@@ -8,15 +8,14 @@ The active API surface is implemented by `app/api/v1/` and Better Auth routes
 under `app/api/auth/`. There is no public OpenAPI endpoint. The route inventory
 and security boundaries are documented in [API.md](../API.md).
 
-Public health, status, and intake-chain endpoints describe the website and
-request form only. A chain listed for review intake does not mean Nodezuno
-operates a node or provides RPC access for that chain.
+Public health and status endpoints describe the website only. The legacy chain
+catalog does not establish validated audit expertise, operational tooling,
+node services, or RPC availability for a chain.
 
-Review-order access uses an order-specific capability and server-side checks.
+Historical engagement access uses an order-specific capability and server-side
+checks. New legacy order creation and payment instructions are closed;
+historical records remain available under the original access controls.
 Administrative operations require an authenticated allowlisted administrator.
-Payment hashes are customer-submitted claims, not payment proof; Cloudflare's
-current launch profile keeps automatic verification disabled and relies on
-manual operator reconciliation after approval.
 
 The internal Zoho SMTP delivery worker is not a customer API. No Resend
 webhook or RPC-gateway authorization endpoint is part of the current API.

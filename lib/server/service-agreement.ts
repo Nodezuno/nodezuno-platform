@@ -1,5 +1,7 @@
 import { sha256Hex } from "./crypto.ts";
 
+// Legacy immutable terms retained to validate and preserve historical payment records.
+// Public order and payment-intent creation are disabled; do not reuse for new engagements.
 export const SERVICE_TERMS_VERSION = "nodezuno-service-terms-2026-11-16" as const;
 
 export const SERVICE_TERMS_ACCEPTANCE_TEXT = [

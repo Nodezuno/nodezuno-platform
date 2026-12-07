@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getAllPagePaths } from "../lib/site-data.ts";
 import { permanentPublicRedirectTarget } from "../lib/public-navigation.ts";
 
-const publishedAt = new Date("2026-08-10T00:00:00.000Z");
+const publishedAt = new Date("2026-12-07T00:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

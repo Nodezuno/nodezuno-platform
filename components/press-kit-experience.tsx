@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { useState } from "react";
 
 const boilerplate =
-  "Nodezuno provides fixed-scope cybersecurity reviews for planned smart contract and protocol upgrades across supported EVM and non-EVM ecosystems. We compare the candidate release with the version covered by a prior audit or professional security review, test material risks introduced by the changes, and deliver prioritized findings, evidence where feasible, and a reviewer-signed Proceed, Remediate, or Hold recommendation. Every supported review costs $7,500, paid as a $3,750 scheduling deposit and a $3,750 final balance. Preparation, tools, and delivery timing adapt to the selected ecosystem. Nodezuno does not hold keys or deploy customer code, does not replace a full audit, and does not let AI approve a release.";
+  "Nodezuno is building an independent Web3 cybersecurity company and security intelligence platform. Its security direction includes assessment, research, cryptographic assurance, security engineering, and threat intelligence for decentralized systems. Service scope and availability are confirmed individually. Nodezuno does not custody customer assets or guarantee that software is secure.";
 
 const assets = [
   {
@@ -25,11 +25,11 @@ const assets = [
     width: 96,
   },
   {
-    title: "Social card",
+    title: "Cybersecurity social card",
     detail: "1200 × 630 PNG",
-    href: "/og.png",
+    href: "/og-cybersecurity.png",
     height: 630,
-    preview: "/og.png",
+    preview: "/og-cybersecurity.png",
     width: 1200,
   },
   {
@@ -85,19 +85,19 @@ export function PressKitExperience() {
       <div className="press-facts">
         <div>
           <small>Category</small>
-          <strong>Smart contract and protocol cybersecurity reviews</strong>
+            <strong>Web3 cybersecurity</strong>
         </div>
         <div>
           <small>Stage</small>
-          <strong>Opening review capacity</strong>
+            <strong>Engagement enquiries accepted</strong>
         </div>
         <div>
           <small>Initial focus</small>
-          <strong>Previously reviewed EVM and non-EVM protocols</strong>
+            <strong>Capabilities confirmed case by case</strong>
         </div>
         <div>
           <small>Public research</small>
-          <strong>Standard EVM review whitepaper</strong>
+            <strong>Research publications are added when available</strong>
         </div>
       </div>
 

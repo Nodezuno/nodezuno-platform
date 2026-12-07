@@ -47,7 +47,7 @@ test("account export contains current account and review data, excluding legacy 
     data.submissions.map((submission) => submission.id),
     ["submission-a"],
   );
-  assert.equal(data.schemaVersion, "6");
+  assert.equal(data.schemaVersion, "7");
   for (const retiredField of [
     "workspaces",
     "memberships",
@@ -64,6 +64,10 @@ test("account export contains current account and review data, excluding legacy 
     ["review-order-a"],
   );
   assert.equal(data.reviewOrders[0].telegramUsername, "@callerops");
+  assert.deepEqual(data.securityProjects.map((project) => project.id), ["project-export-a"]);
+  assert.deepEqual(data.securityEngagements.map((engagement) => engagement.id), ["engagement-export-a"]);
+  assert.deepEqual(data.securityEngagementEvents.map((event) => event.id), ["engagement-event-export-a"]);
+  assert.equal(data.securityEngagements[0].quote.amountMinor, 825000);
   assert.deepEqual(
     data.stablecoinPaymentIntents.map((intent) => intent.id),
     ["stablecoin-intent-a"],
@@ -848,6 +852,40 @@ async function seedAccountExportFixture(sqlite) {
       recordedAt + 1_000,
       recordedAt + 1_000,
     );
+    for (const [id, ownerAccountId, key, requestHash, name] of [
+      ["project-export-a", accountA, "PROJECT_EXPORT_KEY_A", "a".repeat(64), "Caller Project"],
+      ["project-export-b", accountB, "PROJECT_EXPORT_KEY_B", "b".repeat(64), "FOREIGN_TENANT_MARKER"],
+    ]) {
+      insert(`INSERT INTO security_projects
+        (id, owner_account_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
+        VALUES (?, ?, ?, 'Private project summary', ?, ?, ?, ?)`,
+      id, ownerAccountId, name, key, requestHash, recordedAt, recordedAt + 1000);
+    }
+    for (const [id, projectId, accountId, quoteHash] of [
+      ["engagement-export-a", "project-export-a", accountA, "c".repeat(64)],
+      ["engagement-export-b", "project-export-b", accountB, "d".repeat(64)],
+    ]) {
+      const quote = JSON.stringify({ scope: "Caller scope", amountMinor: 825000, currency: "USD" });
+      insert(`INSERT INTO security_engagements
+        (id, project_id, created_by_account_id, service_area, ecosystem, scope_text,
+         status, authorization_state, authorization_statement, authorization_attested_at,
+         quote_json, quote_hash, quote_version, quote_expires_at, accepted_at,
+         accepted_by_account_id, idempotency_key, request_hash, created_at, updated_at)
+        VALUES (?, ?, ?, 'smart_contract', 'Ethereum', 'Scoped customer assessment request with a sufficiently detailed description.',
+         'accepted', 'customer_attested', 'Customer authorization attestation statement long enough for migration constraint.', ?,
+         ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+      id, projectId, accountId, recordedAt, quote, quoteHash, recordedAt + 86_400_000,
+      recordedAt + 1000, accountId, `ENGAGEMENT_EXPORT_${accountId}`, "e".repeat(64),
+      recordedAt, recordedAt + 1000);
+    }
+    insert(`INSERT INTO security_engagement_events
+      (id, engagement_id, event_type, actor_account_id, detail_json, created_at)
+      VALUES ('engagement-event-export-a', 'engagement-export-a', 'quote.accepted', ?, '{"quoteVersion":1}', ?)`,
+    accountA, recordedAt + 1000);
+    insert(`INSERT INTO security_engagement_events
+      (id, engagement_id, event_type, actor_account_id, detail_json, created_at)
+      VALUES ('engagement-event-export-b', 'engagement-export-b', 'quote.accepted', ?, '{"private":"FOREIGN_TENANT_MARKER"}', ?)`,
+    accountB, recordedAt + 1000);
     sqlite.exec("COMMIT");
   } catch (error) {
     sqlite.exec("ROLLBACK");

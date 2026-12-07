@@ -1,15 +1,13 @@
-# Ethereum stablecoin payments
+# Historical Ethereum stablecoin payment infrastructure
 
-This document describes the retained automatic Ethereum Mainnet payment
-verifier. It is not enabled in the Cloudflare Free profile. Manual customer
-transaction submission and operator review become available only after the
-launch approval gate and manual payment mode are explicitly enabled. Commercial
-sequencing, buyer communication, refunds, and compliance gates are defined in
-[UPGRADE_ASSURANCE_COMMERCE.md](UPGRADE_ASSURANCE_COMMERCE.md).
+This document describes payment infrastructure retained solely to preserve
+historical customer and financial records. New payment-intent creation and
+customer payment submission are disabled. No new paid service or payment mode
+is currently enabled. Do not use this infrastructure for new engagements.
 
 ## What the system does
 
-For a customer-accepted, automatically generated Upgrade Assurance service order, the server:
+For historical customer-accepted service orders, the server:
 
 1. creates an order-bound payment intent;
 2. fixes USDC or USDT, Ethereum chain ID 1, the official token contract, the

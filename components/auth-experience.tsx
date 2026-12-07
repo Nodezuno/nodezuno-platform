@@ -87,7 +87,7 @@ export function AuthExperience({
     submission === "email"
       ? mode === "signup"
         ? "Creating your account."
-        : "Signing in to your review portal."
+        : "Signing in to your private Nodezuno workspace."
       : submission === "google"
         ? "Opening Google sign-in."
         : submission === "evm"
@@ -346,13 +346,14 @@ export function AuthExperience({
           <span className={styles.eyebrow}>CLIENT PORTAL</span>
           <h1 id="auth-title">{title}</h1>
           <p>
-            Track your release reviews, payments, and reports in one private
-            place.
+            {mode === "signup"
+              ? "Create one account to manage security requests and access authorized private deliverables."
+              : "View your requests and authorized private deliverables in one place."}
           </p>
           <ul>
             <li>
               <span aria-hidden="true">01</span>
-              Service orders and review progress
+              Engagement requests and records
             </li>
             <li>
               <span aria-hidden="true">02</span>
@@ -364,7 +365,7 @@ export function AuthExperience({
             </li>
           </ul>
           <p className={styles.serviceLink}>
-            New to Nodezuno? <Link href="/product">Explore the review service</Link>.
+            New to Nodezuno? <Link href="/services">Explore security services</Link>.
           </p>
         </div>
 
@@ -375,7 +376,11 @@ export function AuthExperience({
                 ? "Choose how to join."
                 : "Sign in to your account."}
             </h2>
-            <p>Choose an available sign-in method below.</p>
+            <p>
+              {mode === "signup"
+                ? "Choose email, Google, or a wallet. Your first successful wallet signature creates an account."
+                : "Choose the same sign-in method you used when you created your account."}
+            </p>
           </div>
           <p
             aria-live="polite"
@@ -410,12 +415,16 @@ export function AuthExperience({
             type="button"
           >
             <span aria-hidden="true"><WalletMark /></span>
-            Continue with a wallet
+            {mode === "signup"
+              ? "Create or access with a wallet"
+              : "Continue with a wallet"}
             <i aria-hidden="true">{walletPanel ? "−" : "+"}</i>
           </button>
           <p className="auth-provider-help" id="auth-wallet-help">
             {providers.email
-              ? "Email works without a wallet. Wallet sign-in only proves ownership with a message signature and never sends a transaction."
+              ? mode === "signup"
+                ? "Email works without a wallet. Wallet signup uses a message signature only. It never sends a transaction or costs gas."
+                : "Email works without a wallet. Wallet sign-in uses a message signature only. It never sends a transaction or costs gas."
               : "Email authentication is not enabled on this deployment. Wallet sign-in proves ownership with a message signature and never sends a transaction."}
           </p>
 
@@ -500,8 +509,10 @@ export function AuthExperience({
               >
             <p className="auth-form-help" id="auth-form-help">
               {mode === "signup"
-                ? "Create the account here, then continue to your review request or portal."
-                : "Use the identity associated with your Nodezuno review request."}
+                ? providers.emailVerification
+                  ? "Create your account, verify the link sent to your inbox, then sign in to continue."
+                  : "Create your account here, then continue to your security request or workspace."
+                : "Use the identity associated with your Nodezuno request."}
             </p>
             {mode === "signup" ? (
               <label>
@@ -521,7 +532,7 @@ export function AuthExperience({
                   value={name}
                 />
                 <small className="auth-field-help" id="auth-name-help">
-                  This name identifies you in review requests and engagement records.
+                  This name identifies you in requests and engagement records.
                 </small>
               </label>
             ) : null}
@@ -559,7 +570,7 @@ export function AuthExperience({
                   }
                   disabled={isSubmitting}
                   maxLength={128}
-                  minLength={12}
+                  minLength={mode === "signup" ? 12 : undefined}
                   onChange={(event) => {
                     setPassword(event.target.value);
                     if (error) setError("");
@@ -597,7 +608,7 @@ export function AuthExperience({
               className="button button-solid auth-submit"
               disabled={
                 isSubmitting ||
-                password.length < 12 ||
+                password.length < (mode === "signup" ? 12 : 1) ||
                 email.trim().length < 3 ||
                 (mode === "signup" && name.trim().length < 2)
               }
@@ -608,7 +619,7 @@ export function AuthExperience({
                   ? "Creating account..."
                   : "Signing in..."
                 : mode === "signup"
-                  ? "Create account and continue"
+                  ? "Create account"
                   : "Sign in"}
             </button>
               </form>

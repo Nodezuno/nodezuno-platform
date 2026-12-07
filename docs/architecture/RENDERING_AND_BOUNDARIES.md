@@ -12,7 +12,7 @@ Status: incremental architecture, updated 2026-10-06. No measured Core Web Vital
 - FAQ remains an existing client experience because it coordinates open questions and dismissal. Small `Reveal` client wrappers still accept server-rendered content as children; they do not make the enclosing shell a client component.
 - Chain-directory data is passed only to a directory page, not every documentation, company, or legal page.
 - `components/home-page.tsx` already renders on the server.
-- `commercial-page.tsx` renders the product, methodology, and pricing pages on the server, with dedicated compact content layouts. The homepage's `release-review-preview.tsx` is a static explanation of deliverables, not a simulated customer workspace. The obsolete interactive upgrade demo and its styles have been removed.
+- `components/home-page.tsx` renders the current cybersecurity landing page on the server. Service, methodology, and scoping pages use the information-page shell; legacy order and commerce modules remain only for historical records and protected access.
 - The older developer console is not imported by the live `/account` route; splitting that dormant file is not a live bundle optimization.
 
 ## Why the root remains dynamic
@@ -50,7 +50,6 @@ boundaries. Root HTML remains request-bound for CSP. Existing content stays
 visible in initial HTML and does not depend on an intersection observer to
 become readable.
 
-Automated suites were not run at the owner's request. Compilation and targeted
-lint are part of the combined release verification. Browser navigation,
+Compilation and lint should be rerun after changes. Browser navigation,
 keyboard interactions, CSP nonce/chunk behavior, and performance measurement
 remain runtime evidence to collect before claiming those properties verified.

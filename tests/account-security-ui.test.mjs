@@ -24,6 +24,7 @@ test("security controls call supported Better Auth routes", async () => {
     "/api/auth/revoke-other-sessions",
     "/api/auth/revoke-sessions",
     "/api/auth/change-password",
+    "/api/auth/delete-user",
     "/api/auth/sign-out",
   ]) {
     assert.match(source, new RegExp(route.replaceAll("/", "\\/")));
@@ -35,5 +36,16 @@ test("security controls call supported Better Auth routes", async () => {
   assert.match(source, /event\.key !== "Escape"/);
   assert.match(source, /autoComplete="current-password"/);
   assert.match(source, /autoComplete="new-password"/);
+  assert.match(source, /Type DELETE to confirm/);
+  assert.match(source, /Existing review orders and payment records are not cancelled or\s+erased/);
+  assert.match(source, /SESSION_EXPIRED/);
+  assert.match(source, /window\.location\.replace\("\/account\/deleted"\)/);
   assert.doesNotMatch(source, /\u2014/);
+});
+
+test("account deletion confirmation page explains retained order records", async () => {
+  const page = await readFile("app/account/deleted/page.tsx", "utf8");
+  assert.match(page, /Your Nodezuno sign-in is removed/);
+  assert.match(page, /Existing review orders and payment records may remain/);
+  assert.match(page, /Account deletion does not cancel a\s+review or refund a payment/);
 });

@@ -251,6 +251,172 @@ test("account security endpoints manage real sessions and passwords", async () =
   }
 });
 
+test("account deletion requires the account password and removes linked data", async () => {
+  const database = await createMigratedD1();
+  const names = [
+    "NODEZUNO_RUNTIME",
+    "NODEZUNO_LOCAL_PREVIEW",
+    "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "ZOHO_SMTP_PASSWORD",
+    "ZOHO_SMTP_HOST",
+  ];
+  const previousEnvironment = Object.fromEntries(
+    names.map((name) => [name, process.env[name]]),
+  );
+
+  try {
+    process.env.NODEZUNO_RUNTIME = "container";
+    process.env.NODEZUNO_LOCAL_PREVIEW = "true";
+    process.env.BETTER_AUTH_SECRET = authSecret;
+    process.env.BETTER_AUTH_URL = localOrigin;
+    for (const name of [
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "ZOHO_SMTP_PASSWORD",
+      "ZOHO_SMTP_HOST",
+    ]) {
+      delete process.env[name];
+    }
+
+    const auth = await createNodezunoAuth(
+      new Request(`${localOrigin}/api/auth/get-session`),
+      database,
+    );
+    const created = await authRequest(auth, "/sign-up/email", {
+      body: {
+        callbackURL: "/account",
+        email: "delete-me@example.com",
+        name: "Delete Me",
+        password: originalPassword,
+      },
+    });
+    assert.equal(created.response.status, 200);
+    const cookie = requestCookie(created.cookie);
+    const session = await authRequest(auth, "/get-session", {
+      cookie,
+      method: "GET",
+    });
+    const userId = session.payload.user.id;
+
+    await database.prepare(
+      `INSERT INTO submissions
+        (id, kind, status, name, email, email_hash, company, team_type,
+         message, source_path, metadata_json, consent_version, consented_at,
+         submitted_by_account_id, submitted_by_email, idempotency_key,
+         request_hash, ip_hash, user_agent_hash, created_at, updated_at, expires_at)
+       VALUES (?, 'sales', 'received', ?, ?, ?, ?, ?, ?, ?, '{}', 'test-v1',
+         ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
+    ).bind(
+      "submission-account-delete",
+      "Delete Me",
+      "delete-me@example.com",
+      "email-hash",
+      "Example Co",
+      "protocol team",
+      "Please contact me",
+      "/company/contact",
+      Date.now(),
+      userId,
+      "delete-me@example.com",
+      "idempotency-key",
+      "request-hash",
+      "ip-hash",
+      Date.now(),
+      Date.now(),
+      Date.now() + 60_000,
+    ).run();
+    await database.prepare(
+      `INSERT INTO notification_outbox
+        (id, topic, entity_id, state, attempts, payload_json, available_at,
+         created_at, updated_at)
+       VALUES (?, 'submission.received', ?, 'pending', 0, '{}', ?, ?, ?)`,
+    ).bind(
+      "submission-outbox-account-delete",
+      "submission-account-delete",
+      Date.now(),
+      Date.now(),
+      Date.now(),
+    ).run();
+    await database.prepare(
+      `INSERT INTO developer_workspaces
+        (id, slug, name, status, created_at, updated_at)
+       VALUES (?, ?, ?, 'active', ?, ?)`,
+    ).bind(
+      "workspace-account-delete",
+      "workspace-account-delete",
+      "Temporary workspace",
+      Date.now(),
+      Date.now(),
+    ).run();
+    await database.prepare(
+      `INSERT INTO developer_audit_events
+        (id, workspace_id, actor_email, api_key_id, action, entity_type,
+         entity_id, detail_json, created_at, actor_account_id)
+       VALUES (?, ?, ?, NULL, ?, ?, ?, '{}', ?, ?)`,
+    ).bind(
+      "audit-account-delete",
+      "workspace-account-delete",
+      "delete-me@example.com",
+      "test.action",
+      "test",
+      "test-entity",
+      Date.now(),
+      userId,
+    ).run();
+
+    const wrongPassword = await authRequest(auth, "/delete-user", {
+      body: { password: "wrong password" },
+      cookie,
+    });
+    assert.equal(wrongPassword.response.status, 400);
+    assert.equal(wrongPassword.payload.code, "INVALID_PASSWORD");
+    assert.ok(await database.prepare(
+      "SELECT id FROM auth_users WHERE id = ?",
+    ).bind(userId).first());
+
+    const deleted = await authRequest(auth, "/delete-user", {
+      body: { password: originalPassword },
+      cookie,
+    });
+    assert.equal(deleted.response.status, 200);
+    assert.equal(deleted.payload.success, true);
+    assert.equal(deleted.payload.message, "User deleted");
+    assert.match(deleted.cookie, /Max-Age=0/i);
+    assert.equal(await database.prepare(
+      "SELECT id FROM auth_users WHERE id = ?",
+    ).bind(userId).first(), null);
+    assert.equal(await database.prepare(
+      "SELECT id FROM auth_sessions WHERE user_id = ?",
+    ).bind(userId).first(), null);
+    assert.equal(await database.prepare(
+      "SELECT id FROM submissions WHERE id = ?",
+    ).bind("submission-account-delete").first(), null);
+    assert.equal(await database.prepare(
+      "SELECT id FROM notification_outbox WHERE id = ?",
+    ).bind("submission-outbox-account-delete").first(), null);
+    const auditRecord = await database.prepare(
+      "SELECT actor_account_id, actor_email FROM developer_audit_events WHERE id = ?",
+    ).bind("audit-account-delete").first();
+    assert.equal(auditRecord.actor_account_id, null);
+    assert.equal(auditRecord.actor_email, null);
+    assert.equal(
+      (await authRequest(auth, "/get-session", {
+        cookie,
+        method: "GET",
+      })).payload,
+      null,
+    );
+  } finally {
+    for (const [name, value] of Object.entries(previousEnvironment)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
 async function authRequest(
   auth,
   pathname,

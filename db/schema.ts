@@ -108,6 +108,103 @@ export const submissionEvents = sqliteTable(
   ],
 );
 
+export const securityProjects = sqliteTable(
+  "security_projects",
+  {
+    id: text("id").primaryKey(),
+    ownerAccountId: text("owner_account_id").notNull(),
+    name: text("name").notNull(),
+    summary: text("summary").notNull(),
+    state: text("state").notNull().default("active"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_projects_owner_idempotency_unique").on(
+      table.ownerAccountId,
+      table.idempotencyKey,
+    ),
+    index("security_projects_owner_created_idx").on(
+      table.ownerAccountId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const securityEngagements = sqliteTable(
+  "security_engagements",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => securityProjects.id, { onDelete: "restrict" }),
+    createdByAccountId: text("created_by_account_id").notNull(),
+    serviceArea: text("service_area").notNull(),
+    ecosystem: text("ecosystem").notNull(),
+    scopeText: text("scope_text").notNull(),
+    status: text("status").notNull().default("requested"),
+    authorizationState: text("authorization_state")
+      .notNull()
+      .default("customer_attested"),
+    authorizationStatement: text("authorization_statement").notNull(),
+    authorizationAttestedAt: integer("authorization_attested_at").notNull(),
+    authorizationReviewedAt: integer("authorization_reviewed_at"),
+    authorizationReviewedBy: text("authorization_reviewed_by"),
+    authorizationReference: text("authorization_reference"),
+    agreementReviewedAt: integer("agreement_reviewed_at"),
+    agreementReviewedBy: text("agreement_reviewed_by"),
+    agreementReference: text("agreement_reference"),
+    quoteJson: text("quote_json"),
+    quoteHash: text("quote_hash"),
+    quoteVersion: integer("quote_version").notNull().default(0),
+    quoteExpiresAt: integer("quote_expires_at"),
+    acceptedAt: integer("accepted_at"),
+    acceptedByAccountId: text("accepted_by_account_id"),
+    activeStartedAt: integer("active_started_at"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_engagements_actor_idempotency_unique").on(
+      table.createdByAccountId,
+      table.idempotencyKey,
+    ),
+    index("security_engagement_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+    index("security_engagement_status_updated_idx").on(
+      table.status,
+      table.updatedAt,
+    ),
+  ],
+);
+
+export const securityEngagementEvents = sqliteTable(
+  "security_engagement_events",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id")
+      .notNull()
+      .references(() => securityEngagements.id, { onDelete: "restrict" }),
+    eventType: text("event_type").notNull(),
+    actorAccountId: text("actor_account_id"),
+    actorEmail: text("actor_email"),
+    detailJson: text("detail_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("security_engagement_events_engagement_created_idx").on(
+      table.engagementId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const notificationOutbox = sqliteTable(
   "notification_outbox",
   {

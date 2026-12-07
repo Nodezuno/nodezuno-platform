@@ -683,18 +683,16 @@ export function ReviewOrderExperience({ orderId }: { orderId: string }) {
           <p>{error}</p>
           <div>
             <button className="review-submit" onClick={() => { setState("loading"); void fetchOrder(readAccessToken()); }} type="button">Try again</button>
-            <Link href="/review/start">Start another review request</Link>
+            <Link href="/contact/sales">Request an Audit</Link>
           </div>
         </section>
       </main>
     );
   }
 
-  const canPay = order.fixedPriceCommerceEligible === true && (
-    order.status === "proposal_ready" ||
-    order.status === "deposit_pending" ||
-    order.status === "balance_due"
-  );
+  // Existing payment intents remain readable and can carry historical evidence,
+  // but the retired fixed-price flow cannot create new instructions.
+  const canPay = false;
   const reference = order.reference ?? `NZ-${order.id.slice(0, 8).toUpperCase()}`;
   const currency = order.proposal?.currency ?? "USD";
   const paymentAmount = order.status === "balance_due"
@@ -760,7 +758,7 @@ export function ReviewOrderExperience({ orderId }: { orderId: string }) {
         <header className="review-portal-header">
           <div>
             <span className="review-overline">PRIVATE REVIEW PORTAL</span>
-            <h1>{order.company ?? "Smart contract or protocol release review"}</h1>
+            <h1>{order.company ?? "Historical security engagement"}</h1>
             <p>{reference} <span aria-hidden="true">·</span> {order.targetChain ?? "Target network"}</p>
           </div>
           <div className={styles.portalTools}>
@@ -791,7 +789,7 @@ export function ReviewOrderExperience({ orderId }: { orderId: string }) {
             <p>{presentation.copy}</p>
             {order.nextAction ? <p className="review-next-action"><strong>Next action:</strong> {intent && !maySendTransfer && !paymentRecorded ? "Do not send another transfer. Follow the transaction instructions below or refresh the latest status." : order.nextAction}</p> : null}
             {order.status === "qualification_pending" && !order.proposal ? (
-              <Link className="button button-solid" href="/review/start">Complete order details <span aria-hidden="true">↗</span></Link>
+              <Link className="button button-solid" href="/contact/sales">Request an Audit <span aria-hidden="true">↗</span></Link>
             ) : null}
           </div>
           <dl>
@@ -833,6 +831,13 @@ export function ReviewOrderExperience({ orderId }: { orderId: string }) {
                   must correct the target before the fixed service order can
                   create a new Ethereum payment instruction.
                 </span>
+              </div>
+            ) : null}
+            {!intent && ["proposal_ready", "deposit_pending", "balance_due"].includes(order.status) ? (
+              <div className="review-payment-mode-note is-unavailable" role="note">
+                <strong>Historical checkout closed</strong>
+                <span>This legacy record cannot create new payment instructions. Do not send funds using old website or order details. Contact Nodezuno to discuss a current scoped engagement.</span>
+                <Link href="/contact/sales">Request an Audit</Link>
               </div>
             ) : null}
             {canPay && !intent ? (

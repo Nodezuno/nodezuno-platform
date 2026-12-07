@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   return apiJson(
     {
       data: {
-        service: "nodezuno-release-review",
+        service: "nodezuno-cybersecurity-platform",
         status: ready ? "ready" : "not_ready",
         checkedAt: new Date().toISOString(),
       },

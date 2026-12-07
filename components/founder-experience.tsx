@@ -49,18 +49,13 @@ export function FounderExperience() {
         </figure>
       </div>
       <section className={styles.story} aria-labelledby="founder-story-title">
-        <div><span className={styles.kicker}>01 / WHY NODEZUNO</span><h2 id="founder-story-title">An audit is a beginning.<br />The next release still matters.</h2></div>
+        <div><span className={styles.kicker}>01 / WHY NODEZUNO</span><h2 id="founder-story-title">Security is part of the infrastructure.</h2></div>
           <div>
             <p>
-              I love crypto because it lets people build new financial and
-              coordination systems from first principles. But those systems keep
-              changing after launch. A protocol can be audited and still introduce
-              serious risk in its next upgrade.
+              Smart contracts, protocols, wallets, exchanges, and infrastructure all depend on clear security assumptions and careful engineering.
             </p>
             <p>
-              I am building Nodezuno to help smart contract and protocol teams
-              understand exactly what changed, test the behavior most likely to
-              fail, and make their own deployment decision with clear evidence.
+              I am building Nodezuno as an independent cybersecurity company grounded in evidence, responsible research, and honest capability boundaries. Customer authorization and human judgment remain central to this work.
             </p>
           <div className={styles.signature}>
             <span>Sanjay</span>
