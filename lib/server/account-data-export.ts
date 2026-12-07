@@ -17,6 +17,8 @@ export const accountDataExportLimits = {
   securityProjects: 50,
   securityEngagements: 50,
   securityEngagementEvents: 250,
+  securityEngagementArtifacts: 250,
+  securityEngagementArtifactEvents: 500,
   securityFindings: 100,
   securityFindingEvents: 500,
   stablecoinPaymentIntents: 100,
@@ -567,6 +569,25 @@ export async function buildAccountDataExport(options: {
       WHERE p.owner_account_id = ?
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityEngagementEvents + 1),
+    database.prepare(`SELECT a.id, a.engagement_id AS engagementId, a.state,
+        a.file_name AS fileName, a.content_type AS contentType, a.size_bytes AS sizeBytes,
+        a.sha256, a.created_at AS createdAt, a.uploaded_at AS uploadedAt,
+        a.revoked_at AS revokedAt
+      FROM security_engagement_artifacts a
+      JOIN security_engagements e ON e.id = a.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE p.owner_account_id = ?
+      ORDER BY a.created_at DESC, a.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityEngagementArtifacts + 1),
+    database.prepare(`SELECT ev.id, ev.artifact_id AS artifactId, ev.event_type AS eventType,
+        ev.created_at AS createdAt
+      FROM security_engagement_artifact_events ev
+      JOIN security_engagement_artifacts a ON a.id = ev.artifact_id
+      JOIN security_engagements e ON e.id = a.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE p.owner_account_id = ?
+      ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityEngagementArtifactEvents + 1),
     database.prepare(`SELECT f.id, f.engagement_id AS engagementId,
         f.finding_code AS findingCode, f.title, f.weakness_id AS weaknessId,
         f.category, f.severity, f.confidence, f.summary, f.impact,
@@ -643,12 +664,20 @@ export async function buildAccountDataExport(options: {
     results[12]?.results,
     accountDataExportLimits.securityEngagementEvents,
   );
-  const securityFindings = boundedRows<Record<string, unknown>>(
+  const securityEngagementArtifacts = boundedRows<Record<string, unknown>>(
     results[13]?.results,
+    accountDataExportLimits.securityEngagementArtifacts,
+  );
+  const securityEngagementArtifactEvents = boundedRows<Record<string, unknown>>(
+    results[14]?.results,
+    accountDataExportLimits.securityEngagementArtifactEvents,
+  );
+  const securityFindings = boundedRows<Record<string, unknown>>(
+    results[15]?.results,
     accountDataExportLimits.securityFindings,
   );
   const securityFindingEvents = boundedRows<Record<string, unknown>>(
-    results[14]?.results,
+    results[16]?.results,
     accountDataExportLimits.securityFindingEvents,
   );
   const syntheticEmail = isSyntheticWalletEmail(email);
@@ -766,6 +795,16 @@ export async function buildAccountDataExport(options: {
       ...row,
       eventData: typeof row.detailJson === "string" ? safelyParseJson(row.detailJson) : {},
       detailJson: undefined,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+    })),
+    securityEngagementArtifacts: securityEngagementArtifacts.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+      uploadedAt: row.uploadedAt === null ? null : optionalIsoTimestamp(Number(row.uploadedAt)),
+      revokedAt: row.revokedAt === null ? null : optionalIsoTimestamp(Number(row.revokedAt)),
+    })),
+    securityEngagementArtifactEvents: securityEngagementArtifactEvents.rows.map((row) => ({
+      ...row,
       createdAt: isoTimestamp(Number(row.createdAt)),
     })),
     securityFindings: securityFindings.rows.map((row) => ({
@@ -908,6 +947,8 @@ export async function buildAccountDataExport(options: {
         securityProjects: securityProjects.truncated,
         securityEngagements: securityEngagements.truncated,
         securityEngagementEvents: securityEngagementEvents.truncated,
+        securityEngagementArtifacts: securityEngagementArtifacts.truncated,
+        securityEngagementArtifactEvents: securityEngagementArtifactEvents.truncated,
         securityFindings: securityFindings.truncated,
         securityFindingEvents: securityFindingEvents.truncated,
         stablecoinPaymentIntents: stablecoinPaymentIntents.truncated,

@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { createEngagement, createProject } from "../lib/server/engagements/index.ts";
+import { completeEngagementArtifact, downloadAdminEngagementArtifact, downloadEngagementArtifact, listAdminEngagementArtifacts, listEngagementArtifacts, MAX_ENGAGEMENT_ARTIFACT_BYTES, prepareEngagementArtifact, uploadEngagementArtifact } from "../lib/server/engagement-artifacts/index.ts";
+import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
+import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
+
+const MANAGED = ["NODEZUNO_RUNTIME", "NODEZUNO_DATABASE_DRIVER", "NODEZUNO_SQLITE_PATH", "RATE_LIMIT_SECRET"];
+const CONTENT = new TextEncoder().encode('{"evidence":"bounded-sample"}');
+const SHA = await sha256Hex(CONTENT);
+
+test("engagement evidence uploads remain owner scoped and pinned to private R2 objects", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "nodezuno-engagement-artifacts-"));
+  const pathname = path.join(directory, "nodezuno.sqlite");
+  const previous = Object.fromEntries(MANAGED.map((key) => [key, process.env[key]]));
+  try {
+    process.env.NODEZUNO_RUNTIME = "container";
+    process.env.NODEZUNO_DATABASE_DRIVER = "sqlite";
+    process.env.NODEZUNO_SQLITE_PATH = pathname;
+    process.env.RATE_LIMIT_SECRET = "security-engagement-artifact-tests-rate-limit-secret-long-enough";
+    await migrateSqlite({ pathname });
+    const owner = "artifact-owner-account";
+    const project = (await createProject({ accountId: owner, key: "artifact-project-idempotency-key-0001", body: { name: "Artifact Test Project", summary: "A private project for testing the evidence transfer path." } })).project;
+    const engagement = (await createEngagement({ accountId: owner, key: "artifact-engagement-idempotency-0001", body: { projectId: project.id, serviceArea: "smart_contract", ecosystem: "Ethereum", scope: "Review the named smart contract system and its bounded administrative and accounting behaviors.", authorizationAttested: true } })).engagement;
+    const { getDatabase } = await import("../lib/server/database-binding.ts");
+    const db = await getDatabase();
+    const now = Date.now();
+    await db.prepare(`UPDATE security_engagements SET status = 'scheduled', authorization_state = 'verified', authorization_reviewed_at = ?, authorization_reviewed_by = 'operator@nodezuno.com', authorization_reference = 'auth-record-0001', agreement_reviewed_at = ?, agreement_reviewed_by = 'operator@nodezuno.com', agreement_reference = 'agreement-record-0001', quote_json = '{}', quote_hash = ?, quote_version = 1, quote_expires_at = ?, accepted_at = ?, accepted_by_account_id = ?, updated_at = ? WHERE id = ?`)
+      .bind(now, now, "a".repeat(64), now + 86_400_000, now, owner, now, engagement.id).run();
+    const bucket = new MemoryR2Bucket();
+    const manifest = { fileName: "bounded-evidence.json", contentType: "application/json", sizeBytes: CONTENT.byteLength, sha256: SHA };
+    await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: "other-account", body: manifest, bucket }), (error) => error?.status === 404);
+    for (const bad of [{ ...manifest, fileName: "../secret.json" }, { ...manifest, contentType: "text/html" }, { ...manifest, sizeBytes: MAX_ENGAGEMENT_ARTIFACT_BYTES + 1 }, { ...manifest, sha256: "g".repeat(64) }]) {
+      await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: bad, bucket }), (error) => error?.status === 422);
+    }
+    assert.equal(bucket.objects.size, 0);
+    const prepared = await prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: manifest, bucket });
+    assert.equal(prepared.upload.method, "PUT");
+    assert.equal("objectKey" in prepared.artifact, false);
+    await assert.rejects(uploadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, contentLength: "1", contentType: manifest.contentType, sha256: SHA, body: new Response(CONTENT).body, bucket }), (error) => error?.code === "artifact_manifest_mismatch");
+    await uploadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, contentLength: String(CONTENT.byteLength), contentType: manifest.contentType, sha256: SHA, body: new Response(CONTENT).body, bucket });
+    assert.equal((await listEngagementArtifacts(engagement.id, owner)).length, 0);
+    const verified = await completeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
+    assert.equal(verified.state, "available");
+    assert.equal((await listEngagementArtifacts(engagement.id, owner)).length, 1);
+    await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: "other-account", bucket }), (error) => error?.status === 404);
+    const response = await downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), CONTENT);
+    assert.equal((await listAdminEngagementArtifacts(engagement.id)).length, 1);
+    const adminResponse = await downloadAdminEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorEmail: "reviewer@nodezuno.com", bucket });
+    assert.equal(adminResponse.status, 200);
+    const event = await db.prepare("SELECT event_type FROM security_engagement_artifact_events WHERE artifact_id = ? ORDER BY created_at DESC LIMIT 1").bind(prepared.artifact.id).first("event_type");
+    assert.equal(event, "admin_downloaded");
+    await assert.rejects(db.prepare("UPDATE security_engagement_artifact_events SET event_type = 'tampered' WHERE artifact_id = ?").bind(prepared.artifact.id).run(), /immutable/);
+  } finally {
+    closeSqliteDatabase(pathname);
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+class MemoryR2Bucket {
+  objects = new Map();
+  async put(key, value, options = {}) {
+    if (this.objects.has(key) && options.onlyIf?.etagDoesNotMatch === "*") return null;
+    const bytes = new Uint8Array(await new Response(value).arrayBuffer());
+    const checksum = await sha256Bytes(bytes);
+    if (options.sha256 && !equalBytes(options.sha256, checksum)) throw new Error("checksum mismatch");
+    const object = { bytes, etag: (await sha256Hex(bytes)).slice(0, 32), version: crypto.randomUUID(), size: bytes.length, checksums: { sha256: checksum }, httpMetadata: structuredClone(options.httpMetadata), customMetadata: structuredClone(options.customMetadata) };
+    this.objects.set(key, object);
+    return this.metadata(object);
+  }
+  async head(key) { const object = this.objects.get(key); return object ? this.metadata(object) : null; }
+  async get(key, options = {}) {
+    const object = this.objects.get(key);
+    if (!object || (options.onlyIf?.etagMatches && options.onlyIf.etagMatches !== object.etag)) return null;
+    return { ...this.metadata(object), body: new Response(object.bytes).body };
+  }
+  async delete(key) { this.objects.delete(key); }
+  metadata(object) { return structuredClone({ etag: object.etag, version: object.version, size: object.size, checksums: object.checksums, httpMetadata: object.httpMetadata, customMetadata: object.customMetadata }); }
+}
+async function sha256Bytes(value) { return new Uint8Array(await crypto.subtle.digest("SHA-256", value)); }
+async function sha256Hex(value) { return [...await sha256Bytes(value)].map((byte) => byte.toString(16).padStart(2, "0")).join(""); }
+function equalBytes(left, right) { return left.length === right.length && left.every((value, index) => value === right[index]); }
