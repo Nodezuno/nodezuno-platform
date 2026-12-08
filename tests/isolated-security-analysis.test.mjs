@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runner = path.join(repositoryRoot, "security-analysis/run-solidity-review.mjs");
 
-async function runWithMockDocker({ target, root, dockerSource, extraEnv = [], args = [] }) {
+async function runWithMockDocker({ target, root, dockerSource, ecosystem = "solidity", extraEnv = [], args = [] }) {
   const bin = path.join(root, "bin");
   const log = path.join(root, "docker-args.json");
   await mkdir(bin, { recursive: true });
@@ -25,11 +25,13 @@ if (process.env.NODEZUNO_TEST_SCANNER_FAILURE === "true") {
 const mount = args.find((value) => value.includes(",dst=/target,readonly"));
 const source = mount?.match(/^type=bind,src=(.*),dst=\\/target,readonly$/)?.[1];
 if (!source) process.exit(4);
-const sourceText = readFileSync(path.join(source,"contracts","Vault.sol"),"utf8");
+const ecosystem = process.env.NODEZUNO_TEST_ECOSYSTEM;
+const relativeFile = ecosystem === "rust" ? "programs/Program.rs" : "contracts/Vault.sol";
+const sourceText = readFileSync(path.join(source,...relativeFile.split("/")),"utf8");
 writeFileSync(process.env.NODEZUNO_TEST_STAGED_SOURCE, sourceText);
 process.stdout.write(JSON.stringify({version:"1.188.0",errors:[],results:[{
-  check_id:"nodezuno.solidity.tx-origin-review",
-  path:"/target/contracts/Vault.sol",
+  check_id:ecosystem === "rust" ? "nodezuno.rust.unsafe-block-review" : "nodezuno.solidity.tx-origin-review",
+  path:"/target/"+relativeFile,
   start:{line:7,col:17},
   extra:{severity:"WARNING",message:"Manual review candidate.",lines:sourceText,metadata:{nodezuno_category:"authorization",nodezuno_confidence:"low",nodezuno_kind:"manual_review_candidate"}}
 }]}));
@@ -39,6 +41,7 @@ process.stdout.write(JSON.stringify({version:"1.188.0",errors:[],results:[{
     PATH: `${bin}:${path.dirname(process.execPath)}:${process.env.PATH ?? ""}`,
     NODEZUNO_TEST_DOCKER_ARGS: log,
     NODEZUNO_TEST_STAGED_SOURCE: dockerSource,
+    NODEZUNO_TEST_ECOSYSTEM: ecosystem,
     ...Object.fromEntries(extraEnv),
   };
   return new Promise((resolve) => {
@@ -58,11 +61,16 @@ process.stdout.write(JSON.stringify({version:"1.188.0",errors:[],results:[{
 async function makeTarget(root) {
   const target = path.join(root, "customer-project");
   await mkdir(path.join(target, "contracts"), { recursive: true });
+  await mkdir(path.join(target, "programs"), { recursive: true });
   await writeFile(path.join(target, "contracts", "Vault.sol"), "pragma solidity ^0.8.24;\ncontract Vault { function f() external view returns(address) { return tx.origin; } }\nPRIVATE_SOURCE_SENTINEL\n");
+  await writeFile(path.join(target, "programs", "Program.rs"), "pub fn f(bytes: &[u8]) -> u32 { unsafe { *(bytes.as_ptr() as *const u32) } }\nPRIVATE_SOURCE_SENTINEL\n");
   await writeFile(path.join(target, ".env"), "PRIVATE_ENV_SENTINEL=do-not-copy\n");
   const outside = path.join(root, "outside.sol");
   await writeFile(outside, "contract Outside { string constant marker = 'PRIVATE_SYMLINK_SENTINEL'; }\n");
   await symlink(outside, path.join(target, "contracts", "Linked.sol"));
+  const outsideRust = path.join(root, "outside.rs");
+  await writeFile(outsideRust, "PRIVATE_RUST_SYMLINK_SENTINEL\n");
+  await symlink(outsideRust, path.join(target, "programs", "Linked.rs"));
   return target;
 }
 
@@ -128,6 +136,41 @@ test("incomplete Semgrep output fails closed without writing a report", async ()
     assert.equal(result.code, 1);
     assert.match(result.stderr, /parse or execution errors/);
     await assert.rejects(readFile(outputPath));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("isolated Rust analysis omits source text and labels candidates conservatively", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "nodezuno-rust-analysis-"));
+  try {
+    const target = await makeTarget(root);
+    const stagedSource = path.join(root, "staged-rust-source.txt");
+    const outputPath = path.join(root, "rust-report.json");
+    const result = await runWithMockDocker({
+      target,
+      root,
+      ecosystem: "rust",
+      dockerSource: stagedSource,
+      args: ["--ecosystem", "rust", "--output", outputPath],
+    });
+    assert.equal(result.code, 0, result.stderr);
+    const reportText = await readFile(outputPath, "utf8");
+    const report = JSON.parse(reportText);
+    assert.equal(report.target.ecosystem, "Rust");
+    assert.equal(report.candidates.length, 1);
+    assert.equal(report.candidates[0].ruleId, "nodezuno.rust.unsafe-block-review");
+    assert.equal(report.candidates[0].file, "programs/Program.rs");
+    assert.equal(report.candidates[0].confidence, "low");
+    assert.equal(report.coverage.customerSourceExecuted, false);
+    assert.doesNotMatch(reportText, /PRIVATE_(?:SOURCE|ENV|RUST_SYMLINK)_SENTINEL/);
+    assert.equal((await stat(outputPath)).mode & 0o777, 0o600);
+    const staged = await readFile(stagedSource, "utf8");
+    assert.match(staged, /PRIVATE_SOURCE_SENTINEL/);
+    assert.doesNotMatch(staged, /PRIVATE_ENV_SENTINEL|PRIVATE_RUST_SYMLINK_SENTINEL/);
+    const dockerArgs = JSON.parse(await readFile(result.log, "utf8"));
+    assert.ok(dockerArgs.includes("--network=none"));
+    assert.ok(dockerArgs.includes("--read-only"));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

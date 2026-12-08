@@ -1,0 +1,30 @@
+rules:
+  - id: nodezuno.rust.unsafe-block-review
+    languages: [rust]
+    message: "Manual review candidate: unsafe code is present. Verify the safety invariant, pointer validity, aliasing, lifetime, and caller assumptions at this boundary."
+    severity: WARNING
+    pattern: unsafe { ... }
+    metadata:
+      nodezuno_category: memory_safety
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.rust.unwrap-review
+    languages: [rust]
+    message: "Manual review candidate: unwrap() can panic when its value is absent or invalid. Check whether untrusted or runtime-dependent input can reach this call."
+    severity: WARNING
+    pattern: $VALUE.unwrap()
+    metadata:
+      nodezuno_category: panic_risk
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.rust.expect-review
+    languages: [rust]
+    message: "Manual review candidate: expect() can panic when its value is absent or invalid. Check whether the condition is guaranteed at this call site."
+    severity: WARNING
+    pattern: $VALUE.expect(...)
+    metadata:
+      nodezuno_category: panic_risk
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate

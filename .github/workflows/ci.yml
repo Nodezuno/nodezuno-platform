@@ -60,10 +60,11 @@ jobs:
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=moderate
 
-      - name: Run isolated Solidity review fixture
+      - name: Run isolated Solidity and Rust review fixtures
         run: |
           docker pull semgrep/semgrep:1.188.0
           pnpm run security:analyze:solidity -- --target tests/fixtures/security-analysis
+          pnpm run security:analyze:rust -- --target tests/fixtures/security-analysis
 
       - name: Lint
         run: pnpm run lint
