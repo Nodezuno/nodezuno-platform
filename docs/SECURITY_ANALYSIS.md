@@ -13,17 +13,20 @@ available as a service. Slither is separately licensed under AGPLv3; neither
 its engine nor its rules are included in this runner. Reassess third-party
 licenses before exposing any analyzer to customer workloads.
 
-The Solidity mode identifies three constructs for human review: `tx.origin`,
-`delegatecall`, and low-level `call`. The Rust mode identifies `unsafe` blocks,
-`unwrap()` and `expect()` calls for review. Matches are low-confidence review
-candidates, not confirmed vulnerabilities, severity decisions, audit
-conclusions, or assurance that unmatched code is safe. Rust mode does not
-compile code or assess whether unsafe-block invariants are correct.
+The Solidity mode identifies eight constructs for human review: `tx.origin`,
+`delegatecall`, low-level `call`, `block.timestamp`, `ecrecover`,
+`abi.encodePacked`, `unchecked` arithmetic, and `selfdestruct`. The Rust mode
+identifies `unsafe` blocks, `unwrap()` and `expect()` calls for review. Matches
+are low-confidence review candidates, not confirmed vulnerabilities, severity
+decisions, audit conclusions, or assurance that unmatched code is safe. Rust
+mode does not compile code or assess whether unsafe-block invariants are
+correct.
 
 The pinned image has been exercised against the repository's synthetic Solidity
-and Rust fixtures without parse or execution errors. Solidity produced three
-candidates and Rust produced two candidates in local fixture runs; the CI job
-runs both fixtures on pull requests.
+and Rust fixtures without parse or execution errors. CI requires all eight
+Solidity rule IDs and all three Rust rule IDs to appear in the fixtures, and
+requires every result to remain a low-confidence manual-review candidate.
+Customer source is never executed.
 
 ## Run locally
 

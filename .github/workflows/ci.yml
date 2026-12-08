@@ -63,8 +63,10 @@ jobs:
       - name: Run isolated Solidity and Rust review fixtures
         run: |
           docker pull semgrep/semgrep:1.188.0
-          pnpm run security:analyze:solidity --target tests/fixtures/security-analysis
-          pnpm run security:analyze:rust --target tests/fixtures/security-analysis
+          pnpm run security:analyze:solidity --target tests/fixtures/security-analysis --output /tmp/nodezuno-solidity-review.json
+          node scripts/verify-security-analysis-fixture.mjs --report /tmp/nodezuno-solidity-review.json --ecosystem solidity
+          pnpm run security:analyze:rust --target tests/fixtures/security-analysis --output /tmp/nodezuno-rust-review.json
+          node scripts/verify-security-analysis-fixture.mjs --report /tmp/nodezuno-rust-review.json --ecosystem rust
 
       - name: Lint
         run: pnpm run lint
