@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash, randomUUID } from "node:crypto";
+import { constants as fsConstants } from "node:fs";
 import { spawn } from "node:child_process";
 import {
   chmod,
@@ -88,18 +89,45 @@ async function stageSoliditySources(sourceDirectory, destination) {
       }
 
       const sourcePath = path.join(source, entry.name);
-      const metadata = await lstat(sourcePath);
-      if (!metadata.isFile() || metadata.isSymbolicLink()) {
+      let sourceHandle;
+      try {
+        sourceHandle = await open(sourcePath, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+      } catch (error) {
+        if (error?.code === "ELOOP") {
+          stats.excluded += 1;
+          continue;
+        }
+        throw error;
+      }
+      let content;
+      try {
+        const metadata = await sourceHandle.stat();
+        if (!metadata.isFile()) {
+          stats.excluded += 1;
+          continue;
+        }
+        if (metadata.size > maxFileBytes) throw new Error("A Solidity file exceeds the 4 MiB per-file limit.");
+        const buffer = Buffer.allocUnsafe(maxFileBytes + 1);
+        let bytesRead = 0;
+        while (bytesRead < buffer.length) {
+          const result = await sourceHandle.read(buffer, bytesRead, Math.min(64 * 1024, buffer.length - bytesRead), null);
+          if (result.bytesRead === 0) break;
+          bytesRead += result.bytesRead;
+        }
+        if (bytesRead > maxFileBytes) throw new Error("A Solidity file exceeds the 4 MiB per-file limit.");
+        content = buffer.subarray(0, bytesRead);
+      } finally {
+        await sourceHandle.close();
+      }
+      if (!content) {
         stats.excluded += 1;
         continue;
       }
-      if (metadata.size > maxFileBytes) throw new Error("A Solidity file exceeds the 4 MiB per-file limit.");
-      stats.bytes += metadata.size;
+      stats.bytes += content.byteLength;
       stats.files += 1;
       if (stats.files > maxSolidityFiles) throw new Error("The target exceeds the 2,000 Solidity file limit.");
       if (stats.bytes > maxSourceBytes) throw new Error("The target exceeds the 50 MiB Solidity source limit.");
 
-      const content = await readFile(sourcePath);
       digest.update(relativePath).update("\0").update(content).update("\0");
       const stagedPath = path.join(destination, ...relativePath.split("/"));
       await mkdir(path.dirname(stagedPath), { recursive: true, mode: 0o700 });
