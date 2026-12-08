@@ -107,8 +107,6 @@ cp -R "$NODEZUNO_PROJECT_ROOT/lib/server/." \
   "$staging_directory/lib/server/"
 cp "$NODEZUNO_PROJECT_ROOT/lib/review-targets.ts" \
   "$staging_directory/lib/review-targets.ts"
-cp "$NODEZUNO_PROJECT_ROOT/lib/review-policy.ts" \
-  "$staging_directory/lib/review-policy.ts"
 chmod -R go-rwx "$staging_directory"
 
 nodezuno_note "Validating the release-review application configuration."

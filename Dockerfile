@@ -47,7 +47,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/scripts/preflight-stablecoin-paym
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/start-single-container.mjs ./scripts/start-single-container.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/lib/server ./lib/server
 COPY --from=builder --chown=nextjs:nodejs /app/lib/review-targets.ts ./lib/review-targets.ts
-COPY --from=builder --chown=nextjs:nodejs /app/lib/review-policy.ts ./lib/review-policy.ts
 COPY --from=builder --chown=nextjs:nodejs /app/lib/server/crypto.ts ./lib/server/crypto.ts
 COPY --from=builder --chown=nextjs:nodejs /app/lib/server/http.ts ./lib/server/http.ts
 COPY --from=builder --chown=nextjs:nodejs /app/lib/server/runtime-config.ts ./lib/server/runtime-config.ts

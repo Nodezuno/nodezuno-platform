@@ -13,7 +13,7 @@ import {
   listSubmissionsForEmail,
   type SubmissionSummary,
 } from "@/lib/server/database";
-import { listEngagements, listProjects } from "@/lib/server/engagements";
+import { getCustomerEngagement, listEngagements, listProjects } from "@/lib/server/engagements";
 import { listCustomerFindings } from "@/lib/server/findings";
 import { listCustomerReports } from "@/lib/server/reports";
 import { listWatchlistEntries } from "@/lib/server/watchlists";
@@ -62,7 +62,7 @@ export default async function AccountPage() {
   let submissionsUnavailable = false;
   let submissions: SubmissionSummary[] = [];
   let projects: Awaited<ReturnType<typeof listProjects>> = [];
-  let engagements: Awaited<ReturnType<typeof listEngagements>> = [];
+  let engagements: Array<Awaited<ReturnType<typeof getCustomerEngagement>>> = [];
   let watchlistEntries: Awaited<ReturnType<typeof listWatchlistEntries>> = [];
   let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
   let reportsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerReports>>> = {};
@@ -70,9 +70,11 @@ export default async function AccountPage() {
     try { watchlistEntries = await listWatchlistEntries(user.accountId); }
     catch { watchlistsUnavailable = true; }
     try {
-      [projects, engagements] = await Promise.all([
+      const [accountProjects, engagementList] = await Promise.all([
         listProjects(user.accountId), listEngagements(user.accountId),
       ]);
+      projects = accountProjects;
+      engagements = await Promise.all(engagementList.map((engagement) => getCustomerEngagement(engagement.id, user.accountId!)));
       const findingLists = await Promise.all(engagements.map(async (engagement) => [
         engagement.id,
         await listCustomerFindings(engagement.id, user.accountId!),

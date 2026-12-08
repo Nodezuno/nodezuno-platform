@@ -15,6 +15,16 @@ test("account page mounts provider-aware security for every identity", async () 
   assert.match(source, /href="\/account#security"/);
 });
 
+test("incident response workspace renders only recorded engagement milestones", async () => {
+  const page = await readFile("app/account/page.tsx", "utf8");
+  const workspace = await readFile("components/security-workspace.tsx", "utf8");
+  assert.match(page, /getCustomerEngagement\(engagement\.id, user\.accountId!\)/);
+  assert.match(workspace, /engagement\.serviceArea === "incident_response"/);
+  assert.match(workspace, /This timeline shows recorded engagement milestones only/);
+  assert.match(workspace, /It is not a live incident feed or response-time commitment/);
+  assert.match(workspace, /engagement\.events\.map/);
+});
+
 test("security controls call supported Better Auth routes", async () => {
   const source = await readFile("components/account-security.tsx", "utf8");
   for (const route of [

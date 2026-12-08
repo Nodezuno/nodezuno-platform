@@ -53,7 +53,6 @@ const requiredReleaseFiles = [
   "components/engagement-artifact-panel.tsx",
   "lib/public-navigation.ts",
   "lib/review-targets.ts",
-  "lib/review-policy.ts",
   "lib/client/review-order-request.ts",
   "lib/server/reviews/input.ts",
   "lib/api/shared.ts",

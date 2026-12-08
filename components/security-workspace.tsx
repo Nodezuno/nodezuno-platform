@@ -10,6 +10,18 @@ type Engagement = {
   ecosystem: string; scope: string; status: string; authorizationState: string;
   authorizationStatement: string; quote: Quote | null; quoteHash: string | null;
   quoteVersion: number; quoteExpiresAt: number | null; acceptedAt: number | null;
+  events: { type: string; createdAt: number }[];
+};
+const incidentTimelineLabels: Record<string, string> = {
+  "engagement.requested": "Incident response request received",
+  "engagement.qualify": "Initial scope and feasibility review recorded",
+  "engagement.quote": "Engagement scope and terms proposed",
+  "quote.accepted": "Quote acceptance recorded",
+  "engagement.verify_agreement": "Written agreement review recorded",
+  "engagement.verify_authorization": "Written authorization review recorded",
+  "engagement.schedule": "Engagement scheduled",
+  "engagement.start": "Authorized work started",
+  "engagement.decline": "Request declined",
 };
 type CustomerFinding = {
   id: string; engagementId: string; findingCode: string; title: string;
@@ -169,6 +181,7 @@ export function SecurityWorkspace({
             <div><strong>{engagement.projectName}</strong><span>{engagement.serviceArea.replaceAll("_", " ")} · {engagement.ecosystem}</span></div>
             <p><strong>Status:</strong> {engagement.status.replaceAll("_", " ")} · <strong>Authorization:</strong> {engagement.authorizationState.replaceAll("_", " ")}</p>
             <p>{engagement.scope}</p>
+            {engagement.serviceArea === "incident_response" ? <section className="customer-finding-list" aria-label={`Incident response request timeline for ${engagement.projectName}`}><h4>Incident response request timeline</h4><p>This timeline shows recorded engagement milestones only. It is not a live incident feed or response-time commitment.</p>{engagement.events.length ? <ol>{engagement.events.map((event, index) => <li key={`${event.type}-${event.createdAt}-${index}`}><strong>{incidentTimelineLabels[event.type] ?? "Engagement milestone recorded"}</strong><span> · {new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(event.createdAt))} UTC</span></li>)}</ol> : <p>No request milestones are recorded yet.</p>}</section> : null}
             <EngagementArtifactPanel engagementId={engagement.id} audience="owner" enabled={["scheduled", "active", "remediation", "retesting"].includes(engagement.status)} />
             {(findingRecords[engagement.id] ?? []).length > 0 ? <section className="customer-finding-list" aria-label={`Confirmed findings for ${engagement.projectName}`}>
               <h4>Confirmed security findings</h4>

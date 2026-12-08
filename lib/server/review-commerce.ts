@@ -13,7 +13,6 @@ import {
   listStablecoinReconciliationCases,
 } from "./stablecoin-payment-records.ts";
 import { listReviewDeliverables } from "./review-deliverables.ts";
-import { requiredText } from "./reviews/input.ts";
 
 export const REVIEW_ORDER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACCESS_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
@@ -264,9 +263,7 @@ export async function adminUpdateReviewOrder(options: { id: string; actorEmail: 
       AND c.observed_recipient_address IS NULL AND c.observed_amount_atomic IS NULL
     ORDER BY c.created_at DESC LIMIT 1`).bind(order.id, phase).first<{ id: string; transactionHash: string }>();
   if (!claim) throw new HttpProblem(409, "manual_payment_claim_missing", "No customer-submitted historical transaction is awaiting manual confirmation.");
-  const fields: Record<string, string> = {};
-  const note = requiredText(body.note, "note", 12, 4000, fields);
-  if (fields.note) throw new HttpProblem(422, "validation_failed", fields.note);
+  const note = requiredHistoricalPaymentNote(body.note);
   const now = Date.now();
   const status: ReviewOrderStatus = phase === "deposit" ? "deposit_paid" : "paid";
   const nextAction = phase === "deposit"
@@ -312,6 +309,14 @@ export async function adminUpdateReviewOrder(options: { id: string; actorEmail: 
   const updated = await findReviewOrderById(order.id, db);
   if (!updated) throw new HttpProblem(503, "review_order_unavailable", "The historical payment record could not be reloaded.");
   return updated;
+}
+
+function requiredHistoricalPaymentNote(value: unknown): string {
+  const note = typeof value === "string" ? value.trim().replace(/\r\n?/g, "\n") : "";
+  if (note.length < 12 || note.length > 4000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note)) {
+    throw new HttpProblem(422, "validation_failed", "Use 12 to 4000 plain-text characters.");
+  }
+  return note;
 }
 
 async function findReviewOrderById(id: string, db: D1Database): Promise<ReviewOrderRow | null> {
