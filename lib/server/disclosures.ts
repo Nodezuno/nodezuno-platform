@@ -124,7 +124,7 @@ async function getDisclosure(id: string, ownerHash?: string): Promise<SecurityDi
 export async function getCustomerDisclosure(id: string, accountId: string) {
   const disclosure = await getDisclosure(id, await reporterHash(accountId));
   const database = await getDatabase();
-  const messages = await database.prepare(`SELECT id, actor_type AS actorType, body, created_at AS createdAt FROM security_disclosure_messages WHERE disclosure_id = ? ORDER BY created_at, id LIMIT 100`)
+  const messages = await database.prepare(`SELECT id, actor_type AS actorType, body, created_at AS createdAt FROM security_disclosure_messages WHERE disclosure_id = ? ORDER BY created_at, rowid LIMIT 100`)
     .bind(id).all<MessageRow>();
   return { disclosure, messages: messages.results ?? [] };
 }
@@ -132,7 +132,7 @@ export async function getCustomerDisclosure(id: string, accountId: string) {
 export async function getAdminDisclosure(id: string) {
   const disclosure = await getDisclosure(id);
   const database = await getDatabase();
-  const messages = await database.prepare(`SELECT id, actor_type AS actorType, body, created_at AS createdAt FROM security_disclosure_messages WHERE disclosure_id = ? ORDER BY created_at, id LIMIT 100`)
+  const messages = await database.prepare(`SELECT id, actor_type AS actorType, body, created_at AS createdAt FROM security_disclosure_messages WHERE disclosure_id = ? ORDER BY created_at, rowid LIMIT 100`)
     .bind(id).all<MessageRow>();
   return { disclosure, messages: messages.results ?? [] };
 }

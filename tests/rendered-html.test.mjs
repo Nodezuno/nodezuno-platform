@@ -127,7 +127,7 @@ test("scope-based quotations and audit enquiries do not create legacy orders", a
 
   assert.match(salesText, /Request a scoped security assessment/);
   assert.match(sales, /href="\/signup\?return_to=%2Faccount%23engagements"/);
-  assert.match(salesText, /No public contact form or email address is needed/);
+  assert.match(salesText, /A request is not an accepted engagement or authorization to test/);
   assert.doesNotMatch(salesText, /Secure request intake is paused/);
   assert.doesNotMatch(sales, /<form\b|name="email"/);
   assert.match(companyContact, /Secure request intake is paused/);

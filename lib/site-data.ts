@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 8058)
+Total output lines: 445
+
 import { legacyPublicAliases } from "./public-navigation.ts";
 import { securityCapabilityRegistry, securityCapabilityMaturityLabels } from "./security-capability-registry.ts";
 
@@ -183,106 +186,7 @@ const pages: DetailPageData[] = [
     capabilities: [
       { index: "01", title: "Operational foundation", description: "The current web application includes authentication, account security, protected submissions, administrative access controls, and private deliverable workflows." },
       { index: "02", title: "Reviewed package advisories", description: "A daily scheduled feed ingests GitHub-reviewed advisories affecting a curated set of Web3-related npm packages. Each record includes its original source, publication and update times, retrieval time, and affected package ranges." },
-      { index: "03", title: "Coverage limits", description: "The feed covers only the listed npm packages and a bounded set of recent source pages. It does not evaluate customer manifests or monitor chains; missing advisories are not evidence of safety." },
-    ],
-    workflow: [
-      { label: "IMPLEMENTED", title: "Application foundation", description: "Existing application controls are documented in the repository and still require production verification." },
-      { label: "LIMITED FEED", title: "Package advisory intelligence", description: "Scheduled source ingestion is implemented and awaits production migration, deployment, freshness observation, and operational review. Chain monitoring and target-specific alerts remain planned." },
-    ],
-  },
-  {
-    path: "research",
-    eyebrow: "Nodezuno Research",
-    title: "Independent security research, published with evidence.",
-    intro: "Nodezuno intends to develop original research on smart contracts, protocols, cryptography, economic security, cross-chain systems, infrastructure, and security engineering. No research findings are claimed until attributable work is published.",
-    kind: "resource", accent: "violet", primaryCta: { label: "Discuss research", href: "/company/contact" },
-    capabilities: [
-      { index: "01", title: "Attribution", description: "Publications will distinguish original Nodezuno work, external sources, reproduced results, and hypotheses." },
-      { index: "02", title: "Reproducibility", description: "Technical claims should cite primary sources and retain reproducible methods or evidence where disclosure permits." },
-      { index: "03", title: "Responsible publication", description: "Vulnerability research follows coordinated disclosure and confidentiality obligations." },
-    ],
-    note: "No customer results, vulnerabilities, CVEs, certifications, partnerships, or research achievements are claimed here.",
-  },
-  {
-    path: "docs",
-    eyebrow: "Security documentation",
-    title: "Methodology, authorization, and security boundaries.",
-    intro: "Nodezuno's documentation describes the application, security controls, engagement boundaries, operational maturity, and production release requirements. It does not claim audit tools or monitoring capabilities that have not been implemented and validated.",
-    kind: "resource", accent: "blue", primaryCta: { label: "Read methodology", href: "/methodology" }, secondaryCta: { label: "View platform maturity", href: "/platform/intelligence" },
-    capabilities: [
-      { index: "01", title: "Methodology", description: "Define threat models, authorization, scope, evidence, severity rationale, quality review, and report limitations." },
-      { index: "02", title: "Trust boundaries", description: "Preserve customer confidentiality, non-custodial operation, and explicit authorization for active testing." },
-      { index: "03", title: "Platform maturity", description: "Separate implemented application controls from planned analysis, monitoring, research, and service capabilities." },
-    ],
-    note: "The repository's docs directory contains current implementation and operations records. Earlier strategy and product documents are marked historical in its documentation map.",
-  },
-  {
-    path: "methodology",
-    eyebrow: "Security methodology",
-    title: "A scoped, evidence-led assessment process.",
-    intro: "Each engagement starts with written authorization, defined assets and boundaries, an agreed method, and documented assumptions. Suspected findings require evidence and human review.",
-    kind: "resource", accent: "aqua", primaryCta: auditCta,
-    capabilities: [
-      { index: "01", title: "Threat model and scope", description: "Identify assets, actors, trust assumptions, in-scope systems, exclusions, and stop conditions." },
-      { index: "02", title: "Analyze and reproduce", description: "Use manual review and suitable tools; validate suspected issues against the agreed environment." },
-      { index: "03", title: "Classify and review", description: "Document impact, likelihood rationale, evidence, limitations, and independent reviewer feedback." },
-      { index: "04", title: "Remediate and report", description: "Agree remediation verification and report approval. Formal results name the exact property and assumptions." },
-    ],
-    note: "Methodology may be informed by applicable OWASP, NIST, CWE, CVSS, SWC, and ecosystem guidance. Framework alignment is not certification.",
-  },
-  {
-    path: "pricing",
-    eyebrow: "Engagement scoping",
-    title: "Scope, deliverables, and fees are agreed per engagement.",
-    intro: "Nodezuno does not publish a universal fixed price or delivery promise. A written proposal defines the system, authorized boundaries, deliverables, technologies, complexity, timeline, fees, payment milestones, and terms before work begins.",
-    kind: "resource", accent: "amber", primaryCta: auditCta,
-    capabilities: [
-      { index: "01", title: "Scope-based quotation", description: "Fees reflect the agreed system, risk, complexity, specialist requirements, and available capacity." },
-      { index: "02", title: "Written milestones", description: "Payment terms and milestones appear only in an accepted engagement agreement." },
-      { index: "03", title: "No unapproved checkout", description: "The legacy order and payment flow is not the current way to initiate new work." },
-    ],
-    note: "The website currently does not accept requests. This page does not create an engagement or payment obligation.",
-  },
-  {
-    path: "company/about",
-    eyebrow: "About Nodezuno",
-    title: "Cybersecurity for the decentralized world.",
-    intro: "Nodezuno is building an independent Web3 cybersecurity company grounded in evidence, responsible research, and honest capability boundaries.",
-    kind: "company", accent: "lime", primaryCta: auditCta,
-    capabilities: [
-      { index: "01", title: "Mission", description: "Secure the decentralized economy through independent security assessment, research, cryptographic assurance, engineering, and threat intelligence." },
-      { index: "02", title: "Principles", description: "Authorization, confidentiality, technical evidence, and human judgment guide security work." },
-      { index: "03", title: "Founder", description: "Sanjay Sudagani founded Nodezuno. Company history and capabilities are described only when verifiable." },
-    ],
-  },
-  {
-    path: "company/contact",
-    eyebrow: "Contact Nodezuno",
-    title: "Secure contact intake is paused.",
-    intro: "Nodezuno is preparing a secure contact channel. This website does not collect or store contact details, and no submission channel is currently available.",
-    kind: "contact", accent: "lime", primaryCta: auditCta,
-    capabilities: [
-      { index: "01", title: "Secure channel", description: "A protected contact channel is not available yet." },
-      { index: "02", title: "Future enquiries", description: "New requests will require clear scope, authorization, capability, and feasibility review." },
-    ],
-  },
-  {
-    path: "contact/sales",
-    eyebrow: "Security engagement request",
-    title: "Request a scoped security assessment.",
-    intro: "Sign in with an EVM or Solana wallet to create a private project workspace and submit an assessment request. No public contact form or email address is needed. A request is not an accepted engagement or authorization to test.",
-    kind: "contact", accent: "lime", primaryCta: auditCta, secondaryCta: { label: "Explore security services", href: "/services" },
-    capabilities: [
-      { index: "01", title: "Private workspace", description: "Describe the project and scope after wallet sign-in. Workspace access is protected by account and organization membership." },
-      { index: "02", title: "Qualification before work", description: "Every request requires separate capability, conflicts, scope, capacity, and written authorization review before an engagement can be accepted or testing can start." },
-    ],
-    note: "Never share a seed phrase, private key, password, signature for a transaction, or production credential. Wallet sign-in uses a message challenge and does not send a transaction or spend gas.",
-  },
-  {
-    path: "contact/press",
-    eyebrow: "Press information",
-    title: "Press intake is paused.",
-    intro: "Public company facts and approved brand assets are available in the press kit. This website does not collect press enquiries or contact details.",
+      { index: "03", title: "Coverage limits", description: "The feed covers only the listed npm packa…2058 tokens truncated…any facts and approved brand assets are available in the press kit. This website does not collect press enquiries or contact details.",
     kind: "contact", accent: "violet", primaryCta: { label: "Press enquiry", href: "/contact/press" },
     capabilities: [
       { index: "01", title: "Press kit", description: "Use the approved public facts and assets in the Nodezuno press kit." },
@@ -332,7 +236,7 @@ const pages: DetailPageData[] = [
     intro: "Wallet-authenticated researchers can submit and discuss a vulnerability report in a private Nodezuno workspace. Reports are visible only to the submitting account and allowlisted Nodezuno administrators.",
     kind: "contact", accent: "amber", primaryCta: { label: "Submit a private report", href: "/account" },
     capabilities: [
-      { index: "01", title: "Private in-app intake", description: "Sign in with an EVM or Solana wallet. The report and follow-up remain inside the authenticated workspace; no email channel is used." },
+      { index: "01", title: "Private in-app intake", description: "Sign in with an EVM or Solana wallet. The report and follow-up remain inside the authenticated workspace." },
       { index: "02", title: "Researcher safety", description: "Do not access data, establish persistence, disrupt availability, or perform destructive testing without explicit authorization." },
       { index: "03", title: "No bounty or safe harbor", description: "A funded bounty and legal safe-harbor program are not active. Submission does not grant testing authorization or promise a response time." },
     ],

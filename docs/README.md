@@ -10,7 +10,7 @@ These documents describe Nodezuno's current cybersecurity direction, implementat
 - [Application backend](BACKEND.md)
 - [API overview](API.md)
 - [Authentication and account security](AUTHENTICATION.md)
-- Responsible disclosure: submit text-only reports through the wallet-authenticated `/security/responsible-disclosure` workflow. No email channel, bounty, or safe-harbor program is active.
+- Responsible disclosure: submit text-only reports through the wallet-authenticated `/security/responsible-disclosure` workflow. No bounty or safe-harbor program is active.
 
 ## Operations and releases
 

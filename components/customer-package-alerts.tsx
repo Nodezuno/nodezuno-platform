@@ -35,7 +35,7 @@ export function CustomerPackageAlerts({ initialFeed, initiallyUnavailable = fals
 
   return <section className="security-engagement-list" aria-labelledby="package-alerts-title">
     <div className="account-heading"><div><span className="section-kicker">Private in-app intelligence</span><h2 id="package-alerts-title">Package advisory alerts.</h2><p>Signals appear when a current, source-reviewed GitHub advisory names an npm package you watch. This service does not inspect your dependency versions or confirm that your systems are affected.</p></div></div>
-    {unavailable ? <p className="account-partial-warning" role="status">Private alerts are temporarily unavailable. No email notifications are sent.</p> : null}
+    {unavailable ? <p className="account-partial-warning" role="status">Private alerts are temporarily unavailable.</p> : null}
     {feed ? <>
       <p className="intelligence-limit">Source: GitHub Advisory Database · feed {feed.feedStatus.replaceAll("_", " ")} · last retrieved {date(feed.retrievedAt)} · freshness window {feed.freshnessWindowHours} hours. Review each affected range against your own inventory.</p>
       {feed.feedStatus !== "current" ? <p className="account-partial-warning" role="status">This advisory snapshot is not current. Matches may be outdated, and an empty result does not indicate safety.</p> : null}

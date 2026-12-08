@@ -202,7 +202,7 @@ review before uploads are enabled.
 vulnerability report cases, immutable in-app messages and audit events, and
 guarded state transitions. Reporter identity is HMAC-scoped to the account and
 the application secret. Report content is text-only; attachments, bounty
-payments, email, and anonymous public intake are not supported. The migration
+payments, and anonymous public intake are not supported. The migration
 does not alter historical order, agreement, payment, or customer records.
 
 ## Package advisory watchlists migration 0044
@@ -213,7 +213,7 @@ reference entries intact. The account alert endpoint intersects those
 subscriptions with current, non-withdrawn GitHub-reviewed advisory records and
 returns private in-app review signals. It does not inspect customer manifests
 or determine affected installed versions; alert access uses the existing
-wallet-authenticated account boundary and has no email delivery dependency.
+wallet-authenticated account boundary and provides private in-app signals.
 
 ## Release verification
 
