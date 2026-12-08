@@ -118,6 +118,23 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   assert.doesNotMatch(releaseScript, /Cloudflare R2 is unavailable for this account\. Enable R2/);
 });
 
+test("Cloudflare release evidence matches the verified production D1 and plan", async () => {
+  const [productionConfig, localConfig, releaseGuide, freeTierGuide] = await Promise.all([
+    source("wrangler.jsonc"),
+    source("wrangler.local.jsonc"),
+    source("docs/CLOUDFLARE_PRODUCTION_RELEASE.md"),
+    source("docs/CLOUDFLARE_FREE_TIER.md"),
+  ]);
+  const productionDatabaseId = "e3b0411c-c751-4fbb-8e81-34fd1e607ca5";
+  assert.match(productionConfig, new RegExp(productionDatabaseId));
+  assert.match(releaseGuide, new RegExp(productionDatabaseId));
+  assert.match(freeTierGuide, new RegExp(productionDatabaseId));
+  assert.match(releaseGuide, /zero applied\s+application migrations; all 34 repository migrations are pending/);
+  assert.match(releaseGuide, /seven-day recovery window/);
+  assert.match(localConfig, /"database_name": "nodezuno-local"/);
+  assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
+});
+
 test("active release docs and deployment samples use current company policy", async () => {
   const [paymentState, containerGuide, awsArchitecture, awsCost, changelog, terraformExample, envFiles] =
     await Promise.all([

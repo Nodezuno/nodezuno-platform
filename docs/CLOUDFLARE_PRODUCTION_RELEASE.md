@@ -17,13 +17,16 @@ It does not run the automated test suite locally. CI must be green before the
 production command is acknowledged.
 
 Cloudflare inspection on December 8, 2026 confirmed the active `nodezuno.com`
-zone, the `nodezuno-production` D1 database, and the private
-`nodezuno-deliverables` R2 bucket. The D1 database currently reports zero
-tables, no DNS records, and no `nodezuno-production` Worker is deployed
-(the only listed Worker is the unrelated `path-to-moksha` script). The R2
-bucket has no objects, no custom domain, and its managed `r2.dev` access is
-disabled. These are live account observations; re-run the
-read-only preflight before any release because account state can change.
+zone, the `nodezuno-production` D1 database (`e3b0411c-c751-4fbb-8e81-34fd1e607ca5`),
+and the private `nodezuno-deliverables` R2 bucket. Read-only inspection found
+only Cloudflare/internal D1 tables, no application tables, and zero applied
+application migrations; all 34 repository migrations are pending. The account
+is on the Workers Free plan, and D1 Time Travel returns a current bookmark with
+a seven-day recovery window. No `nodezuno-production` Worker is deployed (the
+only listed Worker is the unrelated `path-to-moksha` script). The R2 bucket has
+no objects, no custom domain, and its managed `r2.dev` access is disabled.
+These are live account observations; re-run the read-only preflight before any
+release because account state can change.
 
 ```sh
 pnpm run preflight:cloudflare

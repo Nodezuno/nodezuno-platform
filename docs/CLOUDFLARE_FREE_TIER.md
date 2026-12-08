@@ -101,11 +101,11 @@ pnpm exec wrangler whoami
 pnpm exec wrangler r2 bucket create nodezuno-deliverables
 ```
 
-The production D1 database was previously created as
-`nodezuno-production` in APAC. Before applying migrations, confirm in the
-Cloudflare dashboard that its ID matches
-`b1215845-a19a-4233-80ea-8fb635a046f2`. Applying the project's full migration
-history is a remote database write:
+The production D1 database is `nodezuno-production` in APAC with ID
+`e3b0411c-c751-4fbb-8e81-34fd1e607ca5`. Wrangler and the Cloudflare account
+have been verified against this identity. The database currently has no
+application tables or applied application migrations. Applying the project's
+full migration history is a remote database write:
 
 ```sh
 pnpm run db:migrate:cloudflare
