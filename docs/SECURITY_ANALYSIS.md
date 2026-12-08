@@ -17,11 +17,6 @@ The initial rules identify three Solidity constructs for human review:
 manual-review candidate, not a confirmed vulnerability, severity decision,
 audit conclusion, or assurance that unmatched code is safe.
 
-The rules were executed directly with Semgrep CE `1.188.0` against the
-synthetic fixture and produced all three expected candidates with no rule or
-parse errors. The container launch and isolation path remain unverified on
-hosts where Docker cannot start containers.
-
 ## Run locally
 
 Requirements: the pinned Node.js/pnpm toolchain, Docker Desktop or a compatible
