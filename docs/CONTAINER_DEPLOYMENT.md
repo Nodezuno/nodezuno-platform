@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 2712)
-Total output lines: 250
-
 # Optional container deployment
 
 Cloudflare Workers, D1, and private R2 are the canonical production profile.
@@ -125,7 +122,25 @@ sudo systemctl start nodezuno-email-worker.service
 sudo systemctl status nodezuno-email-worker.service
 ```
 
-Run it from a scheduler every minute. T…212 tokens truncated…e.ec2.yaml \
+Run it from a scheduler every minute. The AWS release installs a systemd
+one-shot service and timer with an exclusive host lock. Each pass reads the
+same SQLite volume, processes at most 25 eligible rows, and exits. Do not run
+this worker with D1 REST: its configuration check requires
+`NODEZUNO_DATABASE_DRIVER=sqlite` and an absolute SQLite path.
+
+Zoho SMTP success records `accepted`, not inbox delivery. There is no
+provider callback. Monitor pending, processing with expired leases, accepted,
+and failed outbox states, and verify receipt directly in the Zoho mailbox.
+
+## Stablecoin payment worker
+
+The Compose files also define `payment-worker` in the `operations` profile.
+It is a bounded one-shot verifier and not a signing service or web replica.
+Before enabling settlement, validate every endpoint from the secret-managed
+runtime:
+
+```bash
+docker compose -f deploy/aws/compose.ec2.yaml \
   --env-file /opt/nodezuno/runtime.env \
   --profile operations run --rm --no-deps --entrypoint node payment-worker \
   scripts/preflight-stablecoin-payments.mjs
