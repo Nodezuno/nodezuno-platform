@@ -95,6 +95,7 @@ test("Cloudflare bindings have one authoritative configuration source", async ()
 test("Cloudflare releases require explicit production workflow gates", async () => {
   const workflow = await source(".github/workflows/cloudflare-release.yml");
   const gitWorkflow = await source("docs/GIT_WORKFLOW.md");
+  const releaseScript = await source("scripts/cloudflare-release.mjs");
 
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /type: choice[\s\S]*- bootstrap[\s\S]*- deploy/);
@@ -112,6 +113,8 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   assert.doesNotMatch(workflow, /^\s+(push|pull_request):/m);
   assert.match(gitWorkflow, /reviewers/);
   assert.match(gitWorkflow, /D1 backup and migrations remain separate/);
+  assert.match(releaseScript, /Could not read the Cloudflare R2 bucket inventory/);
+  assert.doesNotMatch(releaseScript, /Cloudflare R2 is unavailable for this account\. Enable R2/);
 });
 
 test("active release docs and deployment samples use current company policy", async () => {
