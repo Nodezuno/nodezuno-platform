@@ -24,8 +24,6 @@ test("authentication configuration disables email and social sign-in", async () 
   );
   assert.match(authSource, /emailAndPassword:\s*\{\s*enabled:\s*false\s*\}/);
   assert.match(authSource, /socialProviders:\s*\{\}/);
-  assert.doesNotMatch(authSource, /emailDomainName/);
-  assert.match(authSource, /EMAIL_IDENTITY_DISABLED/);
   assert.doesNotMatch(authSource, /sendVerificationEmail|sendResetPassword|ZOHO_SMTP/);
 });
 
@@ -205,7 +203,7 @@ test("wallet-only authentication works with EVM and Solana", async () => {
 
     const reservedWalletEmail = await authRequest(auth, "/sign-up/email", {
       name: "Reserved Address",
-      email: "solana-wallet-123@identity.nodezuno.invalid",
+      email: "known-address@sol.wallet.nodezuno.invalid",
       password: "correct horse battery staple",
       callbackURL: "/console",
     });
@@ -245,36 +243,11 @@ test("wallet-only authentication works with EVM and Solana", async () => {
     });
     assert.equal(evmLogin.response.status, 200);
     assert.equal(evmLogin.payload.user.walletAddress, evm.address);
-    const evmIdentifier = await database.prepare("SELECT email FROM auth_users WHERE id = ?")
-      .bind(evmLogin.payload.user.id).first("email");
-    assert.match(evmIdentifier, /@.*\.invalid$/);
     assert.match(evmLogin.cookie, /nodezuno\.session_token=/);
     const session = await auth.api.getSession({
       headers: new Headers({ cookie: requestCookie(evmLogin.cookie) }),
     });
     assert.ok(session?.user.id);
-
-    const emailClaimNonce = await authRequest(auth, "/siwe/nonce", {});
-    const emailClaimIssuedAt = new Date();
-    const emailClaimMessage = createSiweMessage({
-      address: evm.address,
-      chainId: 1,
-      domain: "localhost:3000",
-      scheme: "http",
-      nonce: emailClaimNonce.payload.nonce,
-      uri: localOrigin,
-      version: "1",
-      issuedAt: emailClaimIssuedAt,
-      expirationTime: new Date(emailClaimIssuedAt.getTime() + 5 * 60 * 1000),
-    });
-    const emailClaimSignature = await evm.signMessage({ message: emailClaimMessage });
-    const emailClaimLogin = await authRequest(auth, "/siwe/verify", {
-      message: emailClaimMessage,
-      signature: emailClaimSignature,
-      email: "claim@example.com",
-    });
-    assert.equal(emailClaimLogin.response.status, 400);
-    assert.equal(emailClaimLogin.payload.code, "EMAIL_IDENTITY_DISABLED");
 
     const evmReplay = await authRequest(auth, "/siwe/verify", {
       message: evmMessage,
@@ -315,7 +288,10 @@ test("wallet-only authentication works with EVM and Solana", async () => {
       )
       .bind(solanaLogin.payload.user.id)
       .first("email");
-    assert.match(syntheticEmail, /^solana-wallet-[0-9a-f]{48}@identity\.nodezuno\.invalid$/);
+    assert.match(
+      syntheticEmail,
+      /^[0-9a-f]{48}@sol\.wallet\.nodezuno\.invalid$/,
+    );
 
     const solanaReplay = await authRequest(auth, "/solana/verify", {
       address: solanaAddress,

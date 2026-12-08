@@ -37,5 +37,5 @@ records.
 
 ## Re-enable policy
 
-Email sign-in, password sign-in, and email verification are not available.
-New assessment and vulnerability reports use authenticated in-app workflows.
+The public site does not collect or transmit contact requests while intake is
+paused.

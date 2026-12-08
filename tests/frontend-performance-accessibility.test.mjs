@@ -63,8 +63,9 @@ test("public client entries receive the focused catalog from server components",
   assert.match(catchAll, /return <DetailPage page=\{page\} \/>/);
   assert.match(catchAll, /if \(page\.path !== path\)/);
   assert.match(catchAll, /permanentRedirect\(withSearchParams\(`\/\$\{page\.path\}`, query\)\)/);
-  assert.match(publicNavigation, /"contact\/upgrade-assurance": "\/services"/);
-  assert.match(publicNavigation, /"contact\/chain-launch": "\/services"/);
+  assert.match(publicNavigation, /"contact\/upgrade-assurance": "\/contact\/sales"/);
+  assert.match(publicNavigation, /"community\/startup-program": "\/contact\/sales"/);
+  assert.match(publicNavigation, /"contact\/chain-launch": "\/contact\/sales"/);
 
   const manifest = JSON.parse(manifestSource);
   assert.equal(

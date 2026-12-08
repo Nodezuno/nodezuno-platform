@@ -29,7 +29,7 @@ export function FounderExperience() {
           <p className={styles.role}>Founder of Nodezuno <span aria-hidden="true">·</span> Crypto since 2020</p>
           <h2>Crypto feels like home.</h2>
           <p>I entered crypto in 2020 and stayed for the people and the systems they are building. Protocols, wallets, exchanges, DeFi, and infrastructure became more than an interest. They became the world I wanted to build in.</p>
-          <Link className={styles.contact} href="/research">Read Nodezuno research <span aria-hidden="true">↗</span></Link>
+          <Link className={styles.contact} href="/company/contact">Get in touch <span aria-hidden="true">↗</span></Link>
         </div>
         <figure className={styles.photoFrame}>
           <Image

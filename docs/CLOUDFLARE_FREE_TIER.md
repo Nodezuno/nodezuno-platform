@@ -163,10 +163,8 @@ off on Free. Do not flip the mode to `ethereum_mainnet` to make the manual flow
 work. `disabled` is the emergency switch that stops new payment instructions.
 Manual crypto acceptance still requires the owner to confirm the applicable
 legal, tax, and customer-disclosure requirements before taking real payments.
-Email and general enquiry channels are unavailable. Authenticated engagement
-requests and vulnerability disclosures stay inside the customer workspace.
-Historical D1 contact records remain preserved. No outbound communication
-service is configured.
+Contact intake and outbound messages are unavailable. Historical D1 records
+remain preserved. No outbound communication service is configured.
 
 ## Build and deploy
 

@@ -19,6 +19,7 @@ export type PageKind =
   | "solution"
   | "resource"
   | "company"
+  | "contact"
   | "legal"
   | "pricing"
   | "status";
@@ -55,6 +56,7 @@ export const navigation: NavGroup[] = [
     label: "Company",
     items: [
       { title: "About Nodezuno", description: "Mission, principles, and company information.", href: "/company/about" },
+      { title: "Contact", description: "Review current contact channel availability.", href: "/contact/sales" },
       { title: "Careers", description: "Current hiring status and future opportunities.", href: "/company/careers" },
       { title: "Press kit", description: "Approved company facts and brand assets.", href: "/company/press-kit" },
     ],
@@ -84,6 +86,7 @@ export const footerGroups: NavGroup[] = [
     label: "Company",
     items: [
       { title: "About Nodezuno", description: "", href: "/company/about" },
+      { title: "Contact", description: "", href: "/contact/sales" },
       { title: "Press kit", description: "", href: "/company/press-kit" },
       { title: "Careers", description: "", href: "/company/careers" },
     ],
@@ -192,7 +195,7 @@ const pages: DetailPageData[] = [
     eyebrow: "Nodezuno Research",
     title: "Independent security research, published with evidence.",
     intro: "Nodezuno intends to develop original research on smart contracts, protocols, cryptography, economic security, cross-chain systems, infrastructure, and security engineering. No research findings are claimed until attributable work is published.",
-    kind: "resource", accent: "violet", primaryCta: { label: "Read research", href: "/research" },
+    kind: "resource", accent: "violet", primaryCta: { label: "Discuss research", href: "/company/contact" },
     capabilities: [
       { index: "01", title: "Attribution", description: "Publications will distinguish original Nodezuno work, external sources, reproduced results, and hypotheses." },
       { index: "02", title: "Reproducibility", description: "Technical claims should cite primary sources and retain reproducible methods or evidence where disclosure permits." },
@@ -253,11 +256,45 @@ const pages: DetailPageData[] = [
     ],
   },
   {
+    path: "company/contact",
+    eyebrow: "Contact Nodezuno",
+    title: "Secure contact intake is paused.",
+    intro: "Nodezuno is preparing a secure contact channel. This website does not collect or store contact details, and no submission channel is currently available.",
+    kind: "contact", accent: "lime", primaryCta: auditCta,
+    capabilities: [
+      { index: "01", title: "Secure channel", description: "A protected contact channel is not available yet." },
+      { index: "02", title: "Future enquiries", description: "New requests will require clear scope, authorization, capability, and feasibility review." },
+    ],
+  },
+  {
+    path: "contact/sales",
+    eyebrow: "Security engagement request",
+    title: "Request a scoped security assessment.",
+    intro: "Sign in with an EVM or Solana wallet to create a private project workspace and submit an assessment request. A request is not an accepted engagement or authorization to test.",
+    kind: "contact", accent: "lime", primaryCta: auditCta, secondaryCta: { label: "Explore security services", href: "/services" },
+    capabilities: [
+      { index: "01", title: "Private workspace", description: "Describe the project and scope after wallet sign-in. Workspace access is protected by account and organization membership." },
+      { index: "02", title: "Qualification before work", description: "Every request requires separate capability, conflicts, scope, capacity, and written authorization review before an engagement can be accepted or testing can start." },
+    ],
+    note: "Never share a seed phrase, private key, password, signature for a transaction, or production credential. Wallet sign-in uses a message challenge and does not send a transaction or spend gas.",
+  },
+  {
+    path: "contact/press",
+    eyebrow: "Press information",
+    title: "Press intake is paused.",
+    intro: "Public company facts and approved brand assets are available in the press kit. This website does not collect press enquiries or contact details.",
+    kind: "contact", accent: "violet", primaryCta: { label: "Press enquiry", href: "/contact/press" },
+    capabilities: [
+      { index: "01", title: "Press kit", description: "Use the approved public facts and assets in the Nodezuno press kit." },
+      { index: "02", title: "Company claims", description: "Do not infer customers, revenue, certifications, or completed security work beyond published evidence." },
+    ],
+  },
+  {
     path: "company/careers",
     eyebrow: "Careers",
     title: "Build security for decentralized systems.",
     intro: "No role is currently posted. Nodezuno may consider future research, security engineering, and operational roles as the company develops.",
-    kind: "company", accent: "aqua", primaryCta: { label: "Company overview", href: "/company/about" },
+    kind: "company", accent: "aqua", primaryCta: { label: "Contact Nodezuno", href: "/company/contact" },
     capabilities: [
       { index: "01", title: "Current status", description: "There are no active job openings published on this site." },
       { index: "02", title: "Future interest", description: "Share a public portfolio or publication and the security work you want to contribute to." },
@@ -269,7 +306,7 @@ const pages: DetailPageData[] = [
     eyebrow: "Press kit",
     title: "Approved facts and brand resources.",
     intro: "Use the supplied company description and assets accurately. Proposed platform capabilities must not be presented as operational services.",
-    kind: "company", accent: "violet", primaryCta: { label: "Approved facts", href: "/company/about" },
+    kind: "company", accent: "violet", primaryCta: { label: "Contact press", href: "/contact/press" },
     capabilities: [
       { index: "01", title: "Company description", description: "Nodezuno is building an independent Web3 cybersecurity company and security intelligence platform." },
       { index: "02", title: "Maturity", description: "Service availability and capability are confirmed individually; monitoring and research products remain in development." },
@@ -279,12 +316,12 @@ const pages: DetailPageData[] = [
   {
     path: "status",
     eyebrow: "System status",
-    title: "Public website availability.",
+    title: "Public website and contact availability.",
     intro: "This page reports the current public website status. It does not report blockchain health, customer system security, historical uptime, or a service-level commitment.",
     kind: "status", accent: "blue", primaryCta: auditCta,
     capabilities: [
       { index: "01", title: "Website availability", description: "Current website health is reported from the Nodezuno status endpoint." },
-      { index: "02", title: "Customer workspace", description: "Wallet-authenticated accounts can request scoped engagements and submit private disclosure reports." },
+      { index: "02", title: "Contact channel", description: "Secure contact intake is currently unavailable. The site does not accept requests or vulnerability reports." },
       { index: "03", title: "Coverage limits", description: "Status is not evidence that a blockchain or customer system is secure." },
     ],
   },
@@ -293,7 +330,7 @@ const pages: DetailPageData[] = [
     eyebrow: "Responsible disclosure",
     title: "Report security vulnerabilities confidentially.",
     intro: "Wallet-authenticated researchers can submit and discuss a vulnerability report in a private Nodezuno workspace. Reports are visible only to the submitting account and allowlisted Nodezuno administrators.",
-    kind: "resource", accent: "amber", primaryCta: { label: "Submit a private report", href: "/account" },
+    kind: "contact", accent: "amber", primaryCta: { label: "Submit a private report", href: "/account" },
     capabilities: [
       { index: "01", title: "Private in-app intake", description: "Sign in with an EVM or Solana wallet. The report and follow-up remain inside the authenticated workspace." },
       { index: "02", title: "Researcher safety", description: "Do not access data, establish persistence, disrupt availability, or perform destructive testing without explicit authorization." },
@@ -318,7 +355,7 @@ const pages: DetailPageData[] = [
     eyebrow: "Privacy",
     title: "Privacy information for Nodezuno website use.",
     intro: "See how website account data, security records, and preserved historical records are handled.",
-    kind: "legal", accent: "blue", primaryCta: { label: "Account data export", href: "/account" },
+    kind: "legal", accent: "blue", primaryCta: { label: "Contact Nodezuno", href: "/company/contact" },
     capabilities: [
       { index: "01", title: "Data and purpose", description: "Information is used to operate wallet accounts, protect the service, and preserve legally necessary historical records." },
       { index: "02", title: "Security", description: "Identity and security controls help restrict access to account and engagement information." },
@@ -332,7 +369,7 @@ const pages: DetailPageData[] = [
     intro: "Website information is general and does not itself create a security engagement. New work requires written scope, authorization, accepted terms, and operational readiness.",
     kind: "legal", accent: "amber", primaryCta: { label: "Review acceptable use", href: "/legal/acceptable-use" },
     capabilities: [
-      { index: "01", title: "Requests and authorization", description: "Workspace requests do not create an engagement, authorize testing, or create a payment obligation. Work requires separately agreed written scope and authorization." },
+      { index: "01", title: "Contact channels", description: "The website currently does not accept or store requests. A request does not create an engagement, authorize testing, or create a payment obligation." },
       { index: "02", title: "Engagements", description: "A written proposal defines assets, boundaries, methods, deliverables, timing, fees, milestones, confidentiality, and data handling." },
       { index: "03", title: "Historical records", description: "Previously accepted agreements continue to govern the historical work they cover." },
     ],

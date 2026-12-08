@@ -3,9 +3,8 @@
 ## Current deployment
 
 The application runs on Cloudflare Workers with static assets, a D1 database
-binding named `DB`, and private R2 storage. EVM and Solana wallet
-authentication is enabled. Email sign-in, public enquiry intake, and outbound
-messaging are not provided.
+binding named `DB`, and private R2 storage. Wallet authentication is enabled;
+contact intake and outbound messaging are unavailable.
 
 ```text
 Browser
@@ -37,9 +36,8 @@ public route remains disabled until the release gates pass.
 - The Cloudflare profile binds only the configured D1 database and private R2
   bucket. It has no customer RPC endpoint or blockchain-node runtime.
 - Historical request and message columns and migrations are retained for data
-  integrity. New engagement and disclosure requests remain in authenticated
-  workspaces; the application does not collect general enquiries or send
-  email or other outbound messages.
+  integrity. The application does not collect new contact details or send
+  messages.
 
 ## Data and migration boundaries
 

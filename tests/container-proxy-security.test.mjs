@@ -345,7 +345,7 @@ test("legacy redirects cannot bypass the container ingress boundary", () => {
       );
       assert.equal(verified.status, 308);
       const location = new URL(verified.headers.get("location") ?? "");
-      assert.equal(location.pathname, "/services");
+      assert.equal(location.pathname, "/contact/sales");
       assert.deepEqual(location.searchParams.getAll("source"), [
         "legacy",
         "bookmark",

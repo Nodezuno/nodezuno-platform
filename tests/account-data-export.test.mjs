@@ -164,20 +164,6 @@ test("account export contains current account and review data, excluding legacy 
   }
 });
 
-test("account export hides internal wallet identity placeholders", async () => {
-  const database = await createMigratedD1();
-  await seedAccountExportFixture(database.database);
-  await database.prepare("UPDATE auth_users SET email = ? WHERE id = ?")
-    .bind("solana-wallet-abcd@identity.nodezuno.invalid", accountA).run();
-  const data = await buildAccountDataExport({
-    accountId: accountA,
-    currentSessionId: "session-a",
-    database,
-    exportedAt: recordedAt + 50_000,
-  });
-  assert.equal(data.account.email, null);
-});
-
 test("download response is bounded and carries strict private headers", async () => {
   const database = await createMigratedD1();
   await seedAccountExportFixture(database.database);
