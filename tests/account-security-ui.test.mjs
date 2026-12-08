@@ -63,6 +63,16 @@ test("wallet account security exposes local TOTP setup and recovery controls", a
   assert.match(source, /Previous codes no longer work/);
 });
 
+test("retired newsletter tables are absent from the active application schema", async () => {
+  const [schema, auth] = await Promise.all([
+    readFile("db/schema.ts", "utf8"),
+    readFile("lib/server/auth.ts", "utf8"),
+  ]);
+  assert.doesNotMatch(schema, /export const (?:notificationOutbox|newsletterSubscriptions)\s*=/);
+  assert.doesNotMatch(schema, /newsletter\.confirmation|newsletter\.unsubscribe|providerMessageId/);
+  assert.match(auth, /DELETE FROM notification_outbox[\s\S]*?SELECT id FROM submissions/);
+});
+
 test("account deletion confirmation page explains retained order records", async () => {
   const page = await readFile("app/account/deleted/page.tsx", "utf8");
   assert.match(page, /Your Nodezuno sign-in is removed/);
