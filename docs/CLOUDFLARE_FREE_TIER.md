@@ -98,14 +98,22 @@ shown in `wrangler.jsonc` is the correct one.
 pnpm install --frozen-lockfile
 pnpm exec wrangler login
 pnpm exec wrangler whoami
-pnpm exec wrangler r2 bucket create nodezuno-deliverables
 ```
 
 The production D1 database is `nodezuno-production` in APAC with ID
 `e3b0411c-c751-4fbb-8e81-34fd1e607ca5`. Wrangler and the Cloudflare account
-have been verified against this identity. The database currently has no
-application tables or applied application migrations. Applying the project's
-full migration history is a remote database write:
+have been verified against this identity. The production database contains
+the application schema through migration `0035`. The private
+`nodezuno-deliverables` R2 bucket already exists. As checked on December 9,
+2026, D1 was 1,171,456 bytes and its prior 24-hour usage was 25,175 rows read
+and 1,014 rows written; R2 contained no objects or stored bytes. The zone has
+no DNS records and the Worker has no active routes. Confirm current state
+before release because usage and configuration can change.
+
+Migrations `0036` through `0044` are pending. Do not recreate the D1 database
+or R2 bucket and do not apply the full migration history. Export and review the
+exact pending migration set separately before applying it as a production
+database write:
 
 ```sh
 pnpm run db:migrate:cloudflare
@@ -171,8 +179,8 @@ pnpm run preflight:cloudflare
 pnpm run bootstrap:cloudflare -- --confirm-bootstrap
 ```
 
-Before this, enable R2, create the private bucket, back up and apply the
-reviewed D1 migrations, and commit the release source. The bootstrap command
+Before this, confirm the existing private R2 bucket, back up and apply the
+reviewed pending D1 migrations, and commit the release source. The bootstrap command
 builds and validates the Worker, then uploads it with no public route and no
 scheduled job. The reviewed production configuration includes one daily
 advisory-feed Cron Trigger; it stays absent from this no-route bootstrap and
