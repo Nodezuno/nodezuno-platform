@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 7974)
-Total output lines: 824
-
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -193,7 +190,438 @@ test("local Mac releases include every scheduled worker artifact", async () => {
 
   assert.match(deployment, /preflight-review-application\.mjs/);
   assert.doesNotMatch(deployment, /preflight-node-attachments|rpc-node-preflight|ethereum-rpc\.ts/);
-  assert.match(deployment, /process-notifica…3974 tokens truncated…      deployment.indexOf("write_email_environment()"),
+  assert.match(deployment, /process-notification-outbox\.mjs/);
+  assert.match(deployment, /process-stablecoin-payments\.mjs/);
+  assert.match(deployment, /preflight-stablecoin-payments\.mjs/);
+  assert.match(installer, /render_email_worker_launch_agent/);
+  assert.match(installer, /render_payment_worker_launch_agent/);
+  assert.match(workerRunner, /process-notification-outbox\.mjs --once/);
+  assert.doesNotMatch(workerRunner, /RESEND|AUTH_EMAIL_FROM|NODEZUNO_REVIEW_EMAIL/);
+  assert.match(workerPlist, /<key>StartInterval<\/key>\s*<integer>60<\/integer>/);
+  assert.match(paymentWorkerRunner, /process-stablecoin-payments\.mjs --once/);
+  assert.match(paymentWorkerRunner, /NODEZUNO_STABLECOIN_PAYMENT_MODE/);
+  assert.match(paymentWorkerRunner, /NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON/);
+  assert.match(paymentWorkerPlist, /<key>StartInterval<\/key>\s*<integer>60<\/integer>/);
+  assert.match(common, /NODEZUNO_PAYMENT_WORKER_LABEL/);
+  assert.match(start, /nodezuno_payment_worker_target/);
+  assert.match(status, /Payment worker: scheduled/);
+  assert.match(stop, /nodezuno_payment_worker_target/);
+});
+
+test("local container preview is bound to loopback only", async () => {
+  const compose = await source("compose.yaml");
+
+  assert.match(compose, /127\.0\.0\.1:3000:3000/);
+  assert.doesNotMatch(compose, /^\s*-\s*["']?3000:3000["']?\s*$/m);
+  assert.match(compose, /NODEZUNO_LOCAL_PREVIEW:\s*["']true["']/);
+  assert.match(compose, /NODEZUNO_INGRESS_MODE:\s*direct/);
+  assert.match(compose, /NODEZUNO_DATABASE_DRIVER:\s*sqlite/);
+  assert.match(
+    compose,
+    /NODEZUNO_SQLITE_PATH:\s*\/var\/lib\/nodezuno\/nodezuno\.sqlite/,
+  );
+  assert.match(
+    compose,
+    /nodezuno-data:\/var\/lib\/nodezuno/,
+  );
+  assert.match(compose, /node scripts\/migrate-container\.mjs/);
+  assert.match(compose, /PUBLIC_ORIGIN:\s*http:\/\/localhost:3000/);
+});
+
+test("local Sites preview receives every runtime-sensitive feature toggle", async () => {
+  const vite = await source("vite.config.ts");
+  const sitesEnvironment = await source(".env.example");
+  const containerEnvironment = await source(".env.container.example");
+
+  assert.match(
+    vite,
+    /NODEZUNO_LOCAL_PREVIEW:\s*\n\s*process\.env\.NODEZUNO_LOCAL_PREVIEW \?\? "true"/,
+  );
+  assert.match(
+    vite,
+    /NODEZUNO_PUBLIC_INDEXING:\s*\n\s*process\.env\.NODEZUNO_PUBLIC_INDEXING \?\? "false"/,
+  );
+  for (const environment of [sitesEnvironment, containerEnvironment]) {
+    assert.doesNotMatch(environment, /NODEZUNO_RPC_UPSTREAMS_JSON|NODEZUNO_GRPC_/);
+  }
+});
+
+test("managed deployment fails closed and checks full readiness", async () => {
+  const render = await source("render.yaml");
+  const continuousIntegration = await source(
+    ".github/workflows/ci.yml",
+  );
+  const packageJson = JSON.parse(await source("package.json"));
+
+  assert.match(render, /healthCheckPath:\s*\/api\/v1\/ready/);
+  assert.match(
+    render,
+    /key:\s*NODEZUNO_LOCAL_PREVIEW\s*\n\s*value:\s*["']false["']/,
+  );
+  assert.match(
+    render,
+    /key:\s*NODEZUNO_PUBLIC_INDEXING\s*\n\s*value:\s*["']false["']/,
+  );
+  assert.match(
+    render,
+    /key:\s*NODEZUNO_INGRESS_MODE\s*\n\s*value:\s*direct/,
+  );
+  assert.doesNotMatch(render, /key:\s*NODEZUNO_ORIGIN_SECRET/);
+  assert.match(
+    render,
+    /dockerCommand:\s*sh -c 'node scripts\/preflight-review-application\.mjs && node scripts\/preflight-stablecoin-payments\.mjs && node scripts\/migrate-container\.mjs && exec node scripts\/start-single-container\.mjs'/,
+  );
+  assert.doesNotMatch(render, /preDeployCommand:/);
+  assert.match(
+    render,
+    /key:\s*NODEZUNO_DATABASE_DRIVER\s*\n\s*value:\s*sqlite/,
+  );
+  assert.match(render, /mountPath:\s*\/var\/lib\/nodezuno/);
+  assert.match(render, /numInstances:\s*1/);
+  assert.match(
+    continuousIntegration,
+    /api\/v1\/ready\)[\s\S]*=\s*"503"/,
+  );
+  assert.match(
+    continuousIntegration,
+    /api\/v1\/status\)[\s\S]*=\s*"403"/,
+  );
+  assert.match(
+    continuousIntegration,
+    /NODEZUNO_DATABASE_DRIVER=sqlite/,
+  );
+  assert.match(
+    continuousIntegration,
+    /PUBLIC_ORIGIN=https:\/\/ci\.nodezuno\.com/,
+  );
+  assert.match(
+    continuousIntegration,
+    /Host: ci\.nodezuno\.com/,
+  );
+  assert.match(
+    continuousIntegration,
+    /Host: attacker\.invalid/,
+  );
+  assert.match(
+    continuousIntegration,
+    /node scripts\/migrate-container\.mjs && exec node server\.js/,
+  );
+  assert.match(
+    continuousIntegration,
+    /\/var\/lib\/nodezuno\/nodezuno\.sqlite/,
+  );
+  assert.match(
+    continuousIntegration,
+    /docker volume rm nodezuno-sqlite-ci/,
+  );
+  for (const smoke of [
+    "smoke:links",
+    "smoke:auth",
+    "smoke:local",
+  ]) {
+    assert.match(continuousIntegration, new RegExp(`pnpm run ${smoke}`));
+  }
+  assert.match(
+    continuousIntegration,
+    /pnpm run smoke:auth -- http:\/\/localhost:3000/,
+  );
+  assert.equal(
+    packageJson.scripts["preflight:application"],
+    "node scripts/preflight-review-application.mjs",
+  );
+  assert.equal(
+    packageJson.scripts["db:migrate:container"],
+    "node scripts/migrate-container.mjs",
+  );
+  assert.equal(
+    packageJson.scripts["db:backup:sqlite"],
+    "node scripts/backup-sqlite.mjs",
+  );
+  assert.equal(
+    packageJson.scripts["db:restore:sqlite"],
+    "node scripts/restore-sqlite.mjs",
+  );
+  assert.equal(
+    packageJson.scripts["payments:preflight"],
+    "node scripts/preflight-stablecoin-payments.mjs",
+  );
+  assert.equal(
+    packageJson.scripts["payments:process"],
+    "node scripts/process-stablecoin-payments.mjs --once",
+  );
+});
+
+test("migration authority and standard deployment paths fail closed", async () => {
+  const [
+    packageJsonSource,
+    generationGuard,
+    productionEnvironment,
+    containerEnvironment,
+    render,
+    kubernetesConfiguration,
+    awsDeployment,
+    localDeployment,
+    migrationGuide,
+  ] = await Promise.all([
+    source("package.json"),
+    source("scripts/block-drizzle-generation.mjs"),
+    source(".env.production.example"),
+    source(".env.container.example"),
+    source("render.yaml"),
+    source("deploy/kubernetes/web.config.example.yaml"),
+    source("deploy/aws/scripts/nodezuno-deploy.sh"),
+    source("deploy/local-mac/deploy.sh"),
+    source("docs/MIGRATIONS.md"),
+  ]);
+  const packageJson = JSON.parse(packageJsonSource);
+
+  assert.equal(
+    packageJson.scripts["db:generate"],
+    "node scripts/block-drizzle-generation.mjs",
+  );
+  assert.match(generationGuard, /Migration generation is disabled/);
+  assert.match(generationGuard, /nodezuno_schema_migrations/);
+  assert.match(generationGuard, /docs\/MIGRATIONS\.md/);
+
+  for (const environment of [productionEnvironment, containerEnvironment]) {
+    assert.match(
+      environment,
+      /^NODEZUNO_ALLOW_CONTRACT_MIGRATIONS=false$/m,
+    );
+  }
+  assert.match(
+    render,
+    /key:\s*NODEZUNO_ALLOW_CONTRACT_MIGRATIONS\s*\n\s*value:\s*["']false["']/,
+  );
+  assert.match(
+    kubernetesConfiguration,
+    /NODEZUNO_ALLOW_CONTRACT_MIGRATIONS:\s*["']false["']/,
+  );
+  for (const deployment of [awsDeployment, localDeployment]) {
+    assert.match(deployment, /NODEZUNO_ALLOW_CONTRACT_MIGRATIONS/);
+    assert.match(
+      deployment,
+      /standard deployment path refuses (?:schema-baseline and )?contract(?:-migration| migrations?)/i,
+    );
+    assert.match(deployment, /docs\/MIGRATIONS\.md/);
+  }
+  assert.match(
+    migrationGuide,
+    /NODEZUNO_ALLOW_CONTRACT_MIGRATIONS=false/,
+  );
+  assert.match(
+    migrationGuide,
+    /NODEZUNO_ALLOW_CONTRACT_MIGRATIONS=true/,
+  );
+});
+
+test("direct Ethereum payment deployment is disabled by default and legally gated", async () => {
+  const [
+    productionEnvironment,
+    containerEnvironment,
+    uploadEnvironment,
+    kubernetesConfiguration,
+    kubernetesSecrets,
+    kubernetesWorker,
+    paymentPreflight,
+    singleContainer,
+    render,
+  ] = await Promise.all([
+    source(".env.production.example"),
+    source(".env.container.example"),
+    source("deploy/aws/scripts/upload-production-environment.sh"),
+    source("deploy/kubernetes/web.config.example.yaml"),
+    source("deploy/kubernetes/web.secret.example.yaml"),
+    source("deploy/kubernetes/payment-worker.cronjob.example.yaml"),
+    source("scripts/preflight-stablecoin-payments.mjs"),
+    source("scripts/start-single-container.mjs"),
+    source("render.yaml"),
+  ]);
+
+  assert.match(
+    productionEnvironment,
+    /^NODEZUNO_STABLECOIN_PAYMENT_MODE=disabled$/m,
+  );
+  assert.match(
+    productionEnvironment,
+    /^NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON=$/m,
+  );
+  assert.match(
+    productionEnvironment,
+    /^NODEZUNO_PAYMENT_CONFIRMATIONS=12$/m,
+  );
+  assert.doesNotMatch(productionEnvironment, /^STRIPE_SECRET_KEY=/m);
+  assert.doesNotMatch(productionEnvironment, /^STRIPE_WEBHOOK_SECRET=/m);
+  assert.doesNotMatch(
+    productionEnvironment,
+    /^NODEZUNO_PAYMENT_RECIPIENT=/m,
+  );
+  assert.match(
+    containerEnvironment,
+    /^NODEZUNO_STABLECOIN_PAYMENT_MODE=disabled$/m,
+  );
+  for (const environment of [productionEnvironment, containerEnvironment]) {
+    assert.match(environment, /^NODEZUNO_LEGAL_LAUNCH_APPROVED=false$/m);
+    assert.match(environment, /^NODEZUNO_PUBLIC_INDEXING=false$/m);
+  }
+
+  for (const name of [
+    "NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON",
+    "NODEZUNO_LEGAL_LAUNCH_APPROVED",
+    "NODEZUNO_PAYMENT_CONFIRMATIONS",
+    "NODEZUNO_PUBLIC_INDEXING",
+    "NODEZUNO_STABLECOIN_PAYMENT_MODE",
+  ]) {
+    assert.match(uploadEnvironment, new RegExp(`\\b${name}\\b`));
+  }
+  assert.match(
+    uploadEnvironment,
+    /payment_mode" != "disabled" && "\$payment_mode" != "ethereum_mainnet"/,
+  );
+  assert.match(uploadEnvironment, /Ethereum mainnet payments require NODEZUNO_LEGAL_LAUNCH_APPROVED=true/);
+  assert.match(uploadEnvironment, /Public indexing requires NODEZUNO_LEGAL_LAUNCH_APPROVED=true/);
+  assert.match(uploadEnvironment, /require configured verification endpoints/);
+  assert.match(uploadEnvironment, /payment_confirmations < 6/);
+  assert.match(uploadEnvironment, /payment_confirmations > 64/);
+
+  assert.match(
+    kubernetesConfiguration,
+    /NODEZUNO_STABLECOIN_PAYMENT_MODE:\s*disabled/,
+  );
+  assert.match(kubernetesConfiguration, /NODEZUNO_LEGAL_LAUNCH_APPROVED:\s*["']false["']/);
+  assert.match(
+    kubernetesConfiguration,
+    /NODEZUNO_PAYMENT_CONFIRMATIONS:\s*["']12["']/,
+  );
+  assert.doesNotMatch(
+    kubernetesConfiguration,
+    /NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON/,
+  );
+  assert.match(kubernetesSecrets, /NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON:/);
+  assert.doesNotMatch(kubernetesSecrets, /STRIPE_/);
+
+  assert.match(kubernetesWorker, /kind:\s*CronJob/);
+  assert.match(kubernetesWorker, /schedule:\s*["']\* \* \* \* \*["']/);
+  assert.match(kubernetesWorker, /concurrencyPolicy:\s*Forbid/);
+  assert.match(kubernetesWorker, /process-stablecoin-payments\.mjs/);
+  assert.match(kubernetesWorker, /- --once/);
+  assert.match(kubernetesWorker, /claimName:\s*nodezuno-web-data/);
+  assert.match(kubernetesWorker, /automountServiceAccountToken:\s*false/);
+  assert.match(kubernetesWorker, /readOnlyRootFilesystem:\s*true/);
+  assert.match(kubernetesWorker, /allowPrivilegeEscalation:\s*false/);
+  assert.match(kubernetesWorker, /drop:\s*\n\s*- ALL/);
+  assert.match(kubernetesWorker, /resources:\s*\n\s*requests:[\s\S]*limits:/);
+  assert.match(kubernetesWorker, /@sha256:REPLACE_WITH_IMAGE_DIGEST/);
+
+  for (const method of [
+    "eth_chainId",
+    "eth_getBlockByNumber",
+    "eth_getCode",
+    "eth_call",
+  ]) {
+    assert.match(paymentPreflight, new RegExp(`"${method}"`));
+  }
+  assert.match(paymentPreflight, /["']finalized["']/);
+  assert.match(paymentPreflight, /unexpected stablecoin decimals/);
+  assert.match(paymentPreflight, /configuration\.mode === "disabled"/);
+
+  assert.match(render, /key:\s*NODEZUNO_STABLECOIN_PAYMENT_MODE/);
+  assert.match(
+    render,
+    /key:\s*NODEZUNO_STABLECOIN_PAYMENT_MODE\s*\n\s*value:\s*disabled/,
+  );
+  assert.match(
+    render,
+    /key:\s*NODEZUNO_LEGAL_LAUNCH_APPROVED\s*\n\s*value:\s*["']false["']/,
+  );
+  const renderEnablesPayments =
+    /key:\s*NODEZUNO_STABLECOIN_PAYMENT_MODE\s*\n\s*value:\s*ethereum_mainnet/.test(
+      render,
+    );
+  const renderSchedulesDedicatedWorker =
+    /type:\s*(?:worker|cron)[\s\S]*process-stablecoin-payments\.mjs/.test(
+      render,
+    );
+  const renderSchedulesInWebContainer =
+    /start-single-container\.mjs/.test(render) &&
+    /process-stablecoin-payments\.mjs/.test(singleContainer) &&
+    /setInterval\(\(\) => void runWorkers\(\), 60_000\)/.test(
+      singleContainer,
+    );
+  assert.equal(
+    renderEnablesPayments &&
+      !renderSchedulesDedicatedWorker &&
+      !renderSchedulesInWebContainer,
+    false,
+    "Render must schedule the verifier before it enables stablecoin payments.",
+  );
+});
+
+test("AWS production deployment is immutable, secret-isolated, and recoverable", async () => {
+  const [compose, edge, deployment, activator, firewall, compute, stage, userData, identity, release] = await Promise.all([
+    source("deploy/aws/compose.ec2.yaml"),
+    source("deploy/aws/Caddy.ec2.conf"),
+    source("deploy/aws/scripts/nodezuno-deploy.sh"),
+    source("deploy/aws/scripts/nodezuno-activate-release.sh"),
+    source("deploy/aws/scripts/nodezuno-container-firewall.sh"),
+    source("deploy/aws/terraform/bootstrap/compute.tf"),
+    source("deploy/aws/terraform/bootstrap/templates/stage-host-bundle.sh.tftpl"),
+    source("deploy/aws/terraform/bootstrap/templates/user-data.sh.tftpl"),
+    source("deploy/aws/terraform/bootstrap/iam.tf"),
+    source(".github/workflows/aws-release.yml"),
+  ]);
+
+  assert.match(compose, /image: \$\{NODEZUNO_IMAGE:\?/);
+  assert.match(compose, /pull_policy: missing/);
+  assert.match(compose, /\/opt\/nodezuno\/data:\/var\/lib\/nodezuno:ro/);
+  assert.match(edge, /health_uri \/api\/v1\/ready/);
+  assert.doesNotMatch(edge, /health_uri \/api\/v1\/live/);
+  assert.doesNotMatch(
+    compose.slice(compose.indexOf("  caddy:")),
+    /env_file|\.env\.production|BETTER_AUTH_SECRET/,
+  );
+  assert.match(deployment, /docker pull "\$image"/);
+  assert.match(deployment, /--force-recreate/);
+  assert.match(deployment, /Attempting automatic image and environment rollback/);
+  assert.match(activator, /nodezuno-deploy\.lock/);
+  assert.match(activator, /activate_bundle "\$bundle_dir"/);
+  assert.match(activator, /Restoring the previous host bundle/);
+  assert.match(activator, /snapshot_worker_units/);
+  assert.match(activator, /restore_worker_units/);
+  assert.match(activator, /finalize_image_markers/);
+  assert.match(activator, /deployment_status" = 74/);
+  assert.doesNotMatch(deployment, /DeploymentSuccess 1/);
+  assert.doesNotMatch(deployment, /releases\/current-image/);
+  assert.match(firewall, /DOCKER-USER/);
+  assert.match(firewall, /169\.254\.169\.254\/32/);
+  assert.match(firewall, /172\.29\.243\.0\/28/);
+  assert.match(userData, /20-nodezuno-container-firewall\.conf/);
+  assert.match(userData, /nodezuno\.service\.d\/20-nodezuno-container-firewall\.conf/);
+  assert.match(userData, /ExecStartPre=\/usr\/bin\/bash \/usr\/local\/sbin\/nodezuno-container-firewall/);
+  assert.match(compose, /email-worker:/);
+  assert.match(compose, /process-notification-outbox\.mjs/);
+  assert.match(compose, /payment-worker:/);
+  assert.match(compose, /process-stablecoin-payments\.mjs/);
+  const emailWorker = compose.slice(
+    compose.indexOf("  email-worker:"),
+    compose.indexOf("  payment-worker:"),
+  );
+  assert.match(emailWorker, /NODEZUNO_EMAIL_ENV_FILE/);
+  assert.doesNotMatch(emailWorker, /NODEZUNO_APP_ENV_FILE|\.env\.production/);
+  const isolatedPaymentWorker = compose.slice(
+    compose.indexOf("  payment-worker:"),
+    compose.indexOf("  caddy:"),
+  );
+  assert.match(isolatedPaymentWorker, /NODEZUNO_PAYMENT_ENV_FILE/);
+  assert.doesNotMatch(
+    isolatedPaymentWorker,
+    /NODEZUNO_APP_ENV_FILE|\.env\.production/,
+  );
+  assert.match(deployment, /write_email_environment/);
+  assert.match(deployment, /write_payment_environment/);
+  assert.doesNotMatch(
+    deployment.slice(
+      deployment.indexOf("write_email_environment()"),
       deployment.indexOf("write_payment_environment()"),
     ),
     /RESEND|AUTH_EMAIL_FROM|NODEZUNO_REVIEW_EMAIL/,
