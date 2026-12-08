@@ -66,6 +66,7 @@ test("Cloudflare bindings have one authoritative configuration source", async ()
 
   assert.deepEqual(d1Bindings, ["DB"]);
   assert.deepEqual(r2Bindings, ["DELIVERABLES"]);
+  assert.equal(wrangler.account_id, "1a0c82cb26323e2fdee1d2eac7b749c4");
   assert.equal(wrangler.workers_dev, false);
   assert.equal(wrangler.preview_urls, false);
   assert.deepEqual(wrangler.routes, [
@@ -89,6 +90,28 @@ test("Cloudflare bindings have one authoritative configuration source", async ()
     continuousIntegration,
     /wrangler deploy --dry-run --config dist\/server\/wrangler\.json/,
   );
+});
+
+test("Cloudflare releases require explicit production workflow gates", async () => {
+  const workflow = await source(".github/workflows/cloudflare-release.yml");
+  const gitWorkflow = await source("docs/GIT_WORKFLOW.md");
+
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /type: choice[\s\S]*- bootstrap[\s\S]*- deploy/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /inputs\.confirm_bootstrap/);
+  assert.match(workflow, /inputs\.confirm_production/);
+  assert.match(workflow, /environment:[\s\S]*name: production/);
+  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(workflow, /vars\.CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(workflow, /bootstrap:cloudflare -- --confirm-bootstrap/);
+  assert.match(
+    workflow,
+    /deploy:cloudflare -- --confirm-production --acknowledge-dashboard-config/,
+  );
+  assert.doesNotMatch(workflow, /^\s+(push|pull_request):/m);
+  assert.match(gitWorkflow, /reviewers/);
+  assert.match(gitWorkflow, /D1 backup and migrations remain separate/);
 });
 
 test("native build permissions stay version scoped and match the lockfile", async () => {

@@ -1,0 +1,90 @@
+name: Release Nodezuno to Cloudflare
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Bootstrap the Worker without a route, or publish to the production domain
+        required: true
+        type: choice
+        options:
+          - bootstrap
+          - deploy
+      confirm_bootstrap:
+        description: Confirm creation of the no-route bootstrap Worker
+        required: true
+        default: false
+        type: boolean
+      confirm_production:
+        description: Confirm publication to https://nodezuno.com
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nodezuno-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((inputs.operation == 'bootstrap' && inputs.confirm_bootstrap) ||
+      (inputs.operation == 'deploy' && inputs.confirm_production))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: production
+      url: https://nodezuno.com
+    steps:
+      - name: Check out reviewed source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.9.0
+          run_install: false
+
+      - name: Use Node.js 24 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.14.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Verify release source and install locked dependencies
+        run: |
+          pnpm run release:source:verify
+          pnpm install --frozen-lockfile
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=moderate
+
+      - name: Build Cloudflare application and run all tests
+        run: pnpm test
+
+      - name: Verify Cloudflare artifact
+        run: pnpm run verify:cloudflare-artifact
+
+      - name: Verify exact production account
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: test "$CLOUDFLARE_ACCOUNT_ID" = "1a0c82cb26323e2fdee1d2eac7b749c4"
+
+      - name: Bootstrap Worker without a public route
+        if: inputs.operation == 'bootstrap'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm run bootstrap:cloudflare -- --confirm-bootstrap
+
+      - name: Deploy guarded production Worker
+        if: inputs.operation == 'deploy'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm run deploy:cloudflare -- --confirm-production --acknowledge-dashboard-config
