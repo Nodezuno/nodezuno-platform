@@ -129,11 +129,11 @@ adds owner-scoped artifact manifests, private-object identities, quota guards,
 and immutable transfer events. These migrations are additive and preserve all
 historical order and payment tables and evidence.
 
-## Authentication hardening migrations 0033 through 0035
+## Security and identity migrations 0033 through 0035
 
-`0033_authentication_hardening.sql` adds authentication protections,
-`0034_authentication_recovery.sql` adds recovery support, and
-`0035_authenticator_mfa.sql` adds authenticator-based multi-factor
+`0033_security_watchlists.sql` adds customer security watchlists,
+`0034_customer_organizations.sql` adds customer organization support, and
+`0035_multifactor_authentication.sql` adds authenticator-based multi-factor
 authentication. Review each SQL file and its verification before applying it
 to production.
 
