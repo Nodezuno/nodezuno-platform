@@ -2,7 +2,7 @@
 
 **Audience:** Internal product, engineering, design, security, and operations
 **Evidence date:** 18 July 2026
-**Status:** Implementation benchmark, not public marketing material
+**Status:** Archived research record; not current product strategy or a capability claim
 
 ## Purpose
 
@@ -12,7 +12,7 @@ competitor behavior into testable Nodezuno requirements.
 
 It does not establish that a proposed Nodezuno feature exists. A requirement
 becomes an availability claim only after implementation, deployment, and the
-release evidence in [RELEASE.md](RELEASE.md).
+release evidence in [RELEASE.md](../../RELEASE.md).
 
 ## Research method and limits
 
@@ -150,11 +150,11 @@ provider. It does not download nodes to a developer laptop and does not claim
 that any cloud node is already attached. Ethereum requires `eth_chainId`
 `0x1`, Base requires `0x2105`, and Solana requires the canonical mainnet genesis
 hash followed by `getHealth: "ok"`. See
-[NODE_ATTACHMENT.md](NODE_ATTACHMENT.md) for the provider-neutral operating
+[NODE_ATTACHMENT.md](../../NODE_ATTACHMENT.md) for the provider-neutral operating
 contract.
 
-See [SELF_SERVICE.md](SELF_SERVICE.md), [API.md](API.md), and
-[BACKEND.md](BACKEND.md) for the executable boundary.
+See [SELF_SERVICE.md](../../SELF_SERVICE.md), [API.md](../../API.md), and
+[BACKEND.md](../../BACKEND.md) for the executable boundary.
 
 ## Product requirements
 
