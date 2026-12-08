@@ -1074,5 +1074,8 @@ function optionalIsoTimestamp(value: number | null): string | null {
 }
 
 function isSyntheticWalletEmail(email: string): boolean {
-  return email.endsWith(".invalid");
+  return (
+    email.endsWith("@evm.wallet.nodezuno.invalid") ||
+    email.endsWith("@sol.wallet.nodezuno.invalid")
+  );
 }

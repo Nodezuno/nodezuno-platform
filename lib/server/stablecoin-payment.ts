@@ -344,7 +344,7 @@ export async function submitStablecoinPaymentClaim(options: {
   const claimState = manualCheck ? "manual_review" : "submitted";
   const paymentIntentState = manualCheck ? "manual_review" : "submitted";
   const nextAction = manualCheck
-    ? "Transaction details received. Nodezuno will check the transfer manually. Do not send another payment while it is under review."
+    ? "Transaction details received. Nodezuno will check the transfer manually and contact intake is unavailable. Do not send another payment."
     : "Wait for Ethereum confirmation and deterministic payment verification. Do not send a second transfer.";
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO review_stablecoin_payment_claims

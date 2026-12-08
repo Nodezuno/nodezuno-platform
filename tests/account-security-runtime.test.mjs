@@ -134,7 +134,7 @@ test("wallet account deletion removes linked data and preserves accepted records
       "Example Co",
       "protocol team",
       "Please contact me",
-      "/account",
+      "/company/contact",
       Date.now(),
       userId,
       "delete-me@example.com",

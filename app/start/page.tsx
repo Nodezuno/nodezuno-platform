@@ -12,5 +12,5 @@ export default async function StartPage({
   searchParams: Promise<PublicSearchParams>;
 }) {
   const values = await searchParams;
-  permanentRedirect(withSearchParams("/services", values));
+  permanentRedirect(withSearchParams("/contact/sales", values));
 }

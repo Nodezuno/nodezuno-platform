@@ -185,7 +185,7 @@ curl --fail https://nodezuno.com/api/v1/ready
 curl --fail https://nodezuno.com/api/v1/status
 ```
 
-Do not enable public indexing until wallet administration, privacy, terms, responsible disclosure,
+Do not enable public indexing until the contact intake, wallet administration, privacy, terms, responsible disclosure,
 mobile layout, health, backup, and restore paths have been checked in the
 deployed environment.
 

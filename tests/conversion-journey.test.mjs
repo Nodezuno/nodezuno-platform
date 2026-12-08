@@ -40,7 +40,7 @@ test("public conversion presents a scoped cybersecurity engagement", async () =>
   assert.doesNotMatch(detail, /ContactExperience|detail-contact-experience/);
   assert.match(siteData, /path: "services\/smart-contract-security"/);
   assert.match(siteData, /path: "platform\/intelligence"/);
-  assert.doesNotMatch(siteData, /path: "contact\/sales"/);
+  assert.match(siteData, /path: "contact\/sales"/);
   assert.match(siteData, /Scope-based quotation/);
   assert.match(siteData, /\/signup\?return_to=%2Faccount%23engagements/);
 
@@ -63,7 +63,7 @@ test("retired order workflow is read-only while historical financial evidence re
     readFile(new URL("../lib/server/review-commerce.ts", import.meta.url), "utf8"),
   ]);
 
-  assert.match(start, /permanentRedirect\("\/services"\)/);
+  assert.match(start, /permanentRedirect\("\/contact\/sales"\)/);
   for (const source of [orderApi, paymentApi]) {
     assert.match(source, /status: 410/);
     assert.match(source, /assertSameOrigin\(request\)/);

@@ -183,6 +183,8 @@ upgrade_existing_environment() {
   fi
   fi
   fi
+  sed -i '' -e '/^RESEND_API_KEY=/d' -e '/^RESEND_WEBHOOK_SECRET=/d' \
+    -e '/^AUTH_EMAIL_FROM=/d' -e '/^NODEZUNO_REVIEW_EMAIL=/d' "$temporary_file"
   mv "$temporary_file" "$environment_file"
   chmod 600 "$environment_file"
 }

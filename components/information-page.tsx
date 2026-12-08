@@ -58,6 +58,12 @@ export function InformationPage({ page, showOverview = true }: {
               </div>
             ) : null}
             {page.note ? <p className={styles.note}>{page.note}</p> : null}
+            {page.kind === "contact" && page.path !== "contact/sales" ? (
+              <p className={styles.note}>
+                Secure request intake is paused. This site does not collect or
+                store contact details; no submission channel is available yet.
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

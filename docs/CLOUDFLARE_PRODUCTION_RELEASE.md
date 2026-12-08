@@ -32,6 +32,18 @@ through `0044`, has 64 application tables, and measures 1,335,296 bytes. D1
 Time Travel reports a current bookmark with the seven-day recovery window. The
 latest read-only migration check reports `0044_package_advisory_watchlists.sql`.
 
+On December 9, 2026, a fresh Cloudflare API inspection confirmed the zone is
+active on the Free Website plan, the Worker is present without an active
+deployment target, D1 still reports 64 tables and 1,335,296 bytes, and the
+private Standard R2 bucket exists. The zone currently has no DNS records and
+the Worker has no attached custom domain. TLS certificate status is active,
+but public origin reachability is not established. As a reversible security
+hardening step, Always Use HTTPS is now `on`, minimum TLS is `1.2`, and HSTS
+is enabled for six months with `nosniff`; HSTS is not applied to subdomains or
+preloaded. These settings were read back successfully from Cloudflare. WAF
+remains off. Keep `email_obfuscation` off if the zone is used for Nodezuno
+content; email channels have been removed by owner instruction.
+
 The Cloudflare dashboard billing view checked on December 9 showed the account
 on Workers Free, `nodezuno.com` on Free Plan, an active R2 subscription labeled
 `R2 Paid` renewing January 8, 2027, and `$0.00` billable usage for the displayed
@@ -52,19 +64,21 @@ disabled to keep usage within the free-only requirement. The unrelated
 `path-to-moksha` Worker was left unchanged. The R2 bucket remains private and
 empty, in Standard storage, with `r2.dev` access disabled. The three required
 secrets are configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
-`REVIEW_CAPABILITY_SECRET`). The zone has no DNS records, so the public domain
-and TLS are not verified. The `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is
-not configured; administration remains fail-closed. Public indexing and legal
+`REVIEW_CAPABILITY_SECRET`). The zone has no DNS records, so the public domain is not externally reachable;
+the TLS certificate status is active, but public TLS has not been validated.
+The `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is not configured; administration remains fail-closed. Public indexing and legal
 launch approval remain false, and payments remain disabled.
 
 Cloudflare preflight now passes source checks, local build and dry-run, account
-resource verification, and required secret-name checks. This does not prove
-dashboard launch approval, wallet administrator identity, account-wide billing
-usage, or external TLS. Public routing remains BLOCKED until the trusted admin
-wallet is configured and verified, a human alert/on-call response path is
-recorded, account-wide billable usage is checked in the dashboard, and external
-health/authentication checks can be performed. Do not turn on paid services or
-overages to satisfy any gate.
+resource verification, and required secret-name checks. A fresh read-only
+preflight passed on December 9, 2026. This does not prove dashboard launch
+approval, wallet administrator identity, account-wide billing usage, or
+external TLS. Public routing remains BLOCKED: the owner explicitly chose to
+leave administration disabled, and no Telegram recipient or bot destination
+has been provided for incident alerts. Do not enable admin allowlisting, bind a
+public route, or enable billable services until those choices and all other
+launch gates are satisfied. Do not turn on paid services or overages to satisfy
+any gate.
 
 The released source added migrations `0036_web3_advisory_intelligence.sql`,
 `0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`,
