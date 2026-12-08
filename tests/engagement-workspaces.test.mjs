@@ -13,6 +13,7 @@ import {
   listEngagements,
   listProjects,
 } from "../lib/server/engagements/index.ts";
+import { acceptOrganizationInvitation, createOrganization, createOrganizationInvitation, listOrganizations } from "../lib/server/organizations/index.ts";
 import { readFile } from "node:fs/promises";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
@@ -38,8 +39,15 @@ test("private project and engagement lifecycle enforces quote and authorization 
     process.env.RATE_LIMIT_SECRET = "engagement-workspaces-rate-limit-secret-with-ample-entropy";
     await migrateSqlite({ pathname });
 
+    const { getDatabase } = await import("../lib/server/database-binding.ts");
+    const db = await getDatabase();
+    const account = async (id) => db.prepare(`INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at)
+      VALUES (?, ?, ?, 1, ?, ?)`).bind(id, id, `${id}@example.test`, Date.now(), Date.now()).run();
+
     const owner = "account-owner-1";
     const stranger = "account-stranger-2";
+    await account(owner);
+    await account(stranger);
     const projectResult = await createProject({
       accountId: owner,
       key: "project-create-idempotency-00001",
@@ -185,6 +193,49 @@ test("private project and engagement lifecycle enforces quote and authorization 
     assert.equal(JSON.stringify(customerView?.events).includes("authorization-record-2026-0001"), false);
     assert.equal(JSON.stringify(customerView?.events).includes("qualification note"), false);
     assert.equal(Object.hasOwn(customerView?.events[1] ?? {}, "detail"), false);
+  } finally {
+    closeSqliteDatabase(pathname);
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("organization invitations share project access only after one use acceptance", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "nodezuno-organizations-"));
+  const pathname = path.join(directory, "nodezuno.sqlite");
+  const previous = Object.fromEntries(managedEnvironment.map((name) => [name, process.env[name]]));
+  try {
+    process.env.NODEZUNO_RUNTIME = "container";
+    process.env.NODEZUNO_DATABASE_DRIVER = "sqlite";
+    process.env.NODEZUNO_SQLITE_PATH = pathname;
+    process.env.RATE_LIMIT_SECRET = "organization-workspaces-test-rate-limit-secret-with-entropy";
+    await migrateSqlite({ pathname });
+    const { getDatabase } = await import("../lib/server/database-binding.ts");
+    const db = await getDatabase();
+    const insertAccount = async (id) => db.prepare(`INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at)
+      VALUES (?, ?, ?, 1, ?, ?)`).bind(id, id, `${id}@example.test`, Date.now(), Date.now()).run();
+    await insertAccount("organization-owner");
+    await insertAccount("organization-member");
+    await insertAccount("organization-stranger");
+
+    const created = await createOrganization({ accountId: "organization-owner", key: "organization-create-idempotency-0001", body: { name: "Protocol Security Team" } });
+    const organizationId = created.organization.id;
+    const project = (await createProject({ accountId: "organization-owner", key: "organization-project-idempotency-0001", body: { name: "Shared Protocol", summary: "Shared security workspace." , organizationId } })).project;
+    const engagement = (await createEngagement({ accountId: "organization-owner", key: "organization-engagement-idempotency-01", body: { projectId: project.id, serviceArea: "smart_contract", ecosystem: "Ethereum", scope: "Review the named protocol contracts, privileged roles, accounting invariants, and upgrade controls under the authorized assessment scope.", authorizationAttested: true } })).engagement;
+    await assert.rejects(getCustomerEngagement(engagement.id, "organization-member"), (error) => error?.status === 404);
+    const invite = await createOrganizationInvitation({ accountId: "organization-owner", organizationId });
+    await assert.rejects(createOrganizationInvitation({ accountId: "organization-member", organizationId }), (error) => error?.status === 404);
+    const accepted = await acceptOrganizationInvitation({ accountId: "organization-member", token: invite.token });
+    assert.equal(accepted.organization.id, organizationId);
+    assert.equal((await getCustomerEngagement(engagement.id, "organization-member")).id, engagement.id);
+    assert.equal((await listProjects("organization-member")).some((item) => item.id === project.id), true);
+    await assert.rejects(acceptOrganizationInvitation({ accountId: "organization-stranger", token: invite.token }), (error) => error?.status === 404);
+    const memberOrg = (await listOrganizations("organization-member")).find((item) => item.id === organizationId);
+    assert.equal(memberOrg?.role, "member");
+    assert.equal(memberOrg?.memberCount, 2);
   } finally {
     closeSqliteDatabase(pathname);
     for (const [name, value] of Object.entries(previous)) {

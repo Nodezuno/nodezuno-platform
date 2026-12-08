@@ -537,7 +537,7 @@ export async function buildAccountDataExport(options: {
       ),
     database.prepare(`SELECT id, name, summary, state,
         created_at AS createdAt, updated_at AS updatedAt
-      FROM security_projects WHERE owner_account_id = ?
+      FROM security_projects p WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
       ORDER BY created_at DESC, id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityProjects + 1),
     database.prepare(`SELECT e.id, e.project_id AS projectId,
@@ -558,7 +558,7 @@ export async function buildAccountDataExport(options: {
         e.active_started_at AS activeStartedAt,
         e.created_at AS createdAt, e.updated_at AS updatedAt
       FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
-      WHERE p.owner_account_id = ?
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
       ORDER BY e.created_at DESC, e.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityEngagements + 1),
     database.prepare(`SELECT ev.id, ev.engagement_id AS engagementId,
@@ -567,7 +567,7 @@ export async function buildAccountDataExport(options: {
       FROM security_engagement_events ev
       JOIN security_engagements e ON e.id = ev.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE p.owner_account_id = ?
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityEngagementEvents + 1),
     database.prepare(`SELECT a.id, a.engagement_id AS engagementId, a.state,
@@ -577,7 +577,7 @@ export async function buildAccountDataExport(options: {
       FROM security_engagement_artifacts a
       JOIN security_engagements e ON e.id = a.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE p.owner_account_id = ?
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
       ORDER BY a.created_at DESC, a.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityEngagementArtifacts + 1),
     database.prepare(`SELECT ev.id, ev.artifact_id AS artifactId, ev.event_type AS eventType,
@@ -586,7 +586,7 @@ export async function buildAccountDataExport(options: {
       JOIN security_engagement_artifacts a ON a.id = ev.artifact_id
       JOIN security_engagements e ON e.id = a.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE p.owner_account_id = ?
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityEngagementArtifactEvents + 1),
     database.prepare(`SELECT f.id, f.engagement_id AS engagementId,
@@ -598,7 +598,7 @@ export async function buildAccountDataExport(options: {
       FROM security_findings f
       JOIN security_engagements e ON e.id = f.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE p.owner_account_id = ?
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
       ORDER BY f.created_at DESC, f.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityFindings + 1),
     database.prepare(`SELECT ev.id, ev.finding_id AS findingId,
@@ -607,7 +607,7 @@ export async function buildAccountDataExport(options: {
       JOIN security_findings f ON f.id = ev.finding_id
       JOIN security_engagements e ON e.id = f.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE p.owner_account_id = ?
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityFindingEvents + 1),
     database.prepare(`SELECT id, label, network, target_type AS targetType,
@@ -693,7 +693,7 @@ export async function buildAccountDataExport(options: {
   const syntheticEmail = isSyntheticWalletEmail(email);
 
   return {
-    schemaVersion: "9",
+    schemaVersion: "10",
     exportedAt: isoTimestamp(exportedAt),
     account: {
       id: account.id,

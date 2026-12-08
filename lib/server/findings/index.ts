@@ -230,7 +230,8 @@ export async function listCustomerFindings(engagementId: string, accountId: stri
   const db = await getDatabase();
   const owner = await db.prepare(`SELECT 1 AS allowed FROM security_engagements e
     JOIN security_projects p ON p.id = e.project_id
-    WHERE e.id = ? AND p.owner_account_id = ? LIMIT 1`)
+    JOIN security_organization_members m ON m.organization_id = p.organization_id
+    WHERE e.id = ? AND m.account_id = ? LIMIT 1`)
     .bind(engagementId, accountId).first<{ allowed: number }>();
   if (!owner) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
   const result = await db.prepare(`SELECT f.id, f.engagement_id AS engagementId,
@@ -243,7 +244,8 @@ export async function listCustomerFindings(engagementId: string, accountId: stri
     FROM security_findings f
     JOIN security_engagements e ON e.id = f.engagement_id
     JOIN security_projects p ON p.id = e.project_id
-    WHERE f.engagement_id = ? AND p.owner_account_id = ?
+    JOIN security_organization_members m ON m.organization_id = p.organization_id
+    WHERE f.engagement_id = ? AND m.account_id = ?
       AND f.state IN ('confirmed','remediation','retest','resolved','risk_pending','accepted_risk')
     ORDER BY f.created_at ASC, f.finding_code ASC`)
     .bind(engagementId, accountId).all<CustomerFinding>();
@@ -254,7 +256,7 @@ export async function decideFindingRisk(options: { engagementId: string; finding
   if (!idPattern.test(options.engagementId) || !idPattern.test(options.findingId) || typeof options.accepted !== "boolean") throw new HttpProblem(422, "validation_failed", "Provide the engagement, finding, and explicit risk decision.");
   const note = text(options.note, "risk decision rationale", 12, 2000);
   const db = await getDatabase();
-  const row = await db.prepare(`${findingSelect} WHERE f.id = ? AND f.engagement_id = ? AND p.owner_account_id = ? LIMIT 1`)
+  const row = await db.prepare(`${findingSelect} JOIN security_organization_members m ON m.organization_id = p.organization_id WHERE f.id = ? AND f.engagement_id = ? AND m.account_id = ? LIMIT 1`)
     .bind(options.findingId, options.engagementId, options.accountId).first<FindingView>();
   if (!row) throw new HttpProblem(404, "finding_not_found", "The private finding was not found.");
   if (row.state !== "risk_pending" || !row.riskPreviousState) throw new HttpProblem(409, "risk_decision_not_pending", "This finding is not awaiting a customer risk decision.");
@@ -264,8 +266,8 @@ export async function decideFindingRisk(options: { engagementId: string; finding
     db.prepare(`UPDATE security_findings SET state = ?, risk_previous_state = NULL,
       risk_accepted_by_account_id = ?, risk_accepted_at = ?, updated_at = ?, version = version + 1
       WHERE id = ? AND engagement_id = ? AND state = 'risk_pending' AND version = ?
-        AND EXISTS (SELECT 1 FROM security_projects p WHERE p.id = (
-          SELECT project_id FROM security_engagements WHERE id = ?) AND p.owner_account_id = ?)`)
+        AND EXISTS (SELECT 1 FROM security_projects p JOIN security_organization_members m ON m.organization_id = p.organization_id WHERE p.id = (
+          SELECT project_id FROM security_engagements WHERE id = ?) AND m.account_id = ?)`)
       .bind(nextState, options.accepted ? options.accountId : null, options.accepted ? now : null, now, options.findingId, options.engagementId, row.version, options.engagementId, options.accountId),
     db.prepare(`INSERT INTO security_finding_events (id, finding_id, event_type, actor_account_hash, actor_email, detail_json, created_at)
       SELECT ?, ?, ?, ?, 'customer', ?, ? WHERE EXISTS (

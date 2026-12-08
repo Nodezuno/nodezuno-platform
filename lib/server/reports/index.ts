@@ -40,7 +40,8 @@ const reportSelect = `SELECT r.id, r.engagement_id AS engagementId, r.version,
 async function ownedReport(id: string, accountId: string) {
   const db = await getDatabase();
   const row = await db.prepare(`${reportSelect}
-    WHERE r.id = ? AND project.owner_account_id = ? LIMIT 1`)
+    JOIN security_organization_members m ON m.organization_id = project.organization_id
+    WHERE r.id = ? AND m.account_id = ? AND m.role IN ('owner','admin') LIMIT 1`)
     .bind(id, accountId).first<SecurityReport>();
   if (!row) throw new HttpProblem(404, "report_not_found", "The private security report was not found.");
   return { db, row };
@@ -121,7 +122,8 @@ export async function listCustomerReports(engagementId: string, accountId: strin
   if (!idPattern.test(engagementId)) throw new HttpProblem(400, "invalid_engagement_id", "The engagement identifier is invalid.");
   const db = await getDatabase();
   const owner = await db.prepare(`SELECT 1 AS allowed FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
-    WHERE e.id = ? AND p.owner_account_id = ? LIMIT 1`).bind(engagementId, accountId).first<{ allowed: number }>();
+    JOIN security_organization_members m ON m.organization_id = p.organization_id
+    WHERE e.id = ? AND m.account_id = ? LIMIT 1`).bind(engagementId, accountId).first<{ allowed: number }>();
   if (!owner) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
   const rows = await db.prepare(`${reportSelect} WHERE r.engagement_id = ? AND r.state = 'approved'
     ORDER BY r.version DESC`).bind(engagementId).all<SecurityReport>();

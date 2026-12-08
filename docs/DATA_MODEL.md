@@ -13,7 +13,8 @@ the ordered SQL sequence in `drizzle/`; never edit an applied migration.
 | --- | --- | --- |
 | Accounts | `auth_users`, `auth_accounts`, `auth_sessions`, `auth_verifications`, `auth_wallet_addresses`, `auth_solana_wallets`, `auth_rate_limits` | Account profile, provider identity, wallet public addresses, authentication challenges, and sessions |
 | Contact intake | `submissions`, `submission_events` | Submitted contact details, consent version, workflow status, and administrative history |
-| Project workspaces | `security_projects` | Account-owner-scoped project summaries and request idempotency evidence |
+| Organizations and memberships | `security_organizations`, `security_organization_members`, `security_organization_invitations`, `security_organization_events` | Personal/shared workspaces, role-bound memberships, hashed one-use expiring invitation tokens, and immutable membership events |
+| Project workspaces | `security_projects` | Organization-scoped project summaries and owner-account idempotency evidence; migration backfills existing projects to personal workspaces |
 | Customer watchlists | `security_watchlists` | Private, owner-scoped public identifiers saved for reference; no automated monitoring or alerting |
 | Security engagements | `security_engagements`, `security_engagement_events` | Service area, ecosystem, scope, customer authorization attestation, versioned quote and milestone terms, fresh-session acceptance, written-authorization review, and immutable lifecycle events with one-way actor fingerprints; customer incident-response timelines show these milestones only |
 | Security findings | `security_findings`, `security_finding_events` | Private draft and human-confirmed vulnerability records, structured severity/confidence rationale, remediation, retesting, fresh-session customer risk decisions, and immutable event history; raw evidence and reports are not stored in this workflow |

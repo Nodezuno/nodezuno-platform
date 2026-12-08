@@ -17,6 +17,7 @@ import { getCustomerEngagement, listEngagements, listProjects } from "@/lib/serv
 import { listCustomerFindings } from "@/lib/server/findings";
 import { listCustomerReports } from "@/lib/server/reports";
 import { listWatchlistEntries } from "@/lib/server/watchlists";
+import { listOrganizations } from "@/lib/server/organizations";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,7 @@ export default async function AccountPage() {
   let submissionsUnavailable = false;
   let submissions: SubmissionSummary[] = [];
   let projects: Awaited<ReturnType<typeof listProjects>> = [];
+  let organizations: Awaited<ReturnType<typeof listOrganizations>> = [];
   let engagements: Array<Awaited<ReturnType<typeof getCustomerEngagement>>> = [];
   let watchlistEntries: Awaited<ReturnType<typeof listWatchlistEntries>> = [];
   let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
@@ -70,10 +72,11 @@ export default async function AccountPage() {
     try { watchlistEntries = await listWatchlistEntries(user.accountId); }
     catch { watchlistsUnavailable = true; }
     try {
-      const [accountProjects, engagementList] = await Promise.all([
-        listProjects(user.accountId), listEngagements(user.accountId),
+      const [accountProjects, engagementList, accountOrganizations] = await Promise.all([
+        listProjects(user.accountId), listEngagements(user.accountId), listOrganizations(user.accountId),
       ]);
       projects = accountProjects;
+      organizations = accountOrganizations;
       engagements = await Promise.all(engagementList.map((engagement) => getCustomerEngagement(engagement.id, user.accountId!)));
       const findingLists = await Promise.all(engagements.map(async (engagement) => [
         engagement.id,
@@ -140,6 +143,7 @@ export default async function AccountPage() {
               available={Boolean(user.accountId) && !workspaceUnavailable}
               initialEngagements={engagements}
               initialProjects={projects}
+              initialOrganizations={organizations}
               initialFindings={findingsByEngagement}
               initialReports={reportsByEngagement}
             />

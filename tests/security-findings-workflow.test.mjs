@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { createEngagement, createProject } from "../lib/server/engagements/index.ts";
-import { getDatabase } from "../lib/server/database-binding.ts";
 import { adminUpdateFinding, createDraftFinding, decideFindingRisk, listAdminFindings, listCustomerFindings } from "../lib/server/findings/index.ts";
 import { approveSecurityReport, createReportDraft, grantReportPublicationConsent, listCustomerReports, listPublicReport, publishConsentedReport, revokeReportPublication } from "../lib/server/reports/index.ts";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
@@ -24,6 +23,10 @@ test("security finding drafts require independent evidence review and owner acce
     await migrateSqlite({ pathname });
 
     const owner = "account-findings-owner";
+    const { getDatabase } = await import("../lib/server/database-binding.ts");
+    const db = await getDatabase();
+    await db.prepare(`INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)`)
+      .bind(owner, owner, `${owner}@example.test`, Date.now(), Date.now()).run();
     const project = (await createProject({ accountId: owner, key: "finding-project-idempotency-key-0001", body: { name: "Example Protocol", summary: "Private test project for the findings workflow." } })).project;
     const engagement = (await createEngagement({
       accountId: owner, key: "finding-engagement-idempotency-0001",
@@ -41,7 +44,6 @@ test("security finding drafts require independent evidence review and owner acce
       severityRationale: "High severity assumes the method changes security-sensitive parameters and is reachable on the assessed deployment.",
     };
     await assert.rejects(createDraftFinding({ engagementId: engagement.id, actorEmail: "author@nodezuno.com", body: draftDetails }), (error) => error?.status === 409 && error?.code === "engagement_not_active");
-    const db = await getDatabase();
     const now = Date.now();
     await db.prepare(`UPDATE security_engagements SET status = 'active',
       authorization_state = 'verified', authorization_reviewed_at = ?, authorization_reviewed_by = 'operator@nodezuno.com', authorization_reference = 'authorization-record-2026-0001',

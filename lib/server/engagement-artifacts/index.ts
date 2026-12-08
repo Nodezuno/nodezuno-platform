@@ -191,7 +191,8 @@ export async function downloadAdminEngagementArtifact(options: { engagementId: s
 async function requireOwner(db: D1Database, engagementId: string, accountId: string) {
   if (!ID.test(engagementId)) throw new HttpProblem(400, "engagement_id_invalid", "The engagement identifier is invalid.");
   const row = await db.prepare(`SELECT e.status FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
-    WHERE e.id = ? AND p.owner_account_id = ? LIMIT 1`).bind(engagementId, accountId).first<{ status: string }>();
+    JOIN security_organization_members m ON m.organization_id = p.organization_id
+    WHERE e.id = ? AND m.account_id = ? LIMIT 1`).bind(engagementId, accountId).first<{ status: string }>();
   if (!row) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
   if (!["scheduled", "active", "remediation", "retesting"].includes(row.status)) throw new HttpProblem(409, "artifact_transfer_unavailable", "Evidence transfer opens after an engagement is scheduled.");
 }

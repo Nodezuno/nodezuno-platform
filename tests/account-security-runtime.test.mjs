@@ -370,6 +370,10 @@ test("account deletion requires the account password and removes linked data", a
     const engagementId = "b2222222-2222-4222-8222-222222222222";
     const findingId = "c3333333-3333-4333-8333-333333333333";
     const retainedAt = Date.now();
+    await database.prepare(`INSERT INTO security_organizations (id, name, kind, created_by_account_id, created_at, updated_at)
+      VALUES ('org-account-delete', 'Deletion workspace', 'personal', ?, ?, ?)`).bind(userId, retainedAt, retainedAt).run();
+    await database.prepare(`INSERT INTO security_organization_members (organization_id, account_id, role, joined_at)
+      VALUES ('org-account-delete', ?, 'owner', ?)`).bind(userId, retainedAt).run();
     await database.prepare(`INSERT INTO security_watchlists
       (id, owner_account_id, label, network, target_type, target_value, notes,
        idempotency_key, request_hash, created_at)
@@ -377,8 +381,8 @@ test("account deletion requires the account password and removes linked data", a
        'address', '0x1111111111111111111111111111111111111111', '', ?, ?, ?)`)
       .bind(userId, "delete-watchlist-idempotency-key", "f".repeat(64), retainedAt).run();
     await database.prepare(`INSERT INTO security_projects
-      (id, owner_account_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
-      VALUES (?, ?, 'Deletion retention project', 'Contract record retained after account deletion', ?, ?, ?, ?)`)
+      (id, owner_account_id, organization_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
+      VALUES (?, ?, 'org-account-delete', 'Deletion retention project', 'Contract record retained after account deletion', ?, ?, ?, ?)`)
       .bind(projectId, userId, "delete-account-project-key", "a".repeat(64), retainedAt, retainedAt).run();
     await database.prepare(`INSERT INTO security_engagements
       (id, project_id, created_by_account_id, service_area, ecosystem, scope_text, status,

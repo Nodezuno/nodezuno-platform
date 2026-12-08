@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EngagementArtifactPanel } from "@/components/engagement-artifact-panel";
 
 type Project = { id: string; name: string; summary: string; state: string; engagementCount?: number };
+type Organization = { id: string; name: string; kind: "personal" | "shared"; role: "owner" | "admin" | "member"; memberCount: number };
 type Quote = { scope: string; exclusions: string; terms: string; deliverables: string[]; schedule: string; amountMinor: number; currency: "USD"; milestones: { label: string; amountMinor: number }[] };
 type Engagement = {
   id: string; projectId: string; projectName: string; serviceArea: string;
@@ -32,21 +33,62 @@ type CustomerFinding = {
 type CustomerReport = { id: string; engagementId: string; version: number; title: string; bodyMarkdown: string; contentHash: string; state: string; publishedAt: number | null; publicationState: string | null };
 
 export function SecurityWorkspace({
-  initialProjects, initialEngagements, initialFindings = {}, initialReports = {}, available = true,
+  initialProjects, initialEngagements, initialOrganizations = [], initialFindings = {}, initialReports = {}, available = true,
 }: {
   initialProjects: Project[];
   initialEngagements: Engagement[];
+  initialOrganizations?: Organization[];
   initialFindings?: Record<string, CustomerFinding[]>;
   initialReports?: Record<string, CustomerReport[]>;
   available?: boolean;
 }) {
   const [projects, setProjects] = useState(initialProjects);
+  const [organizations, setOrganizations] = useState(initialOrganizations);
   const [engagements, setEngagements] = useState(initialEngagements);
   const [findingRecords, setFindingRecords] = useState(initialFindings);
   const [reportRecords, setReportRecords] = useState(initialReports);
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
+  const [inviteTokens, setInviteTokens] = useState<Record<string, string>>({});
+
+  async function createOrganization(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setNotice(null);
+    const form = event.currentTarget;
+    try {
+      const response = await fetch("/api/v1/organizations", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ name: new FormData(form).get("organizationName") }) });
+      const body = await response.json() as { data?: { organization?: Organization }; title?: string; detail?: string };
+      if (!response.ok || !body.data?.organization) throw new Error(body.title ?? body.detail ?? "The organization could not be created.");
+      setOrganizations((items) => [body.data!.organization!, ...items]); form.reset();
+      setNotice({ error: false, text: "Shared organization created. Invite teammates to grant workspace access." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The organization could not be created." }); }
+    finally { setBusy(false); }
+  }
+
+  async function createInvitation(organization: Organization) {
+    setBusy(true); setNotice(null);
+    try {
+      const response = await fetch(`/api/v1/organizations/${organization.id}/invitations`, { method: "POST" });
+      const body = await response.json() as { data?: { invitation?: { token: string; expiresAt: number } }; title?: string; detail?: string };
+      if (!response.ok || !body.data?.invitation) throw new Error(body.title ?? body.detail ?? "The invitation could not be created.");
+      setInviteTokens((items) => ({ ...items, [organization.id]: body.data!.invitation!.token }));
+      setNotice({ error: false, text: `One use invite token expires ${new Date(body.data.invitation.expiresAt).toLocaleString()}. Copy it to the teammate securely.` });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The invitation could not be created." }); }
+    finally { setBusy(false); }
+  }
+
+  async function acceptInvitation(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setNotice(null);
+    const form = event.currentTarget;
+    try {
+      const response = await fetch("/api/v1/organization-invitations/accept", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: new FormData(form).get("inviteToken") }) });
+      const body = await response.json() as { data?: { organization?: Organization }; title?: string; detail?: string };
+      if (!response.ok || !body.data?.organization) throw new Error(body.title ?? body.detail ?? "The invitation could not be accepted.");
+      window.location.reload();
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The invitation could not be accepted." }); }
+    finally { setBusy(false); }
+  }
 
   async function submitProject(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,7 +100,7 @@ export function SecurityWorkspace({
       const response = await fetch("/api/v1/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({ name: data.get("name"), summary: data.get("summary") }),
+        body: JSON.stringify({ name: data.get("name"), summary: data.get("summary"), organizationId: data.get("organizationId") || undefined }),
       });
       const body = await response.json() as { data?: { project?: Project }; title?: string; detail?: string };
       if (!response.ok || !body.data?.project) throw new Error(body.title ?? body.detail ?? "The project could not be created.");
@@ -157,9 +199,31 @@ export function SecurityWorkspace({
       </div>
       {!available ? <p className="account-partial-warning" role="status">Project workspaces are temporarily unavailable. Existing enquiries and retained records remain available below.</p> : null}
       {notice ? <p className={notice.error ? "form-error" : "form-success"} role={notice.error ? "alert" : "status"}>{notice.text}</p> : null}
+      <section aria-labelledby="organizations-title" className="security-engagement-list">
+        <h3 id="organizations-title">Organizations and team access</h3>
+        <div className="security-engagement-list">{organizations.map((organization) => <article className="security-engagement-card" key={organization.id}>
+          <h4>{organization.name} <span>{organization.role}</span></h4>
+          <p>{organization.memberCount} member{organization.memberCount === 1 ? "" : "s"} · {organization.kind === "personal" ? "Personal workspace" : "Shared workspace"}</p>
+          {organization.kind === "shared" && ["owner", "admin"].includes(organization.role) ? <div>
+            <button className="button button-outline" disabled={busy} onClick={() => createInvitation(organization)} type="button">Create one use invite</button>
+            {inviteTokens[organization.id] ? <label><span>Copy this invite token and share it securely</span><textarea readOnly rows={2} value={inviteTokens[organization.id]} /></label> : null}
+          </div> : null}
+        </article>)}</div>
+        <div className="security-workspace-grid">
+          <form className="contact-form security-workspace-form" onSubmit={createOrganization}>
+            <h4>Create an organization</h4><label><span>Organization name</span><input maxLength={160} minLength={2} name="organizationName" required /></label>
+            <button className="button button-outline" disabled={busy || !available} type="submit">Create organization</button>
+          </form>
+          <form className="contact-form security-workspace-form" onSubmit={acceptInvitation}>
+            <h4>Join an organization</h4><label><span>One use invite token</span><textarea maxLength={128} minLength={40} name="inviteToken" required rows={2} /></label>
+            <button className="button button-outline" disabled={busy || !available} type="submit">Accept invitation</button>
+          </form>
+        </div>
+      </section>
       <div className="security-workspace-grid">
         <form className="contact-form security-workspace-form" onSubmit={submitProject}>
-          <h3>Create a private project</h3>
+          <h3>Create a project</h3>
+          <label><span>Workspace</span><select defaultValue="" name="organizationId"><option value="">Personal workspace</option>{organizations.filter((organization) => organization.kind === "shared").map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select></label>
           <label><span>Project name</span><input maxLength={160} minLength={2} name="name" required /></label>
           <label><span>System overview</span><textarea maxLength={3000} minLength={1} name="summary" required rows={3} /></label>
           <button className="button button-outline" disabled={busy || !available} type="submit">Create project</button>

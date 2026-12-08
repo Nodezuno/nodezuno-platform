@@ -47,7 +47,7 @@ test("account export contains current account and review data, excluding legacy 
     data.submissions.map((submission) => submission.id),
     ["submission-a"],
   );
-  assert.equal(data.schemaVersion, "9");
+  assert.equal(data.schemaVersion, "10");
   for (const retiredField of [
     "workspaces",
     "memberships",
@@ -862,10 +862,15 @@ async function seedAccountExportFixture(sqlite) {
       ["project-export-a", accountA, "PROJECT_EXPORT_KEY_A", "a".repeat(64), "Caller Project"],
       ["project-export-b", accountB, "PROJECT_EXPORT_KEY_B", "b".repeat(64), "FOREIGN_TENANT_MARKER"],
     ]) {
+      const organizationId = `org-${id}`;
+      insert(`INSERT INTO security_organizations (id, name, kind, created_by_account_id, created_at, updated_at)
+        VALUES (?, 'Personal workspace', 'personal', ?, ?, ?)`, organizationId, ownerAccountId, recordedAt, recordedAt);
+      insert(`INSERT INTO security_organization_members (organization_id, account_id, role, joined_at)
+        VALUES (?, ?, 'owner', ?)`, organizationId, ownerAccountId, recordedAt);
       insert(`INSERT INTO security_projects
-        (id, owner_account_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
-        VALUES (?, ?, ?, 'Private project summary', ?, ?, ?, ?)`,
-      id, ownerAccountId, name, key, requestHash, recordedAt, recordedAt + 1000);
+        (id, owner_account_id, organization_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'Private project summary', ?, ?, ?, ?)`,
+      id, ownerAccountId, organizationId, name, key, requestHash, recordedAt, recordedAt + 1000);
     }
     for (const [id, ownerAccountId, value] of [
       ["watchlist-export-a", accountA, "0x1111111111111111111111111111111111111111"],

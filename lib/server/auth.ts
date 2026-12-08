@@ -227,18 +227,22 @@ export async function createNodezunoAuth(
             accountDatabase.prepare(`UPDATE security_engagements
               SET created_by_account_id = 'deleted:' || project_id,
                   accepted_by_account_id = CASE WHEN accepted_by_account_id = ? THEN 'deleted:' || project_id ELSE accepted_by_account_id END
-              WHERE project_id IN (SELECT id FROM security_projects WHERE owner_account_id = ?)`)
+              WHERE project_id IN (SELECT id FROM security_projects p WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?))`)
               .bind(user.id, user.id),
             accountDatabase.prepare(`UPDATE security_findings
               SET risk_accepted_by_account_id = 'deleted:' || (
                 SELECT project_id FROM security_engagements WHERE id = security_findings.engagement_id)
               WHERE risk_accepted_by_account_id = ? AND engagement_id IN (
                 SELECT e.id FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
-                WHERE p.owner_account_id = ?)`)
+                WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?))`)
               .bind(user.id, user.id),
             accountDatabase.prepare(`UPDATE security_projects SET owner_account_id = 'deleted:' || id
               WHERE owner_account_id = ?`)
               .bind(user.id),
+            accountDatabase.prepare(`UPDATE security_organization_events SET actor_account_id = NULL WHERE actor_account_id = ?`).bind(user.id),
+            accountDatabase.prepare(`UPDATE security_organizations SET created_by_account_id = NULL WHERE created_by_account_id = ?`).bind(user.id),
+            accountDatabase.prepare(`UPDATE security_organization_invitations SET accepted_at = NULL, accepted_by_account_id = NULL, revoked_at = ? WHERE accepted_by_account_id = ?`).bind(Date.now(), user.id),
+            accountDatabase.prepare(`DELETE FROM security_organization_members WHERE account_id = ?`).bind(user.id),
             accountDatabase.prepare(`DELETE FROM security_watchlists WHERE owner_account_id = ?`)
               .bind(user.id),
             accountDatabase

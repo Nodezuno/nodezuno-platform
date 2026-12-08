@@ -23,10 +23,12 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     process.env.RATE_LIMIT_SECRET = "security-engagement-artifact-tests-rate-limit-secret-long-enough";
     await migrateSqlite({ pathname });
     const owner = "artifact-owner-account";
-    const project = (await createProject({ accountId: owner, key: "artifact-project-idempotency-key-0001", body: { name: "Artifact Test Project", summary: "A private project for testing the evidence transfer path." } })).project;
-    const engagement = (await createEngagement({ accountId: owner, key: "artifact-engagement-idempotency-0001", body: { projectId: project.id, serviceArea: "smart_contract", ecosystem: "Ethereum", scope: "Review the named smart contract system and its bounded administrative and accounting behaviors.", authorizationAttested: true } })).engagement;
     const { getDatabase } = await import("../lib/server/database-binding.ts");
     const db = await getDatabase();
+    await db.prepare(`INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)`)
+      .bind(owner, owner, `${owner}@example.test`, Date.now(), Date.now()).run();
+    const project = (await createProject({ accountId: owner, key: "artifact-project-idempotency-key-0001", body: { name: "Artifact Test Project", summary: "A private project for testing the evidence transfer path." } })).project;
+    const engagement = (await createEngagement({ accountId: owner, key: "artifact-engagement-idempotency-0001", body: { projectId: project.id, serviceArea: "smart_contract", ecosystem: "Ethereum", scope: "Review the named smart contract system and its bounded administrative and accounting behaviors.", authorizationAttested: true } })).engagement;
     const now = Date.now();
     await db.prepare(`UPDATE security_engagements SET status = 'scheduled', authorization_state = 'verified', authorization_reviewed_at = ?, authorization_reviewed_by = 'operator@nodezuno.com', authorization_reference = 'auth-record-0001', agreement_reviewed_at = ?, agreement_reviewed_by = 'operator@nodezuno.com', agreement_reference = 'agreement-record-0001', quote_json = '{}', quote_hash = ?, quote_version = 1, quote_expires_at = ?, accepted_at = ?, accepted_by_account_id = ?, updated_at = ? WHERE id = ?`)
       .bind(now, now, "a".repeat(64), now + 86_400_000, now, owner, now, engagement.id).run();
