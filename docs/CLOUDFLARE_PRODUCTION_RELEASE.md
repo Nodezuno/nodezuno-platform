@@ -16,39 +16,44 @@ it for local secrets, runs lint and type checks, and runs Wrangler's dry-run.
 It does not run the automated test suite locally. CI must be green before the
 production command is acknowledged.
 
-Cloudflare inspection on December 8, 2026 confirmed the active `nodezuno.com`
+Cloudflare inspection on December 9, 2026 confirmed the active `nodezuno.com`
 zone, the `nodezuno-production` D1 database
 (`e3b0411c-c751-4fbb-8e81-34fd1e607ca5`), and the private
-`nodezuno-deliverables` R2 bucket. After the guarded migration run on December 8, 2026, D1 contained
-53 application tables and all 36 repository migrations (`0000` through
-`0035`) in its migration ledger. The account is on the Workers Free plan, and
-D1 Time Travel returns a current bookmark with a seven-day recovery window. A
-pre-migration export was encrypted and verified outside the repository; the
-temporary plaintext was removed and its key is in macOS Keychain.
+`nodezuno-deliverables` R2 bucket. Merged release commit
+`01a74f269732da1893caa0f1e0073db9e1782dc1` passed release workflow run
+`48144610244` and security workflow run `48144610522`. A supported-upgrade
+rehearsal restored the encrypted production export into isolated SQLite and
+applied all nine pending migrations; SQLite integrity and foreign-key checks
+passed. A new export taken immediately before migration is encrypted with
+AES-256-GCM outside the repository, verified in memory, and has no retained
+plaintext. Its manifest and ciphertext are under the private Nodezuno backups
+directory; its key is in macOS Keychain. D1 now records migrations `0000`
+through `0044`, has 64 application tables, and measures 1,335,296 bytes. D1
+Time Travel reports a current bookmark with the seven-day recovery window. The
+latest read-only migration check reports `0044_package_advisory_watchlists.sql`.
 
-The guarded no-route bootstrap deployed the no-route release to
-`nodezuno-production` on December 8, 2026. Worker version
-`2e336901-5e7c-433a-8d7d-76f89fea2a82` contains Git commit
-`13f9636109403ff64064ba66e1726576b955660b`. Wrangler reported “No targets
-deployed”; the Worker has no domain binding, routes, `workers.dev` or preview
-hostname, and no scheduled jobs.
-The unrelated `path-to-moksha` Worker was left unchanged. The R2 bucket is
-private and empty, with `r2.dev` access disabled. Three required secrets are
-configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
-`REVIEW_CAPABILITY_SECRET`). The zone currently has no DNS records, so the
-public domain and TLS have not been verified. The
-`NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is not configured; administration
-therefore remains fail-closed. The deployed variables keep public indexing off,
-payments disabled, and legal launch approval false.
+The guarded no-route bootstrap uploaded release commit
+`01a74f269732da1893caa0f1e0073db9e1782dc1` as Worker version
+`ccbef392-3b52-4620-a55d-082dfd135967` on December 9, 2026. Wrangler reported
+“No targets deployed.” The Worker has no custom domain, route, `workers.dev`
+hostname, or preview hostname. Production Worker Observability ingestion is
+disabled to keep usage within the free-only requirement. The unrelated
+`path-to-moksha` Worker was left unchanged. The R2 bucket remains private and
+empty, in Standard storage, with `r2.dev` access disabled. The three required
+secrets are configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
+`REVIEW_CAPABILITY_SECRET`). The zone has no DNS records, so the public domain
+and TLS are not verified. The `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is
+not configured; administration remains fail-closed. Public indexing and legal
+launch approval remain false, and payments remain disabled.
 
-The latest Wrangler checks recognize all 36 migrations as applied, and the
-production D1 contains its application tables. A read-only aggregate check on
-December 8 found no users, submissions, historical orders, or security
-engagements. The read-only
-preflight verifies account resource names and secret names, but it does not
-prove that dashboard variables, the administrator wallet, or external TLS are
-ready. Keep the public route disabled until those items are verified and the
-release owner records the evidence.
+Cloudflare preflight now passes source checks, local build and dry-run, account
+resource verification, and required secret-name checks. This does not prove
+dashboard launch approval, wallet administrator identity, account-wide billing
+usage, or external TLS. Public routing remains BLOCKED until the trusted admin
+wallet is configured and verified, a human alert/on-call response path is
+recorded, account-wide billable usage is checked in the dashboard, and external
+health/authentication checks can be performed. Do not turn on paid services or
+overages to satisfy any gate.
 
 The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
 `0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`,
