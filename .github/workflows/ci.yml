@@ -57,6 +57,35 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Pull pinned Semgrep CE image
+        run: docker pull semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+
+      - name: Validate isolated Solidity analysis runner
+        env:
+          NODEZUNO_SCAN_REPORT: ${{ runner.temp }}/nodezuno-solidity-review.json
+        run: |
+          pnpm run security:analyze:solidity -- \
+            --target tests/fixtures/security-analysis \
+            --output "$NODEZUNO_SCAN_REPORT"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const report = JSON.parse(readFileSync(process.env.NODEZUNO_SCAN_REPORT, 'utf8'));
+          assert.equal(report.status, 'complete');
+          assert.equal(report.coverage.networkAccess, false);
+          assert.equal(report.coverage.customerSourceExecuted, false);
+          assert.equal(report.candidates.length, 3);
+          assert.deepEqual(
+            report.candidates.map((item) => item.ruleId).sort(),
+            [
+              'nodezuno.solidity.delegatecall-review',
+              'nodezuno.solidity.low-level-call-review',
+              'nodezuno.solidity.tx-origin-review',
+            ],
+          );
+          assert.equal(JSON.stringify(report).includes('require(tx.origin'), false);
+          NODE
+
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=moderate
 
