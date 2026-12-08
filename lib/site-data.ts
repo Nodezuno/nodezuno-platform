@@ -269,13 +269,14 @@ const pages: DetailPageData[] = [
   {
     path: "contact/sales",
     eyebrow: "Security engagement request",
-    title: "Secure request intake is paused.",
-    intro: "This website does not collect or store contact details. A protected channel for security engagement requests is not available yet.",
-    kind: "contact", accent: "lime", primaryCta: { label: "Request an Audit", href: "/contact/sales" }, secondaryCta: { label: "Explore security services", href: "/services" },
+    title: "Request a scoped security assessment.",
+    intro: "Sign in with an EVM or Solana wallet to create a private project workspace and submit an assessment request. No public contact form or email address is needed. A request is not an accepted engagement or authorization to test.",
+    kind: "contact", accent: "lime", primaryCta: auditCta, secondaryCta: { label: "Explore security services", href: "/services" },
     capabilities: [
-      { index: "01", title: "Intake status", description: "No request data is collected or stored by this page." },
-      { index: "02", title: "Future requests", description: "A future protected intake channel will set out scope, authorization, confidentiality, and capability requirements." },
+      { index: "01", title: "Private workspace", description: "Describe the project and scope after wallet sign-in. Workspace access is protected by account and organization membership." },
+      { index: "02", title: "Qualification before work", description: "Every request requires separate capability, conflicts, scope, capacity, and written authorization review before an engagement can be accepted or testing can start." },
     ],
+    note: "Never share a seed phrase, private key, password, signature for a transaction, or production credential. Wallet sign-in uses a message challenge and does not send a transaction or spend gas.",
   },
   {
     path: "contact/press",
