@@ -13,9 +13,7 @@ import { createSignInMessage } from "@solana/wallet-standard-util";
 import type { Address, Hex } from "viem";
 import { createSiweMessage } from "viem/siwe";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
-  type FormEvent,
   useEffect,
   useMemo,
   useRef,
@@ -27,8 +25,6 @@ import styles from "./auth-experience.module.css";
 type AuthMode = "login" | "signup";
 type SubmissionState =
   | "idle"
-  | "email"
-  | "google"
   | "evm"
   | `solana:${string}`;
 
@@ -71,11 +67,6 @@ export function AuthExperience({
   returnTo,
   initialError = "",
 }: AuthExperienceProps) {
-  const router = useRouter();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [submission, setSubmission] =
     useState<SubmissionState>("idle");
   const [error, setError] = useState(initialError);
@@ -86,17 +77,11 @@ export function AuthExperience({
   const walletToggleRef = useRef<HTMLButtonElement | null>(null);
   const isSubmitting = submission !== "idle";
   const submissionMessage =
-    submission === "email"
-      ? mode === "signup"
-        ? "Creating your account."
-        : "Signing in to your private Nodezuno workspace."
-      : submission === "google"
-        ? "Opening Google sign-in."
-        : submission === "evm"
-          ? "Waiting for your EVM wallet signature."
-          : submission.startsWith("solana:")
-            ? "Waiting for your Solana wallet signature."
-            : "";
+    submission === "evm"
+      ? "Waiting for your EVM wallet signature."
+      : submission.startsWith("solana:")
+        ? "Waiting for your Solana wallet signature."
+        : "";
   const title =
     mode === "signup"
       ? "Create your account."
@@ -142,68 +127,6 @@ export function AuthExperience({
     window.requestAnimationFrame(() => {
       walletToggleRef.current?.focus();
     });
-  }
-
-  async function authenticateWithEmail(
-    event: FormEvent<HTMLFormElement>,
-  ) {
-    event.preventDefault();
-    if (!providers.email) {
-      setError(
-        "Email authentication is unavailable until verified mailbox delivery is configured.",
-      );
-      return;
-    }
-    setSubmission("email");
-    setError("");
-    try {
-      const path =
-        mode === "signup" ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
-      const response = await postJson<{ twoFactorRedirect?: boolean }>(path, {
-        ...(mode === "signup" ? { name: name.trim() } : {}),
-        email: email.trim().toLowerCase(),
-        password,
-        callbackURL: returnTo,
-      });
-      if (mode === "login" && response.twoFactorRedirect) {
-        router.push(`/two-factor?return_to=${encodeURIComponent(returnTo)}`);
-        return;
-      }
-      window.location.assign(
-        mode === "signup" && providers.emailVerification
-          ? `/login?error=verify_email&return_to=${encodeURIComponent(returnTo)}`
-          : returnTo,
-      );
-    } catch (caught) {
-      setError(errorMessage(caught));
-      setSubmission("idle");
-    }
-  }
-
-  async function authenticateWithGoogle() {
-    if (!providers.google) return;
-    setSubmission("google");
-    setError("");
-    try {
-      const response = await postJson<{ url?: string }>(
-        "/api/auth/sign-in/social",
-        {
-          provider: "google",
-          callbackURL: returnTo,
-          newUserCallbackURL: returnTo,
-          errorCallbackURL: `${
-            mode === "signup" ? "/signup" : "/login"
-          }?error=google&return_to=${encodeURIComponent(returnTo)}`,
-        },
-      );
-      if (!response.url) {
-        throw new Error("Google sign-in could not be started.");
-      }
-      window.location.assign(response.url);
-    } catch (caught) {
-      setError(errorMessage(caught));
-      setSubmission("idle");
-    }
   }
 
   async function authenticateWithEvm() {
@@ -377,16 +300,8 @@ export function AuthExperience({
 
         <div aria-busy={isSubmitting} className={`${styles.card} auth-card`}>
           <div className="auth-card-heading">
-            <h2>
-              {mode === "signup"
-                ? "Choose how to join."
-                : "Sign in to your account."}
-            </h2>
-            <p>
-              {mode === "signup"
-                ? "Choose email, Google, or a wallet. Your first successful wallet signature creates an account."
-                : "Choose the same sign-in method you used when you created your account."}
-            </p>
+            <h2>{mode === "signup" ? "Create your account." : "Sign in to your account."}</h2>
+            <p>Use the EVM or Solana wallet associated with your Nodezuno workspace.</p>
           </div>
           <p
             aria-live="polite"
@@ -396,19 +311,6 @@ export function AuthExperience({
             {submissionMessage}
           </p>
 
-          {providers.google ? (
-            <button
-              className="auth-provider-button auth-google"
-              disabled={isSubmitting}
-              onClick={() => void authenticateWithGoogle()}
-              type="button"
-            >
-              <span aria-hidden="true"><GoogleMark /></span>
-              {submission === "google"
-                ? "Opening Google..."
-                : "Continue with Google"}
-            </button>
-          ) : null}
 
           <button
             aria-controls="auth-wallet-options"
@@ -426,13 +328,7 @@ export function AuthExperience({
               : "Continue with a wallet"}
             <i aria-hidden="true">{walletPanel ? "−" : "+"}</i>
           </button>
-          <p className="auth-provider-help" id="auth-wallet-help">
-            {providers.email
-              ? mode === "signup"
-                ? "Email works without a wallet. Wallet signup uses a message signature only. It never sends a transaction or costs gas."
-                : "Email works without a wallet. Wallet sign-in uses a message signature only. It never sends a transaction or costs gas."
-              : "Email authentication is not enabled on this deployment. Wallet sign-in proves ownership with a message signature and never sends a transaction."}
-          </p>
+          <p className="auth-provider-help" id="auth-wallet-help">Wallet sign-in proves ownership with a message signature. It never sends a transaction or costs gas.</p>
 
           {walletPanel ? (
             <div
@@ -502,143 +398,6 @@ export function AuthExperience({
             </p>
           ) : null}
 
-          {providers.email ? (
-            <>
-              <div className="auth-divider">
-                <span>email and password</span>
-              </div>
-
-              <form
-                aria-describedby="auth-form-help"
-                className="auth-email-form"
-                onSubmit={authenticateWithEmail}
-              >
-            <p className="auth-form-help" id="auth-form-help">
-              {mode === "signup"
-                ? providers.emailVerification
-                  ? "Create your account, verify the link sent to your inbox, then sign in to continue."
-                  : "Create your account here, then continue to your security request or workspace."
-                : "Use the identity associated with your Nodezuno request."}
-            </p>
-            {mode === "signup" ? (
-              <label>
-                <span>Your name</span>
-                <input
-                  aria-describedby="auth-name-help"
-                  autoComplete="name"
-                  disabled={isSubmitting}
-                  maxLength={80}
-                  minLength={2}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                    if (error) setError("");
-                  }}
-                  placeholder="Your full name"
-                  required
-                  value={name}
-                />
-                <small className="auth-field-help" id="auth-name-help">
-                  This name identifies you in requests and engagement records.
-                </small>
-              </label>
-            ) : null}
-            <label>
-              <span>Email address</span>
-              <input
-                aria-describedby="auth-email-help"
-                autoCapitalize="none"
-                autoComplete="email"
-                disabled={isSubmitting}
-                maxLength={254}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (error) setError("");
-                }}
-                placeholder="you@example.com"
-                required
-                spellCheck={false}
-                type="email"
-                value={email}
-              />
-              <small className="auth-field-help" id="auth-email-help">
-                {mode === "signup" && providers.emailVerification
-                  ? "Use an address you can verify before the first sign-in."
-                  : "Use an address you can access for account recovery."}
-              </small>
-            </label>
-            <label>
-              <span>Password</span>
-              <div className="auth-password-field">
-                <input
-                  aria-describedby="auth-password-help"
-                  autoComplete={
-                    mode === "signup" ? "new-password" : "current-password"
-                  }
-                  disabled={isSubmitting}
-                  maxLength={128}
-                  minLength={mode === "signup" ? 12 : undefined}
-                  onChange={(event) => {
-                    setPassword(event.target.value);
-                    if (error) setError("");
-                  }}
-                  placeholder="At least 12 characters"
-                  required
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                />
-                <button
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  disabled={isSubmitting}
-                  onClick={() => setShowPassword((current) => !current)}
-                  type="button"
-                >
-                  {showPassword ? "Hide" : "Show"}
-                  </button>
-              </div>
-              <small className="auth-field-help" id="auth-password-help">
-                12 to 128 characters. A password manager is recommended.
-              </small>
-            </label>
-
-            {mode === "login" && providers.emailVerification ? (
-              <p className="auth-recovery-link">
-                <Link
-                  href={`/forgot-password?return_to=${encodeURIComponent(returnTo)}`}
-                >
-                  Forgot your password?
-                </Link>
-              </p>
-            ) : null}
-
-            <button
-              className="button button-solid auth-submit"
-              disabled={
-                isSubmitting ||
-                password.length < (mode === "signup" ? 12 : 1) ||
-                email.trim().length < 3 ||
-                (mode === "signup" && name.trim().length < 2)
-              }
-              type="submit"
-            >
-              {submission === "email"
-                ? mode === "signup"
-                  ? "Creating account..."
-                  : "Signing in..."
-                : mode === "signup"
-                  ? "Create account"
-                  : "Sign in"}
-            </button>
-              </form>
-            </>
-          ) : (
-            <div className="auth-email-unavailable" role="status">
-              <strong>Email signup is temporarily unavailable.</strong>
-              <p>
-                This deployment has not configured verified mailbox delivery.
-                Use Google when offered or sign in with a wallet.
-              </p>
-            </div>
-          )}
 
           <p className="auth-switch">
             {mode === "signup"
@@ -755,17 +514,6 @@ function errorMessage(error: unknown, walletRequest = false): string {
     return error.message;
   }
   return "Authentication could not be completed. Please try again.";
-}
-
-function GoogleMark() {
-  return (
-    <svg aria-hidden="true" height="20" viewBox="0 0 24 24" width="20">
-      <path d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.01v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.35Z" fill="#4285f4" />
-      <path d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.24-2.51c-.9.6-2.05.97-3.38.97-2.6 0-4.81-1.75-5.6-4.1H3.05v2.59A10 10 0 0 0 12 22Z" fill="#34a853" />
-      <path d="M6.4 13.94a6 6 0 0 1 0-3.88V7.47H3.05a10 10 0 0 0 0 9.06l3.35-2.59Z" fill="#fbbc05" />
-      <path d="M12 5.96c1.47 0 2.79.5 3.82 1.5l2.87-2.86A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.95 5.47l3.35 2.59A5.97 5.97 0 0 1 12 5.96Z" fill="#ea4335" />
-    </svg>
-  );
 }
 
 function WalletMark() {

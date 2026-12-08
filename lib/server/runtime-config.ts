@@ -1,15 +1,4 @@
 const ORIGIN_SECRET_HEADER = "x-nodezuno-origin-secret";
-const ZOHO_SMTP_HOSTS = new Set([
-  "smtp.zoho.com",
-  "smtp.zoho.eu",
-  "smtp.zoho.in",
-  "smtp.zoho.com.au",
-  "smtp.zoho.jp",
-  "smtp.zoho.ca",
-  "smtp.zoho.com.cn",
-  "smtp.zoho.ae",
-  "smtp.zoho.sa",
-]);
 export const INTERNAL_CLIENT_IP_HEADER = "x-nodezuno-client-ip";
 export const INTERNAL_ORIGIN_VERIFIED_HEADER =
   "x-nodezuno-origin-verified";
@@ -148,7 +137,6 @@ export function runtimeConfigurationSnapshot(): {
   databaseConnection: boolean;
   ingressBoundary: boolean;
   accessIdentity: boolean;
-  notificationDelivery: boolean;
   deliverableStorage: boolean;
 } {
   const rateLimitSecret = normalizedRuntimeSecret(
@@ -187,38 +175,6 @@ export function runtimeConfigurationSnapshot(): {
   const authenticationOrigin = normalizeApplicationOrigin(
     process.env.BETTER_AUTH_URL ?? process.env.PUBLIC_ORIGIN,
   );
-  const administratorEmails = (process.env.NODEZUNO_ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(isOperationalEmailAddress);
-  const googleConfigurationValid = optionalGoogleConfigurationIsValid(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
-  );
-  const emailConfigurationValid =
-    optionalEmailDeliveryConfigurationIsValid(
-      process.env.ZOHO_SMTP_PASSWORD,
-      process.env.ZOHO_SMTP_HOST,
-    );
-  const notificationDelivery =
-    Boolean(
-      process.env.ZOHO_SMTP_PASSWORD?.trim() &&
-        process.env.ZOHO_SMTP_HOST?.trim(),
-    ) && optionalNotificationDeliveryConfigurationIsValid(
-      process.env.ZOHO_SMTP_PASSWORD,
-      process.env.ZOHO_SMTP_HOST,
-    );
-  const emailAuthenticationAvailable =
-    emailConfigurationValid &&
-    (Boolean(
-      process.env.ZOHO_SMTP_PASSWORD?.trim() &&
-        process.env.ZOHO_SMTP_HOST?.trim(),
-    ) ||
-      allowsLocalUnverifiedEmailAuthentication(
-        process.env.BETTER_AUTH_URL ??
-          process.env.PUBLIC_ORIGIN,
-        process.env.NODEZUNO_LOCAL_PREVIEW,
-      ));
   const accessIdentity = optionalAccessIdentityConfigurationIsValid(
     process.env.CF_ACCESS_TEAM_DOMAIN,
     process.env.CF_ACCESS_AUDIENCE,
@@ -267,22 +223,45 @@ export function runtimeConfigurationSnapshot(): {
             ]
           : [rateLimitSecret, betterAuthSecret, reviewCapabilitySecret],
       ),
-    administratorAllowlist: administratorEmails.length > 0,
+    // An empty wallet allowlist keeps privileged routes fail-closed.
+    administratorAllowlist:
+      parseAdministratorWalletAllowlist(
+        process.env.NODEZUNO_ADMIN_WALLET_ADDRESSES,
+      ).size > 0,
     accountAuthentication:
       betterAuthSecret !== null &&
       authenticationOrigin !== null &&
-      authenticationOrigin === publicOrigin &&
-      googleConfigurationValid &&
-      emailAuthenticationAvailable,
+      authenticationOrigin === publicOrigin,
     databaseConnection:
       databaseDriver === "sqlite"
         ? sqliteDatabasePath !== null
         : databaseDriver === "d1-rest" && d1DatabaseConnection,
     ingressBoundary,
     accessIdentity,
-    notificationDelivery,
     deliverableStorage,
   };
+}
+
+export function parseAdministratorWalletAllowlist(
+  value: string | undefined,
+): Set<string> {
+  const addresses = (value ?? "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(isValidAdministratorWalletAddress);
+  return new Set(addresses.map(normalizeAdministratorWalletAddress));
+}
+
+export function normalizeAdministratorWalletAddress(address: string): string {
+  const normalized = address.trim();
+  return normalized.startsWith("0x") ? normalized.toLowerCase() : normalized;
+}
+
+export function isValidAdministratorWalletAddress(
+  address: string,
+): boolean {
+  return /^0x[a-f0-9]{40}$/i.test(address) ||
+    /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address);
 }
 
 export function containerIngressMode(
@@ -390,44 +369,7 @@ export function optionalAccessIdentityConfigurationIsValid(
   );
 }
 
-export function optionalGoogleConfigurationIsValid(
-  clientId: string | undefined,
-  clientSecret: string | undefined,
-): boolean {
-  if (!optionalPairIsComplete(clientId, clientSecret)) return false;
-  if (!clientId?.trim() && !clientSecret?.trim()) return true;
-  return Boolean(
-    normalizedRuntimeIdentifier(clientId, 8) &&
-      normalizedRuntimeIdentifier(clientSecret, 16),
-  );
-}
-
-export function optionalEmailDeliveryConfigurationIsValid(
-  password: string | undefined,
-  host: string | undefined,
-): boolean {
-  if (!optionalPairIsComplete(password, host)) return false;
-  if (!password?.trim() && !host?.trim()) return true;
-  const normalizedPassword = password?.trim() ?? "";
-  const normalizedHost = host?.trim() ?? "";
-  return Boolean(
-    normalizedPassword === password &&
-      normalizedPassword.length >= 8 &&
-      normalizedPassword.length <= 512 &&
-      !/[\r\n\u0000]/.test(normalizedPassword) &&
-      normalizedHost === host &&
-      ZOHO_SMTP_HOSTS.has(normalizedHost),
-  );
-}
-
-export function optionalNotificationDeliveryConfigurationIsValid(
-  password: string | undefined,
-  host: string | undefined,
-): boolean {
-  return optionalEmailDeliveryConfigurationIsValid(password, host);
-}
-
-export function allowsLocalUnverifiedEmailAuthentication(
+export function allowsLoopbackLocalPreview(
   origin: string | undefined,
   localPreview: string | undefined,
 ): boolean {
@@ -494,18 +436,6 @@ function isPublicApplicationHostname(hostname: string): boolean {
     !/(?:^|\.)(?:local|internal|localhost|invalid|test|example|onion)(?:\.|$)/.test(
       normalized,
     )
-  );
-}
-
-export function isOperationalEmailAddress(email: string): boolean {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return false;
-  const domain = email.slice(email.lastIndexOf("@") + 1);
-  return (
-    domain !== "example.com" &&
-    !domain.endsWith(".example") &&
-    !domain.endsWith(".invalid") &&
-    !domain.endsWith(".test") &&
-    domain !== "localhost"
   );
 }
 

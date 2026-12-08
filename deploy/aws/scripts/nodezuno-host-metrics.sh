@@ -22,9 +22,7 @@ if nodezuno_compose exec -T nodezuno node -e \
 fi
 
 background_scheduler_healthy=0
-if systemctl is-enabled --quiet nodezuno-email-worker.timer &&
-  systemctl is-active --quiet nodezuno-email-worker.timer &&
-  systemctl is-enabled --quiet nodezuno-payment-worker.timer &&
+systemctl is-enabled --quiet nodezuno-payment-worker.timer &&
   systemctl is-active --quiet nodezuno-payment-worker.timer; then
   background_scheduler_healthy=1
 fi
@@ -46,13 +44,10 @@ worker_heartbeat_age_seconds() {
   fi
 }
 
-email_worker_age_seconds="$(worker_heartbeat_age_seconds \
-  /opt/nodezuno/worker-health/email-worker.last-success)"
 payment_worker_age_seconds="$(worker_heartbeat_age_seconds \
   /opt/nodezuno/worker-health/payment-worker.last-success)"
 background_workers_healthy=0
 if (( background_scheduler_healthy == 1 )) &&
-  (( email_worker_age_seconds <= 300 )) &&
   (( payment_worker_age_seconds <= 300 )); then
   background_workers_healthy=1
 fi

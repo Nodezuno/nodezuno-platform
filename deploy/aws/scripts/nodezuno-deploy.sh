@@ -30,28 +30,21 @@ region="${AWS_REGION:?AWS_REGION is required}"
 registry="${repository_uri%%/*}"
 runtime_file=/opt/nodezuno/runtime.env
 secret_file=/opt/nodezuno/config/.env.production
-email_secret_file=/opt/nodezuno/config/.env.email-worker
 payment_secret_file=/opt/nodezuno/config/.env.payment-worker
 temporary_secret="$(mktemp /opt/nodezuno/config/.env.production.XXXXXX)"
-temporary_email_secret="$(mktemp /opt/nodezuno/config/.env.email-worker.XXXXXX)"
 temporary_payment_secret="$(mktemp /opt/nodezuno/config/.env.payment-worker.XXXXXX)"
 temporary_runtime="$(mktemp /opt/nodezuno/runtime.env.XXXXXX)"
 previous_secret=""
-previous_email_secret=""
 previous_payment_secret=""
 current_image=""
 
 cleanup() {
   rm -f \
     "$temporary_secret" \
-    "$temporary_email_secret" \
     "$temporary_payment_secret" \
     "$temporary_runtime"
   if [[ -n "$previous_secret" ]]; then
     rm -f "$previous_secret"
-  fi
-  if [[ -n "$previous_email_secret" ]]; then
-    rm -f "$previous_email_secret"
   fi
   if [[ -n "$previous_payment_secret" ]]; then
     rm -f "$previous_payment_secret"
@@ -85,14 +78,6 @@ write_role_environment() {
   done
 }
 
-write_email_environment() {
-  write_role_environment "$1" "$2" \
-    PUBLIC_ORIGIN \
-    REVIEW_CAPABILITY_SECRET \
-    ZOHO_SMTP_HOST \
-    ZOHO_SMTP_PASSWORD
-}
-
 write_payment_environment() {
   write_role_environment "$1" "$2" \
     NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON \
@@ -106,7 +91,6 @@ write_runtime() {
   local destination="$2"
   {
     printf 'AWS_REGION=%s\n' "$region"
-    printf 'CADDY_ACME_EMAIL=%s\n' "${CADDY_ACME_EMAIL:?CADDY_ACME_EMAIL is required}"
     printf 'NODEZUNO_APP_LOG_GROUP=%s\n' "$(</opt/nodezuno/app-log-group)"
     printf 'NODEZUNO_BACKUP_BUCKET=%s\n' "$(</opt/nodezuno/backup-bucket)"
     printf 'NODEZUNO_BACKUP_PREFIX=production\n'
@@ -213,14 +197,11 @@ fi
 if [[ -f "$secret_file" ]]; then
   previous_secret="$(mktemp /opt/nodezuno/config/.env.production.previous.XXXXXX)"
   cp --preserve=mode "$secret_file" "$previous_secret"
-  previous_email_secret="$(mktemp /opt/nodezuno/config/.env.email-worker.previous.XXXXXX)"
   previous_payment_secret="$(mktemp /opt/nodezuno/config/.env.payment-worker.previous.XXXXXX)"
-  write_email_environment "$secret_file" "$previous_email_secret"
   write_payment_environment "$secret_file" "$previous_payment_secret"
 fi
 
 chmod 0600 "$temporary_secret"
-write_email_environment "$temporary_secret" "$temporary_email_secret"
 write_payment_environment "$temporary_secret" "$temporary_payment_secret"
 
 aws ecr get-login-password --region "$region" |
@@ -243,7 +224,6 @@ fi
 
 write_runtime "$image" "$temporary_runtime"
 mv "$temporary_secret" "$secret_file"
-mv "$temporary_email_secret" "$email_secret_file"
 mv "$temporary_payment_secret" "$payment_secret_file"
 mv "$temporary_runtime" "$runtime_file"
 
@@ -279,11 +259,9 @@ if [[ "$release_ready" != true ]]; then
   if [[ "$current_image" == "$digest_prefix"* ]] &&
     [[ "${current_image#"$digest_prefix"}" =~ ^[a-f0-9]{64}$ ]] &&
     [[ -n "$previous_secret" ]] &&
-    [[ -n "$previous_email_secret" ]] &&
     [[ -n "$previous_payment_secret" ]]; then
     printf 'Attempting automatic image and environment rollback.\n' >&2
     mv "$previous_secret" "$secret_file"
-    mv "$previous_email_secret" "$email_secret_file"
     mv "$previous_payment_secret" "$payment_secret_file"
     write_runtime "$current_image" "$temporary_runtime"
     mv "$temporary_runtime" "$runtime_file"

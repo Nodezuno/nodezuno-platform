@@ -10,7 +10,6 @@ const pending = new Set([
   "/sitemap.xml",
   "/signup",
   "/login",
-  "/forgot-password",
 ]);
 const visited = new Map();
 const anchors = [];

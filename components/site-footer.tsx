@@ -28,18 +28,11 @@ export function SiteFooter() {
           {footerGroups.map((group) => (
             <div className="footer-column" key={group.label}>
               <h2>{group.label}</h2>
-              {group.items.map((item) => {
-                const external = item.href.startsWith("mailto:");
-                return external ? (
-                  <a href={item.href} key={item.href}>
-                    {item.title}
-                  </a>
-                ) : (
-                  <Link href={item.href} key={item.href}>
-                    {item.title}
-                  </Link>
-                );
-              })}
+              {group.items.map((item) => (
+                <Link href={item.href} key={item.href}>
+                  {item.title}
+                </Link>
+              ))}
             </div>
           ))}
         </nav>

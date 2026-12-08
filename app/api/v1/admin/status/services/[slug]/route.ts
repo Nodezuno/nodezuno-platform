@@ -66,7 +66,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       slug,
       state,
       description,
-      actorEmail: admin.email,
+      actorEmail: admin.actorId,
     });
     if (!service) {
       throw new HttpProblem(

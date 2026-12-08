@@ -37,7 +37,6 @@ const checks = {
   indexingFlagsValid,
   legalLaunchBoundary: !publicIndexingRequested || legalLaunchApproved,
   stablecoinPayments: stablecoinPayments.ready,
-  notificationDelivery: snapshot.notificationDelivery,
   deliverableStorage:
     process.env.NODEZUNO_LOCAL_PREVIEW === "true"
       ? true

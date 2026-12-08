@@ -47,10 +47,11 @@ The deploy command does not decide legal readiness or enable payment
 instructions.
 
 After deployment, verify the active Worker version and canonical domain, then
-check `/api/v1/live`, `/api/v1/ready`, `/api/v1/health`, authentication,
-order intake, email receipt, private deliverable authorization, and outbox
-processing. Keep payment disabled during release verification. Do not submit a
-real payment to test production.
+check `/api/v1/live`, `/api/v1/ready`, `/api/v1/health`, wallet
+authentication, private R2 authorization, and the configured administrator
+allowlist. Contact intake and outbound notifications are disabled. Keep
+payment disabled during release verification. Do not submit a real payment
+to test production.
 
 ## Database and compatibility
 

@@ -38,9 +38,6 @@ const routeContracts = new Map(
       body: true,
       origin: "required",
     }),
-    "admin/maintenance": contract(["POST"], "admin", {
-      origin: "required",
-    }),
     "admin/review-orders": contract(["GET"], "admin"),
     "admin/engagements": contract(["GET"], "admin"),
     "admin/engagements/[id]": contract(["PATCH"], "admin", { body: "json", origin: "required" }),
@@ -79,11 +76,6 @@ const routeContracts = new Map(
       body: true,
       origin: "required",
     }),
-    "admin/submissions": contract(["GET"], "admin"),
-    "admin/submissions/[id]": contract(["PATCH"], "admin", {
-      body: true,
-      origin: "required",
-    }),
     "watchlists": contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
     "watchlists/[id]": contract(["DELETE"], "account", { origin: "required" }),
     organizations: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
@@ -106,18 +98,6 @@ const routeContracts = new Map(
     "engagements/[id]/accept": contract(["POST"], "account", { body: "json", origin: "required" }),
     health: contract(["GET"], "public"),
     live: contract(["GET"], "public", { errors: false }),
-    "newsletter/subscriptions": contract(["POST"], "public", {
-      body: true,
-      origin: "required",
-    }),
-    "newsletter/confirm": contract(["POST"], "public", {
-      body: true,
-      origin: "required",
-    }),
-    "newsletter/unsubscribe": contract(["POST"], "public", {
-      body: true,
-      origin: "required",
-    }),
     ready: contract(["GET"], "public", { errors: false }),
     "public/reports/[id]": contract(["GET"], "public"),
     "reports/[id]/publish": contract(["POST"], "admin", { origin: "required" }),
@@ -163,10 +143,6 @@ const routeContracts = new Map(
       { direct: true, requestId: "observed" },
     ),
     status: contract(["GET"], "public"),
-    submissions: contract(["POST"], "public", {
-      body: true,
-      origin: "required",
-    }),
   }),
 );
 

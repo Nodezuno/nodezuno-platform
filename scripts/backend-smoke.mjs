@@ -35,7 +35,7 @@ const chains = await getJson("/api/v1/chains");
 assert.ok(Array.isArray(chains.data.chains));
 
 const auth = await getJson("/api/v1/auth/providers");
-assert.equal(typeof auth.data.providers.email, "boolean");
+assert.deepEqual(Object.keys(auth.data.providers).sort(), ["evm", "evmChainIds", "solana"]);
 
 const removedProductRouteResponses = await Promise.all(
   ["GET", "POST"].map((method) =>

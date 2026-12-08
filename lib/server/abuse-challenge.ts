@@ -7,7 +7,7 @@ export const ABUSE_CHALLENGE_DIFFICULTY = 14;
 const CHALLENGE_TTL_MS = 2 * 60 * 1000;
 const MAX_COUNTER = 2_000_000;
 
-export type AbuseChallengePurpose = "submission" | "newsletter";
+export type AbuseChallengePurpose = "submission";
 
 function base64Url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes))

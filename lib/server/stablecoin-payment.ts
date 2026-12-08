@@ -1,9 +1,5 @@
 import { privateHash, sha256Hex, stableStringify } from "./crypto.ts";
 import { getDatabase } from "./database-binding.ts";
-import {
-  deterministicNotificationDeliveryId,
-  sealedNotificationPayload,
-} from "./notification-outbox.ts";
 import { HttpProblem } from "./http.ts";
 import {
   ETHEREUM_MAINNET_CHAIN_ID,
@@ -348,36 +344,8 @@ export async function submitStablecoinPaymentClaim(options: {
   const claimState = manualCheck ? "manual_review" : "submitted";
   const paymentIntentState = manualCheck ? "manual_review" : "submitted";
   const nextAction = manualCheck
-    ? "Transaction details received. Nodezuno will check the transfer manually and contact you. Do not send another payment."
+    ? "Transaction details received. Nodezuno will check the transfer manually and contact intake is unavailable. Do not send another payment."
     : "Wait for Ethereum confirmation and deterministic payment verification. Do not send a second transfer.";
-  const buyerDeliveryId = manualCheck
-    ? await deterministicNotificationDeliveryId(
-      "review.lifecycle.buyer", order.id, intent.id, claimId,
-      "payment_submission_received",
-    )
-    : null;
-  const operatorDeliveryId = manualCheck
-    ? await deterministicNotificationDeliveryId(
-      "review.application.received.operator", order.id, claimId,
-      "payment_submission_received",
-    )
-    : null;
-  const buyerNotification = manualCheck
-    ? await sealedNotificationPayload({
-      action: "payment_submission_received",
-      message: "We received your transaction details. This is not confirmation that funds arrived. Nodezuno will check the transaction manually and contact you by email or Telegram. Do not send another transfer.",
-      reference: order.reference,
-      reviewOrderId: order.id,
-    })
-    : null;
-  const operatorNotification = manualCheck
-    ? await sealedNotificationPayload({
-      action: "payment_submission_received",
-      claimId,
-      reference: order.reference,
-      reviewOrderId: order.id,
-    })
-    : null;
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO review_stablecoin_payment_claims
       (id, payment_intent_id, transaction_hash, telegram_username, state,
@@ -409,26 +377,6 @@ export async function submitStablecoinPaymentClaim(options: {
         JSON.stringify({ phase: intent.phase, asset: intent.asset, transactionHash }),
         now, claimId,
       ),
-    ...(manualCheck && buyerNotification && buyerDeliveryId
-      ? [db.prepare(`INSERT OR IGNORE INTO notification_outbox
-        (id, delivery_id, topic, entity_id, state, attempts, template_version,
-         payload_json, payload_hash, available_at, created_at, updated_at)
-        SELECT ?, ?, 'review.lifecycle.buyer', ?, 'pending', 0,
-               'review-lifecycle-buyer-v1', ?, ?, ?, ?, ?
-        WHERE EXISTS (SELECT 1 FROM review_stablecoin_payment_claims WHERE id = ?)`)
-        .bind(buyerDeliveryId, buyerDeliveryId, order.id,
-          buyerNotification.json, buyerNotification.hash, now, now, now, claimId)]
-      : []),
-    ...(manualCheck && operatorNotification && operatorDeliveryId
-      ? [db.prepare(`INSERT OR IGNORE INTO notification_outbox
-        (id, delivery_id, topic, entity_id, state, attempts, template_version,
-         payload_json, payload_hash, available_at, created_at, updated_at)
-        SELECT ?, ?, 'review.application.received.operator', ?, 'pending', 0,
-               'review-application-operator-v1', ?, ?, ?, ?, ?
-        WHERE EXISTS (SELECT 1 FROM review_stablecoin_payment_claims WHERE id = ?)`)
-        .bind(operatorDeliveryId, operatorDeliveryId, order.id,
-          operatorNotification.json, operatorNotification.hash, now, now, now, claimId)]
-      : []),
   ]);
   const claim = await db.prepare(`${STABLECOIN_CLAIM_SELECT} WHERE id = ? LIMIT 1`)
     .bind(claimId).first<StablecoinPaymentClaimRow>();
@@ -974,13 +922,6 @@ async function releaseClaimForManualReview(
       ),
   ];
   if (intent) {
-    const lifecycleNotification = await paymentLifecycleNotification(
-      db,
-      intent,
-      "payment_manual_review",
-      "Automated verification could not safely finish this transfer. Do not send another payment. Nodezuno will reconcile the recorded transaction and contact you if clarification is required.",
-      now,
-    );
     statements.push(
       db.prepare(`INSERT OR IGNORE INTO review_order_events
         (id, review_order_id, event_type, actor_type, detail_json, created_at)
@@ -999,7 +940,6 @@ async function releaseClaimForManualReview(
             claim.id,
             now,
           ),
-      lifecycleNotification,
     );
   }
   await db.batch(statements);
@@ -1066,13 +1006,6 @@ async function storeManualReviewEvidence(
   rpcAgreementCount: number,
   now: number,
 ) {
-  const lifecycleNotification = await paymentLifecycleNotification(
-    db,
-    intent,
-    "payment_manual_review",
-    "Your Ethereum transfer was observed, but it needs manual reconciliation. Do not send another payment. Nodezuno will contact you using the recorded Telegram username if clarification is required.",
-    now,
-  );
   await db.batch([
     db.prepare(`UPDATE review_stablecoin_payment_claims SET
       state = 'manual_review', failure_code = ?, observed_sender = ?,
@@ -1112,7 +1045,6 @@ async function storeManualReviewEvidence(
           claim.id,
           now,
         ),
-    lifecycleNotification,
   ]);
 }
 
@@ -1172,17 +1104,6 @@ async function markStablecoinPaymentVerified(
 ) {
   const nextStatus = intent.phase === "deposit" ? "deposit_paid" : "paid";
   const expectedStatus = intent.phase === "deposit" ? "deposit_pending" : "balance_due";
-  const confirmationId = `confirm:${claim.id}`;
-  const lifecycleNotification = await paymentLifecycleNotification(
-    db,
-    intent,
-    intent.phase === "deposit" ? "deposit_verified" : "balance_verified",
-    intent.phase === "deposit"
-      ? "Your scheduling deposit has been confirmed from finalized Ethereum evidence. Your service order is active, and Nodezuno will begin work using the submitted scope and contact you for any required private artifacts."
-      : "Your final balance has been confirmed from finalized Ethereum evidence. Nodezuno will release the finalized evidence package through the private engagement page.",
-    now,
-    confirmationId,
-  );
   await db.batch([
     db.prepare(`UPDATE review_stablecoin_payment_claims SET
       state = 'verified', failure_code = NULL, observed_sender = ?,
@@ -1225,83 +1146,11 @@ async function markStablecoinPaymentVerified(
         JSON.stringify({ phase: intent.phase, asset: intent.asset, chainId: 1, transactionHash: claim.transactionHash, confirmations }),
         now, claim.id, now,
       ),
-    lifecycleNotification,
   ]);
   const finalState = await db.prepare(
     "SELECT state FROM review_stablecoin_payment_claims WHERE id = ? LIMIT 1",
   ).bind(claim.id).first<string>("state");
   return finalState === "verified";
-}
-
-async function paymentLifecycleNotification(
-  db: D1Database,
-  intent: StablecoinPaymentIntentRow,
-  action: "deposit_verified" | "balance_verified" | "payment_manual_review",
-  message: string,
-  now: number,
-  confirmationId: string | null = null,
-): Promise<D1PreparedStatement> {
-  const order = await db.prepare(
-    "SELECT reference FROM review_orders WHERE id = ? LIMIT 1",
-  ).bind(intent.reviewOrderId).first<{ reference: string }>();
-  if (!order) {
-    return db.prepare("SELECT 1 WHERE 0");
-  }
-  const deliveryId = await deterministicNotificationDeliveryId(
-    "review.lifecycle.buyer",
-    intent.reviewOrderId,
-    confirmationId ?? intent.id,
-    action,
-  );
-  const payloadContents: Record<string, string> = {
-    action,
-    message,
-    reference: order.reference,
-    reviewOrderId: intent.reviewOrderId,
-  };
-  if (confirmationId) payloadContents.confirmationId = confirmationId;
-  const payload = await sealedNotificationPayload(payloadContents);
-  if (confirmationId) {
-    return db.prepare(`INSERT OR IGNORE INTO notification_outbox
-      (id, delivery_id, topic, entity_id, state, attempts, template_version,
-       payload_json, payload_hash, available_at, created_at, updated_at)
-      SELECT ?, ?, 'review.lifecycle.buyer', ?, 'pending', 0,
-             'review-lifecycle-buyer-v1', ?, ?, ?, ?, ?
-      WHERE EXISTS (
-        SELECT 1 FROM review_stablecoin_payment_confirmations
-        WHERE id = ? AND review_order_id = ? AND payment_intent_id = ?
-          AND phase = ?
-      )`).bind(
-        deliveryId,
-        deliveryId,
-        intent.reviewOrderId,
-        payload.json,
-        payload.hash,
-        now,
-        now,
-        now,
-        confirmationId,
-        intent.reviewOrderId,
-        intent.id,
-        intent.phase,
-      );
-  }
-  return db.prepare(`INSERT OR IGNORE INTO notification_outbox
-      (id, delivery_id, topic, entity_id, state, attempts, template_version,
-       payload_json, payload_hash, available_at, created_at, updated_at)
-      SELECT ?, ?, 'review.lifecycle.buyer', ?, 'pending', 0,
-             'review-lifecycle-buyer-v1', ?, ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ?)`).bind(
-        deliveryId,
-        deliveryId,
-        intent.reviewOrderId,
-        payload.json,
-        payload.hash,
-        now,
-        now,
-        now,
-        intent.reviewOrderId,
-      );
 }
 
 async function claimState(db: D1Database, claimId: string): Promise<string | null> {

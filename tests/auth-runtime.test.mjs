@@ -12,91 +12,26 @@ import {
   createNodezunoAuth,
   getAuthProviderAvailability,
 } from "../lib/server/auth.ts";
-import {
-  listSubmissionsForAccount,
-  persistSubmission,
-} from "../lib/server/database.ts";
 
 const localOrigin = "http://localhost:3000";
 const authSecret = "auth-runtime-test-secret-with-more-than-32-characters";
 
-test("authentication email retries reuse a token-bound SMTP message ID", async () => {
+test("authentication configuration disables email and social sign-in", async () => {
   const authSource = await readFile(
     new URL("../lib/server/auth.ts", import.meta.url),
     "utf8",
   );
-  assert.match(
-    authSource,
-    /sha256Hex\(\s*`authentication-email\\u0000\$\{options\.subject\}\\u0000\$\{options\.url\}`/,
-  );
-  assert.match(
-    authSource,
-    /messageId: `nodezuno-\$\{idempotencyHash\}`/,
-  );
-  assert.doesNotMatch(
-    authSource,
-    /Idempotency-Key|RESEND/,
-  );
+  assert.match(authSource, /emailAndPassword:\s*\{\s*enabled:\s*false\s*\}/);
+  assert.match(authSource, /socialProviders:\s*\{\}/);
+  assert.doesNotMatch(authSource, /sendVerificationEmail|sendResetPassword|ZOHO_SMTP/);
 });
 
-test("public email auth requires mailbox delivery while loopback preview is explicit", async () => {
-  const names = [
-    "NODEZUNO_RUNTIME",
-    "NODEZUNO_LOCAL_PREVIEW",
-    "BETTER_AUTH_URL",
-    "ZOHO_SMTP_HOST",
-    "ZOHO_SMTP_PASSWORD",
-    "GOOGLE_CLIENT_ID",
-    "GOOGLE_CLIENT_SECRET",
-  ];
-  const previous = Object.fromEntries(
-    names.map((name) => [name, process.env[name]]),
-  );
-  try {
-    process.env.NODEZUNO_RUNTIME = "container";
-    process.env.NODEZUNO_LOCAL_PREVIEW = "false";
-    process.env.BETTER_AUTH_URL = "https://nodezuno.com";
-    for (const name of [
-      "ZOHO_SMTP_HOST",
-      "ZOHO_SMTP_PASSWORD",
-      "GOOGLE_CLIENT_ID",
-      "GOOGLE_CLIENT_SECRET",
-    ]) {
-      delete process.env[name];
-    }
-    assert.deepEqual(await getAuthProviderAvailability(), {
-      email: false,
-      emailVerification: false,
-      google: false,
-      evm: true,
-      solana: true,
-      evmChainIds: [1, 10, 56, 137, 8453, 42161, 43114, 80002, 84532, 11155111],
-    });
-
-    process.env.NODEZUNO_LOCAL_PREVIEW = "true";
-    assert.equal(
-      (await getAuthProviderAvailability()).email,
-      false,
-    );
-
-    process.env.BETTER_AUTH_URL = localOrigin;
-    const local = await getAuthProviderAvailability();
-    assert.equal(local.email, true);
-    assert.equal(local.emailVerification, false);
-
-    process.env.NODEZUNO_LOCAL_PREVIEW = "false";
-    process.env.BETTER_AUTH_URL = "https://nodezuno.com";
-    process.env.ZOHO_SMTP_HOST = "smtp.zoho.in";
-    process.env.ZOHO_SMTP_PASSWORD = "zoho-app-password-for-test";
-    const verified = await getAuthProviderAvailability();
-    assert.equal(verified.email, true);
-    assert.equal(verified.emailVerification, true);
-  } finally {
-    for (const [name, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-  }
+test("authentication exposes only EVM and Solana wallet providers", async () => {
+  assert.deepEqual(await getAuthProviderAvailability(), {
+    evm: true,
+    solana: true,
+    evmChainIds: [1, 10, 56, 137, 8453, 42161, 43114, 80002, 84532, 11155111],
+  });
 });
 
 test("authentication rejects unsafe production origins without leaking input", async () => {
@@ -230,7 +165,7 @@ test("authentication accepts an internal container URL only after proxy verifica
   }
 });
 
-test("account authentication works with email, EVM, and Solana", async () => {
+test("wallet-only authentication works with EVM and Solana", async () => {
   const database = await createMigratedD1();
   const previousEnvironment = {
     NODEZUNO_RUNTIME: process.env.NODEZUNO_RUNTIME,
@@ -257,23 +192,13 @@ test("account authentication works with email, EVM, and Solana", async () => {
       ["x-nodezuno-client-ip"],
     );
 
-    const signup = await authRequest(auth, "/sign-up/email", {
+    const disabledEmailSignup = await authRequest(auth, "/sign-up/email", {
       name: "Runtime Tester",
       email: "runtime@example.com",
       password: "correct horse battery staple",
       callbackURL: "/console",
     });
-    assert.equal(signup.response.status, 200);
-    assert.match(signup.cookie, /nodezuno\.session_token=/);
-    assert.match(signup.cookie, /HttpOnly/i);
-    assert.match(signup.cookie, /SameSite=Lax/i);
-    assert.doesNotMatch(signup.cookie, /;\s*Secure/i);
-
-    const session = await auth.api.getSession({
-      headers: new Headers({ cookie: requestCookie(signup.cookie) }),
-    });
-    assert.equal(session?.user.email, "runtime@example.com");
-    assert.equal(session?.user.emailVerified, false);
+    assert.notEqual(disabledEmailSignup.response.status, 200);
 
     const reservedWalletEmail = await authRequest(auth, "/sign-up/email", {
       name: "Reserved Address",
@@ -281,54 +206,14 @@ test("account authentication works with email, EVM, and Solana", async () => {
       password: "correct horse battery staple",
       callbackURL: "/console",
     });
-    assert.equal(reservedWalletEmail.response.status, 400);
-
-    await persistSubmission({
-      input: {
-        kind: "support",
-        name: "Runtime Tester",
-        email: "runtime@example.com",
-        company: "Runtime Labs",
-        team: "Infrastructure / developer tools",
-        message:
-          "Please help us validate the account-bound request history.",
-        consent: true,
-        sourcePath: "/contact/support",
-        website: "",
-        utmSource: null,
-        utmMedium: null,
-        utmCampaign: null,
-      },
-      idempotencyKey: "auth-runtime-account-request-0001",
-      requestHash: "f".repeat(64),
-      ipHash: "a".repeat(64),
-      userAgentHash: null,
-      emailHash: "b".repeat(64),
-      submittedByAccountId: session.user.id,
-      submittedByEmail: session.user.email,
-      now: 1_800_000_000_000,
-      database,
-    });
-    assert.equal(
-      (await listSubmissionsForAccount(session.user.id, database)).length,
-      1,
-    );
-    assert.equal(
-      (
-        await listSubmissionsForAccount(
-          "99999999-9999-4999-8999-999999999999",
-          database,
-        )
-      ).length,
-      0,
-    );
+    assert.notEqual(reservedWalletEmail.response.status, 200);
 
     const wrongPassword = await authRequest(auth, "/sign-in/email", {
       email: "runtime@example.com",
       password: "this password is definitely wrong",
       callbackURL: "/console",
     });
-    assert.equal(wrongPassword.response.status, 401);
+    assert.notEqual(wrongPassword.response.status, 200);
 
     const evm = privateKeyToAccount(
       "0x59c6995e998f97a5a0044976f7ad3f3b66c4c35f06bd5f61e92dca5dcf9e85c5",
@@ -358,6 +243,10 @@ test("account authentication works with email, EVM, and Solana", async () => {
     assert.equal(evmLogin.response.status, 200);
     assert.equal(evmLogin.payload.user.walletAddress, evm.address);
     assert.match(evmLogin.cookie, /nodezuno\.session_token=/);
+    const session = await auth.api.getSession({
+      headers: new Headers({ cookie: requestCookie(evmLogin.cookie) }),
+    });
+    assert.ok(session?.user.id);
 
     const evmReplay = await authRequest(auth, "/siwe/verify", {
       message: evmMessage,
@@ -468,8 +357,8 @@ test("account authentication works with email, EVM, and Solana", async () => {
       )
       .first();
     assert.deepEqual({ ...counts }, {
-      users: 3,
-      sessions: 3,
+      users: 2,
+      sessions: 2,
       evmWallets: 1,
       solanaWallets: 1,
     });

@@ -25,6 +25,7 @@ import {
   migrateSqlite,
 } from "../scripts/migrate-sqlite.mjs";
 import { migrateContainer } from "../scripts/migrate-container.mjs";
+import { signInWithTestEvmWallet, cookieHeader } from "./helpers/evm-wallet-signin.mjs";
 
 test("SQLite migrations are complete, repeatable, and application-readable", async () => {
   const directory = await mkdtemp(
@@ -389,7 +390,7 @@ test("readiness rejects a SQLite schema before review-order tables exist", async
   }
 });
 
-test("Better Auth persists an email signup and session through the SQLite adapter", async () => {
+test("wallet authentication persists an account and session through the SQLite adapter", async () => {
   const directory = await mkdtemp(
     path.join(os.tmpdir(), "nodezuno-sqlite-auth-"),
   );
@@ -401,10 +402,6 @@ test("Better Auth persists an email signup and session through the SQLite adapte
     "PUBLIC_ORIGIN",
     "BETTER_AUTH_URL",
     "BETTER_AUTH_SECRET",
-    "GOOGLE_CLIENT_ID",
-    "GOOGLE_CLIENT_SECRET",
-    "ZOHO_SMTP_PASSWORD",
-    "ZOHO_SMTP_HOST",
   ];
   const previous = Object.fromEntries(
     environmentNames.map((name) => [name, process.env[name]]),
@@ -417,48 +414,22 @@ test("Better Auth persists an email signup and session through the SQLite adapte
     process.env.BETTER_AUTH_URL = origin;
     process.env.BETTER_AUTH_SECRET =
       "sqlite-adapter-auth-secret-1234567890-abcdefgh";
-    for (const name of [
-      "GOOGLE_CLIENT_ID",
-      "GOOGLE_CLIENT_SECRET",
-      "ZOHO_SMTP_PASSWORD",
-      "ZOHO_SMTP_HOST",
-    ]) {
-      delete process.env[name];
-    }
-
     const database = createSqliteDatabase(pathname);
     const auth = await createNodezunoAuth(
       new Request(`${origin}/api/auth/get-session`),
       database,
     );
-    const response = await auth.handler(
-      new Request(`${origin}/api/auth/sign-up/email`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Origin: origin,
-          "cf-connecting-ip": "127.0.0.1",
-        },
-        body: JSON.stringify({
-          callbackURL: "/console",
-          email: "sqlite-adapter@example.com",
-          name: "SQLite Adapter",
-          password: "correct horse battery staple",
-        }),
-      }),
-    );
-    assert.equal(response.status, 200);
-    const cookie = response.headers
-      .getSetCookie()
-      .map((value) => value.split(";", 1)[0])
-      .join("; ");
+    const cookie = cookieHeader(await signInWithTestEvmWallet(auth, origin));
     assert.match(cookie, /nodezuno\.session_token=/);
 
     const session = await auth.api.getSession({
       headers: new Headers({ cookie }),
     });
-    assert.equal(session?.user.email, "sqlite-adapter@example.com");
+    assert.match(session?.user.email ?? "", /^0x[0-9a-f]{40}@evm\.wallet\.nodezuno\.invalid$/i);
+    assert.equal(
+      session?.user.name.toLowerCase(),
+      session?.user.email.split("@", 1)[0].toLowerCase(),
+    );
     assert.equal(
       await database
         .prepare(

@@ -26,7 +26,7 @@ function runPreflight(overrides = {}) {
         NODEZUNO_PUBLIC_INDEXING: "false",
         PUBLIC_ORIGIN: "https://nodezuno.com",
         BETTER_AUTH_URL: "https://nodezuno.com",
-        NODEZUNO_ADMIN_EMAILS: "info@nodezuno.com",
+        NODEZUNO_ADMIN_WALLET_ADDRESSES: "0x1111111111111111111111111111111111111111",
         ZOHO_SMTP_HOST: "smtp.zoho.in",
         ZOHO_SMTP_PASSWORD: "zoho-app-password-for-test",
         NODEZUNO_STABLECOIN_PAYMENT_MODE: "ethereum_mainnet",

@@ -6,7 +6,6 @@ import { spawn } from "node:child_process";
 import process from "node:process";
 
 const requiredProductionSuites = [
-  "notification-outbox-worker.test.mjs",
   "review-commerce-security.test.mjs",
   "review-deliverables-security.test.mjs",
   "stablecoin-payment-security.test.mjs",

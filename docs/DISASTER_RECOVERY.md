@@ -78,9 +78,8 @@ Only the incident commander or data steward may approve this procedure.
 4. Generate 15-minute presigned download URLs for the selected objects.
 5. Start an SSM Session Manager shell. Do not use SSH.
 6. Download both objects into `/opt/nodezuno/backups` and set mode `0600`.
-7. Record whether the email and payment workers are active. Stop both worker
-   timers, stop any running one-shot worker units, and then stop
-   `nodezuno.service`. Do not restore while any database writer can run.
+7. Stop the payment worker timer and any running one-shot payment worker, then
+   stop `nodezuno.service`. Do not restore while any database writer can run.
 8. Move the current SQLite database and every `-wal`, `-shm`, or `-journal`
    sidecar into a timestamped quarantine directory. Do not delete them.
 9. Run the isolated restore service against the downloaded backup.
@@ -88,27 +87,23 @@ Only the incident commander or data steward may approve this procedure.
     counts, recent customer records, and administrative audit history.
 11. Keep both background workers stopped. Compare restored stablecoin
     intents, claims, reconciliation cases, immutable confirmations, order
-    events, administrator audits, and buyer lifecycle outbox intents. Confirm
-    every resolved applied case has exactly one matching confirmation and paid
-    order phase. Reconcile notification rows in `pending`, `processing`,
-    `accepted`, and `failed` states before email delivery resumes. Do not
-    recreate a receipt, edit a sealed notification, or force state by editing
+    events, administrator audits, and buyer lifecycle outbox intents. Confirm every resolved applied case has
+    exactly one matching confirmation and paid order phase. Historic notification
+    rows are not processed. Do not recreate a receipt or force state by editing
     SQLite.
 12. Run payment preflight, start exactly one payment-worker schedule, and
     confirm a fresh two-provider heartbeat before issuing another instruction.
 13. Test one authorized existing confirmation download and cross-order denial.
     The JSON must remain private no-store and state that it is not a tax invoice
     or custody receipt.
-14. Start exactly one email-worker schedule after notification reconciliation,
-    then confirm a bounded aggregate-only worker pass.
 15. Create a new verified backup after recovery.
 16. Record actual RPO, actual RTO, data lost, and follow-up work.
 
 Representative host commands after the approved artifacts are present:
 
 ```bash
-sudo systemctl stop nodezuno-email-worker.timer nodezuno-payment-worker.timer
-sudo systemctl stop nodezuno-email-worker.service nodezuno-payment-worker.service || true
+sudo systemctl stop nodezuno-payment-worker.timer
+sudo systemctl stop nodezuno-payment-worker.service || true
 sudo systemctl stop nodezuno.service
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 sudo install -d -m 0700 "/opt/nodezuno/quarantine/$stamp"

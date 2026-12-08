@@ -25,10 +25,7 @@ export default async function SignupPage({
 }) {
   const requestHeaders = await headers();
   const existingUser = await accountIdentityFromHeaders(requestHeaders);
-  const {
-    error: errorValue,
-    return_to: requestedReturnTo,
-  } = await searchParams;
+  const { error: errorValue, return_to: requestedReturnTo } = await searchParams;
   const error = firstSearchParam(errorValue);
   const returnTo = safeRelativeReturnPath(
     firstSearchParam(requestedReturnTo) ?? "/account",
@@ -38,8 +35,8 @@ export default async function SignupPage({
   return (
     <AuthExperience
       initialError={
-        error === "google"
-          ? "Google sign-in was not completed. Please try again."
+        error === "wallet"
+          ? "Wallet sign-in was not completed. Please try again."
           : undefined
       }
       mode="signup"

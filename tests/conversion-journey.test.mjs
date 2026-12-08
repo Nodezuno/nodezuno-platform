@@ -37,7 +37,7 @@ test("public conversion presents a scoped cybersecurity engagement", async () =>
     /href="\/(?:console|start|products\/rpc-api|contact\/chain-launch)/,
   );
 
-  assert.match(detail, /page\.path === "company\/contact"/);
+  assert.doesNotMatch(detail, /ContactExperience|detail-contact-experience/);
   assert.match(siteData, /path: "services\/smart-contract-security"/);
   assert.match(siteData, /path: "platform\/intelligence"/);
   assert.match(siteData, /path: "contact\/sales"/);
@@ -78,7 +78,7 @@ test("retired order workflow is read-only while historical financial evidence re
   }
 });
 
-test("authentication is recoverable, accessible, and keeps optional providers optional", async () => {
+test("wallet authentication is accessible and explains its security boundaries", async () => {
   const [auth, signup, login, styles] = await Promise.all([
     readFile(files.auth, "utf8"),
     readFile(files.signup, "utf8"),
@@ -86,9 +86,8 @@ test("authentication is recoverable, accessible, and keeps optional providers op
     readFile(files.authStyles, "utf8"),
   ]);
 
-  assert.match(auth, /providers\.google \? \(/);
   assert.match(auth, /Continue with a wallet/);
-  assert.match(auth, /Email works without a wallet/);
+  assert.doesNotMatch(auth, /providers\.google|Email works without a wallet|Email address|auth-email-form/);
   assert.match(auth, /aria-expanded=\{walletPanel\}/);
   assert.match(auth, /event\.key === "Escape"/);
   assert.match(auth, /walletToggleRef\.current\?\.focus/);
@@ -96,24 +95,17 @@ test("authentication is recoverable, accessible, and keeps optional providers op
   assert.match(auth, /tabIndex=\{-1\}/);
   assert.match(auth, /aria-busy=\{isSubmitting\}/);
   assert.match(auth, /aria-live="polite"/);
-  assert.match(auth, /aria-describedby="auth-password-help"/);
-  assert.match(auth, /12 to 128 characters/);
-  assert.match(auth, /Email address/);
   assert.match(auth, /never sends a transaction/);
   assert.match(auth, /reports released to your account/i);
   assert.match(auth, /new AbortController\(\)/);
   assert.match(auth, /20_000/);
   assert.match(auth, /Authentication timed out/);
   assert.match(auth, /Nodezuno could not be reached/);
-  assert.match(auth, /callbackURL: returnTo/);
   assert.doesNotMatch(auth, /localStorage|sessionStorage/);
   assert.match(signup, /AuthExperience/);
   assert.match(login, /AuthExperience/);
 
   assert.match(styles, /\.card :global\(\.auth-provider-button\)/);
-  assert.match(styles, /\.card :global\(\.auth-provider-help\)/);
-  assert.match(styles, /\.card :global\(\.auth-field-help\)/);
-  assert.match(styles, /\.card :global\(\.auth-email-form input\)[\s\S]+?font-size: 1rem/);
   assert.match(styles, /\.page :where\(a, button, input\):focus-visible/);
 
   for (const source of [auth, signup, login, styles]) {

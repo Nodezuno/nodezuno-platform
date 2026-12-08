@@ -2,8 +2,7 @@
 
 This is the Cloudflare deployment profile for Nodezuno. It uses the Cloudflare
 Worker-compatible Vinext build, Workers static assets, D1 for the application
-database, private R2 for review deliverables, and one Cron Trigger for the
-email outbox. Checked-in production defaults are fail-closed and do not create
+database, and private R2 for security deliverables. Checked-in production defaults are fail-closed and do not create
 or deploy Cloudflare resources by themselves. See the
 [Cloudflare production release guide](CLOUDFLARE_PRODUCTION_RELEASE.md) for
 release gates and operator evidence.
@@ -48,10 +47,9 @@ compatibility changes, and retain a rollback deployment. [Cloudflare Next.js on 
 
 | Resource | Binding or name | Purpose |
 | --- | --- | --- |
-| Worker | `nodezuno-production` | App Router, API routes, auth, and scheduled handler |
-| D1 | `nodezuno-production`, binding `DB` | Auth, orders, payments, audit, rate limits, and email outbox |
+| Worker | `nodezuno-production` | App Router, API routes, and wallet authentication |
+| D1 | `nodezuno-production`, binding `DB` | Accounts, engagements, payments, audit, and rate limits; historical requests remain preserved |
 | R2 Standard | `nodezuno-deliverables`, binding `DELIVERABLES` | Private final reports, evidence archives, and manifests |
-| Cron Trigger | `* * * * *` | Claims at most one email outbox item per minute |
 | Static assets | Managed by the Cloudflare Vite plugin | Built CSS, JavaScript, fonts, and public assets |
 
 No KV, Durable Objects, Queues, Workers AI, or Workers Analytics Engine binding
@@ -123,19 +121,16 @@ values in `wrangler.jsonc`, source control, or a deploy command's arguments.
 pnpm exec wrangler secret put RATE_LIMIT_SECRET
 pnpm exec wrangler secret put BETTER_AUTH_SECRET
 pnpm exec wrangler secret put REVIEW_CAPABILITY_SECRET
-pnpm exec wrangler secret put ZOHO_SMTP_PASSWORD
 ```
 
 Generate each secret independently. Configure non-secret values in the
 Worker's Variables settings or the `vars` section of `wrangler.jsonc`:
 
-- `NODEZUNO_ADMIN_EMAILS`: the real verified administrator email. For this
-  deployment, use `info@nodezuno.com`.
-- `ZOHO_SMTP_HOST`: the SMTP hostname shown in your Zoho Mail settings. The
-  current project value is `smtp.zoho.in`.
+- Configure `NODEZUNO_ADMIN_WALLET_ADDRESSES` only with trusted operator
+  wallet addresses. The allowlist is empty by default.
 - `BETTER_AUTH_URL` and `PUBLIC_ORIGIN`: exact deployed HTTPS origin.
 - `NODEZUNO_DOMAIN`: deployed hostname.
-- Optional Google OAuth client ID and secret must be configured together.
+
 
 The production Wrangler profile selects
 `NODEZUNO_STABLECOIN_PAYMENT_MODE=disabled`, with
@@ -145,12 +140,11 @@ the release approval, the owner must explicitly set the legal launch flag to
 `true` and payment mode to `manual_ethereum`. Both controls are required by the
 application before it issues payment instructions. In that mode, checkout
 only issues Ethereum Mainnet USDC or USDT instructions. The customer submits
-the transaction hash and mandatory Telegram username. Nodezuno receives an
-email alert, checks the transaction manually, and contacts the customer. A
-submitted hash is not proof of payment and never marks an order paid. A fresh
-admin action records the operator's manual check and note in the order and
-admin audit trail. If email delivery is not configured, the outbox remains
-pending and the order portal still shows the submission.
+the transaction hash and mandatory Telegram username. An operator must use an
+separately approved channel to coordinate a manual check. A submitted hash is
+not proof of payment and never marks an order paid. A fresh admin action records
+the operator's check and note in the order and audit trail. No customer
+notifications are sent.
 
 No payment verifier runs in this Cloudflare profile. The retained automatic
 verifier mode is `ethereum_mainnet`; it requires legal approval and independent
@@ -159,13 +153,8 @@ off on Free. Do not flip the mode to `ethereum_mainnet` to make the manual flow
 work. `disabled` is the emergency switch that stops new payment instructions.
 Manual crypto acceptance still requires the owner to confirm the applicable
 legal, tax, and customer-disclosure requirements before taking real payments.
-Email uses the existing `info@nodezuno.com` mailbox through Zoho SMTP over
-implicit TLS on port 465. Keep the Zoho app password only in the Cloudflare
-Worker secret store. The Nodezuno sender address is fixed in server code and
-cannot be changed to another mailbox. A successful SMTP response means Zoho
-accepted the message for processing, not that it reached the recipient's
-inbox. There is no provider webhook or automatic delivery tracking. Zoho's
-mailbox limits apply independently of Cloudflare Workers Free limits.
+Contact intake and outbound messages are unavailable. Historical D1 records
+remain preserved. No mail service secret is required or used.
 
 ## Build and deploy
 
@@ -185,8 +174,8 @@ Before this, enable R2, create the private bucket, back up and apply the
 reviewed D1 migrations, and commit the release source. The bootstrap command
 builds and validates the Worker, then uploads it with no public route and no
 scheduled job. Use Cloudflare's protected secret settings to add the required
-Worker secrets and set the admin email and Zoho SMTP host variable. Store the
-Zoho app password only as `ZOHO_SMTP_PASSWORD`. The guarded production deploy
+Worker secrets. Configure the wallet administrator allowlist before enabling administrator
+access. The guarded production deploy
 runs only after the account preflight
 passes and the dashboard configuration and green CI are acknowledged:
 
@@ -200,8 +189,8 @@ for the backup, migration, secret, rollback, and post-deployment procedures.
 
 After deployment, verify the Worker has the `DB` and `DELIVERABLES` bindings,
 and inspect `/api/v1/ready` and `/api/v1/live`. Readiness remains false until
-the account secrets, real admin allowlist, email delivery configuration, and
-both Cloudflare storage bindings are present.
+the account secrets and both Cloudflare storage bindings are present. Admin
+access remains disabled until the wallet allowlist is configured.
 
 ## Local preview
 

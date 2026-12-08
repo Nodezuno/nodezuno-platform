@@ -2,12 +2,11 @@
 
 ## Report a vulnerability
 
-Email `security@nodezuno.com` with a short, non-sensitive summary. Do not send
-private keys, credentials, personal data, customer data, or complete exploit
-material in the first message. Nodezuno will provide a restricted channel for
-evidence when one is available.
+Security reporting is paused while Nodezuno prepares a secure submission
+channel. Do not send exploit details, credentials, personal data, customer
+data, or private keys through public channels.
 
-Include:
+When the secure channel is available, include:
 
 - the affected hostname, route, component, or source path;
 - the security impact and required attacker access;

@@ -209,7 +209,7 @@ export function AccountDataExport({
             <p>
               This visit uses a verified hosted identity, not a Nodezuno-managed
               account. Nodezuno cannot export ChatGPT profile, credential, or
-              session data. Create a Nodezuno account with email, Google, an
+              session data. Create a Nodezuno account with a wallet, an
               EVM wallet, or a Solana wallet to use self-service exports for
               data stored by Nodezuno.
             </p>

@@ -10,7 +10,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     assertSameOrigin(request);
     const admin = await requireFreshAdminRequest(request);
     const { id } = await context.params;
-    const engagement = await adminUpdateEngagement({ id, actorEmail: admin.email, body: await readJsonBody(request) });
+    const engagement = await adminUpdateEngagement({ id, actorEmail: admin.actorId, body: await readJsonBody(request) });
     return apiJson({ data: { engagement }, requestId }, { requestId });
   } catch (error) { return responseFromError(error, requestId); }
 }

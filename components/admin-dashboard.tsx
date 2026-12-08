@@ -4,11 +4,9 @@ import { useState } from "react";
 import type {
   PublicChain,
   PublicStatusService,
-  SubmissionSummary,
 } from "@/lib/server/database";
 
 type AdminDashboardProps = {
-  initialSubmissions: SubmissionSummary[];
   initialServices: PublicStatusService[];
   initialChains: PublicChain[];
 };
@@ -29,52 +27,14 @@ async function patchJson(path: string, payload: unknown) {
   return data;
 }
 
-async function postJson(path: string) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: "{}",
-  });
-  const data = (await response.json()) as {
-    data?: {
-      expiredSubmissions?: number;
-      expiredRateLimitWindows?: number;
-    };
-    detail?: string;
-    title?: string;
-  };
-  if (!response.ok) {
-    throw new Error(data.detail ?? data.title ?? "The operation failed.");
-  }
-  return data;
-}
-
 export function AdminDashboard({
-  initialSubmissions,
   initialServices,
   initialChains,
 }: AdminDashboardProps) {
-  const [submissions, setSubmissions] = useState(initialSubmissions);
   const [services, setServices] = useState(initialServices);
   const [chains, setChains] = useState(initialChains);
   const [pending, setPending] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  async function updateSubmission(id: string, status: SubmissionSummary["status"]) {
-    setPending(id);
-    setNotice(null);
-    try {
-      await patchJson(`/api/v1/admin/submissions/${id}`, { status });
-      setSubmissions((items) =>
-        items.map((item) => (item.id === id ? { ...item, status } : item)),
-      );
-      setNotice("Submission status updated and added to the audit trail.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The update failed.");
-    } finally {
-      setPending(null);
-    }
-  }
 
   async function updateService(
     slug: string,
@@ -111,27 +71,6 @@ export function AdminDashboard({
     }
   }
 
-  async function runMaintenance() {
-    setPending("maintenance");
-    setNotice(null);
-    try {
-      const result = await postJson("/api/v1/admin/maintenance");
-      const expiredSubmissions =
-        result.data?.expiredSubmissions ?? 0;
-      const expiredRateLimitWindows =
-        result.data?.expiredRateLimitWindows ?? 0;
-      setNotice(
-        `Retention maintenance complete: ${expiredSubmissions} expired submission${expiredSubmissions === 1 ? "" : "s"} and ${expiredRateLimitWindows} rate-limit window${expiredRateLimitWindows === 1 ? "" : "s"} removed.`,
-      );
-    } catch (error) {
-      setNotice(
-        error instanceof Error ? error.message : "The operation failed.",
-      );
-    } finally {
-      setPending(null);
-    }
-  }
-
   return (
     <div className="admin-console">
       {notice ? (
@@ -139,72 +78,6 @@ export function AdminDashboard({
           {notice}
         </div>
       ) : null}
-
-      <section className="admin-section">
-        <div className="admin-section-head">
-          <div>
-            <span className="section-kicker">Request operations</span>
-            <h2>Submission queue</h2>
-          </div>
-          <small>{submissions.length} most recent</small>
-        </div>
-        <div className="admin-table">
-          {submissions.map((item) => (
-            <div className="admin-row" key={item.id}>
-              <div>
-                <strong>{item.company}</strong>
-                <small>
-                  {item.kind.replaceAll("_", " ")} · {item.email}
-                </small>
-              </div>
-              <p>{item.message}</p>
-              <select
-                aria-label={`Status for ${item.company}`}
-                disabled={pending === item.id}
-                onChange={(event) =>
-                  updateSubmission(
-                    item.id,
-                    event.target.value as SubmissionSummary["status"],
-                  )
-                }
-                value={item.status}
-              >
-                <option value="received">Received</option>
-                <option value="reviewing">Reviewing</option>
-                <option value="closed">Closed</option>
-                <option value="spam">Spam</option>
-              </select>
-            </div>
-          ))}
-          {submissions.length === 0 ? (
-            <p className="admin-empty">No submissions have been received.</p>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="admin-section">
-        <div className="admin-section-head">
-          <div>
-            <span className="section-kicker">Data lifecycle</span>
-            <h2>Retention maintenance</h2>
-          </div>
-          <button
-            className="button button-outline"
-            disabled={pending === "maintenance"}
-            onClick={runMaintenance}
-            type="button"
-          >
-            {pending === "maintenance"
-              ? "Running…"
-              : "Remove expired records"}
-          </button>
-        </div>
-        <p className="admin-empty">
-          Expired submissions are excluded from request views immediately.
-          This audited operation removes expired submission and rate-limit
-          records from the configured database.
-        </p>
-      </section>
 
       <section className="admin-section">
         <div className="admin-section-head">

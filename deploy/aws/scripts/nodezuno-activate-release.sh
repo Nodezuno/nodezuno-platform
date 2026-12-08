@@ -8,13 +8,11 @@ bundle_root=/opt/nodezuno/releases/host
 current_link=/opt/nodezuno/host-current
 runtime_file=/opt/nodezuno/runtime.env
 secret_file=/opt/nodezuno/config/.env.production
-email_secret_file=/opt/nodezuno/config/.env.email-worker
 payment_secret_file=/opt/nodezuno/config/.env.payment-worker
 current_image_marker=/opt/nodezuno/releases/current-image
 previous_image_marker=/opt/nodezuno/releases/previous-image
 previous_runtime=""
 previous_secret=""
-previous_email_secret=""
 previous_payment_secret=""
 previous_current_image_marker=""
 previous_previous_image_marker=""
@@ -26,8 +24,6 @@ previous_live_image=""
 had_current_image_marker=false
 had_previous_image_marker=false
 worker_units=(
-  nodezuno-email-worker.service
-  nodezuno-email-worker.timer
   nodezuno-payment-worker.service
   nodezuno-payment-worker.timer
 )
@@ -35,7 +31,6 @@ worker_units=(
 cleanup() {
   [[ -z "$previous_runtime" ]] || rm -f "$previous_runtime"
   [[ -z "$previous_secret" ]] || rm -f "$previous_secret"
-  [[ -z "$previous_email_secret" ]] || rm -f "$previous_email_secret"
   [[ -z "$previous_payment_secret" ]] || rm -f "$previous_payment_secret"
   [[ -z "$previous_current_image_marker" ]] || rm -f "$previous_current_image_marker"
   [[ -z "$previous_previous_image_marker" ]] || rm -f "$previous_previous_image_marker"
@@ -84,50 +79,6 @@ bash -n \
   "$bundle_dir/nodezuno-container-firewall.sh" \
   "$bundle_dir/nodezuno-deploy.sh" \
   "$bundle_dir/nodezuno-host-metrics.sh"
-
-write_email_worker_units() {
-  install -d -m 0750 /opt/nodezuno/worker-health
-  cat > /etc/systemd/system/nodezuno-email-worker.service <<'EOF'
-[Unit]
-Description=Process one bounded Nodezuno notification outbox pass
-After=nodezuno.service network-online.target
-Wants=network-online.target
-Requires=nodezuno.service
-RequiresMountsFor=/opt/nodezuno
-ConditionPathExists=/opt/nodezuno/runtime.env
-ConditionPathExists=/opt/nodezuno/config/.env.email-worker
-
-[Service]
-Type=oneshot
-EnvironmentFile=/opt/nodezuno/host.env
-ExecStart=/usr/bin/flock --exclusive --nonblock --conflict-exit-code 75 /run/lock/nodezuno-background.lock /usr/bin/docker compose --project-directory /opt/nodezuno --env-file /opt/nodezuno/runtime.env --file /opt/nodezuno/host-current/compose.yaml --profile operations run --rm --no-deps email-worker
-ExecStartPost=/usr/bin/touch /opt/nodezuno/worker-health/email-worker.last-success
-TimeoutStartSec=180
-Nice=10
-IOSchedulingClass=best-effort
-IOSchedulingPriority=7
-UMask=0077
-EOF
-
-  cat > /etc/systemd/system/nodezuno-email-worker.timer <<'EOF'
-[Unit]
-Description=Process the Nodezuno notification outbox every minute
-
-[Timer]
-OnBootSec=2min
-OnUnitActiveSec=1min
-RandomizedDelaySec=10s
-AccuracySec=5s
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOF
-
-  chmod 0644 \
-    /etc/systemd/system/nodezuno-email-worker.service \
-    /etc/systemd/system/nodezuno-email-worker.timer
-}
 
 write_payment_worker_units() {
   install -d -m 0750 /opt/nodezuno/worker-health
@@ -204,28 +155,21 @@ snapshot_worker_units() {
     fi
   done
 
-  systemctl stop nodezuno-email-worker.timer nodezuno-payment-worker.timer \
+  systemctl stop nodezuno-payment-worker.timer \
     >/dev/null 2>&1 || true
 }
 
 install_and_verify_worker_units() {
-  write_email_worker_units || return 1
   write_payment_worker_units || return 1
   systemctl daemon-reload || return 1
   systemctl reset-failed "${worker_units[@]}" >/dev/null 2>&1 || true
 
-  run_worker_and_verify \
-    nodezuno-email-worker.service \
-    /opt/nodezuno/worker-health/email-worker.last-success &&
     run_worker_and_verify \
       nodezuno-payment-worker.service \
       /opt/nodezuno/worker-health/payment-worker.last-success &&
     systemctl enable --now \
-      nodezuno-email-worker.timer \
       nodezuno-payment-worker.timer &&
-    systemctl is-enabled --quiet nodezuno-email-worker.timer &&
     systemctl is-enabled --quiet nodezuno-payment-worker.timer &&
-    systemctl is-active --quiet nodezuno-email-worker.timer &&
     systemctl is-active --quiet nodezuno-payment-worker.timer
 }
 
@@ -233,10 +177,8 @@ restore_worker_units() {
   local restore_activity="${1:-false}"
   local unit
   systemctl disable --now \
-    nodezuno-email-worker.timer \
     nodezuno-payment-worker.timer >/dev/null 2>&1 || true
   systemctl stop \
-    nodezuno-email-worker.service \
     nodezuno-payment-worker.service >/dev/null 2>&1 || true
 
   for unit in "${worker_units[@]}"; do
@@ -277,7 +219,6 @@ NODEZUNO_CADDY_LOG_GROUP="$(</opt/nodezuno/caddy-log-group)" \
 NODEZUNO_DELIVERABLE_BUCKET="$(<"$bundle_dir/deliverable-bucket")" \
 NODEZUNO_DELIVERABLE_KMS_KEY_ARN="$(<"$bundle_dir/deliverable-kms-key-arn")" \
 NODEZUNO_APP_ENV_FILE=/dev/null \
-NODEZUNO_EMAIL_ENV_FILE=/dev/null \
 NODEZUNO_PAYMENT_ENV_FILE=/dev/null \
 docker compose \
   --project-directory /opt/nodezuno \
@@ -307,13 +248,6 @@ if [[ -f "$secret_file" ]]; then
   previous_secret="$(mktemp /run/nodezuno-secret.previous.XXXXXX)"
   cp --preserve=mode "$secret_file" "$previous_secret"
   had_secret=true
-fi
-
-had_email_secret=false
-if [[ -f "$email_secret_file" ]]; then
-  previous_email_secret="$(mktemp /run/nodezuno-email-secret.previous.XXXXXX)"
-  cp --preserve=mode "$email_secret_file" "$previous_email_secret"
-  had_email_secret=true
 fi
 
 had_payment_secret=false
@@ -378,11 +312,6 @@ restore_files() {
     cp --preserve=mode "$previous_secret" "$secret_file"
   else
     rm -f "$secret_file"
-  fi
-  if [[ "$had_email_secret" = true ]]; then
-    cp --preserve=mode "$previous_email_secret" "$email_secret_file"
-  else
-    rm -f "$email_secret_file"
   fi
   if [[ "$had_payment_secret" = true ]]; then
     cp --preserve=mode "$previous_payment_secret" "$payment_secret_file"

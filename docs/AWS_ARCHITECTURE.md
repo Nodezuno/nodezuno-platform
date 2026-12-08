@@ -60,24 +60,23 @@ flowchart LR
 
 The public network can reach only Caddy on ports 80 and 443. The application
 port is exposed only on the private Docker network. Caddy receives no account,
-email, OAuth, signing, or API-key secrets.
+OAuth, signing, or API-key secrets.
 
 The host security group permits outbound TCP 80 and 443 only for package
-updates, AWS APIs, email delivery, OAuth, and certificate operations. Any
+updates, AWS APIs, OAuth, and certificate operations. Any
 future upstream that requires another public port needs an explicit reviewed
 rule instead of inheriting unrestricted egress.
 
 The host validates one exact SSM parameter and writes three root-only files.
-The web process receives the complete application environment. The email
-worker receives only its delivery, origin, review-link, and operator-mailbox
-values. The payment worker receives only payment mode, legal gate, confirmation,
-and Ethereum evidence-source values. Every application container runs as UID
+The web process receives the application environment. The payment worker
+receives only payment mode, legal gate, confirmation, and Ethereum
+evidence-source values. Email notification delivery is removed. Every application container runs as UID
 1001, drops every Linux capability, uses a read-only root filesystem, and
 writes only its SQLite data directory and bounded temporary memory.
 
 The three process roles use fixed, non-overlapping Docker subnets. A fail-closed
 `DOCKER-USER` rule allows IMDS only from the web-only egress subnet and drops metadata
-traffic from Caddy, email, payment, and any unrecognized container. The rule is
+traffic from Caddy, payment, and any unrecognized container. The rule is
 applied during bootstrap, before every deployment, before `nodezuno.service`,
 and after every Docker restart. The web process retains the host role only
 because it signs narrowly scoped S3 deliverable operations. This is an explicit
@@ -110,8 +109,8 @@ background-operation lock prevents scheduled SQLite backups and workers from
 overlapping migration, release backup, admission, or automatic image rollback.
 Worker unit files and timer states are snapshotted before activation. A release
 is final only after web and edge readiness, the required off-host backup,
-systemd ownership, one successful email pass, one successful payment pass, and
-both one-minute timers are proven. Only the activator then records image markers
+systemd ownership, one successful payment pass and its
+one-minute timer are proven. Only the activator then records image markers
 and publishes success. Any failure restores the previous bundle, application
 image, role environments, image markers, and worker schedule. Successful
 releases prune older application images and host bundles while retaining the
@@ -180,7 +179,7 @@ before worker nodes, load balancers, storage, public IP addresses, and logs.
 - No WAF because it cannot attach directly to this origin and there is no
   measured attack profile yet.
 - No Cognito migration because Better Auth already provides application-owned
-  email, Google, EVM, and Solana identity with database-backed sessions.
+  EVM and Solana wallet identity with database-backed sessions.
 - No customer-managed KMS key for EBS, database backups, Terraform state, or
   Parameter Store. A dedicated customer-managed KMS key is used only for
   customer deliverables because each released object must prove the exact

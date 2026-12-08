@@ -59,12 +59,10 @@ done
 files=()
 if [[ "$stream" = stdout || "$stream" = both ]]; then
   files+=("$NODEZUNO_LOCAL_ROOT/logs/web.stdout.log")
-  files+=("$NODEZUNO_LOCAL_ROOT/logs/email-worker.stdout.log")
   files+=("$NODEZUNO_LOCAL_ROOT/logs/payment-worker.stdout.log")
 fi
 if [[ "$stream" = stderr || "$stream" = both ]]; then
   files+=("$NODEZUNO_LOCAL_ROOT/logs/web.stderr.log")
-  files+=("$NODEZUNO_LOCAL_ROOT/logs/email-worker.stderr.log")
   files+=("$NODEZUNO_LOCAL_ROOT/logs/payment-worker.stderr.log")
 fi
 

@@ -12,18 +12,13 @@ const base = normalizeLocalOrigin(
 const statement =
   "Sign in to Nodezuno. This request does not create a transaction or cost gas.";
 
-const emailAddress = `auth-smoke-${crypto.randomUUID()}@nodezuno.local`;
-const emailSignup = await postAuth("/sign-up/email", {
+const disabledEmailSignup = await postAuth("/sign-up/email", {
   callbackURL: "/console",
-  email: emailAddress,
+  email: `auth-smoke-${crypto.randomUUID()}@nodezuno.local`,
   name: "Nodezuno auth smoke",
   password: "correct horse battery staple",
 });
-assert.equal(emailSignup.response.status, 200, JSON.stringify(emailSignup.payload));
-const emailCookie = sessionCookie(emailSignup.response);
-const emailSession = await applicationSession(emailCookie);
-assert.equal(emailSession.authMethod, "email");
-assert.equal(emailSession.contactEmail, emailAddress);
+assert.notEqual(disabledEmailSignup.response.status, 200, "Email signup must remain disabled.");
 
 const evm = privateKeyToAccount(
   "0x59c6995e998f97a5a0044976f7ad3f3b66c4c35f06bd5f61e92dca5dcf9e85c5",
@@ -96,7 +91,7 @@ assert.equal(solanaReplay.response.status, 401);
 
 console.log(
   JSON.stringify({
-    email: "signed-up-and-session-verified",
+    email: "signup-disabled",
     evm: "signature-verified-and-replay-rejected",
     solana: "signature-verified-and-replay-rejected",
   }),

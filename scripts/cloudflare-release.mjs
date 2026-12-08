@@ -12,7 +12,6 @@ const bootstrapConfig = path.join(repositoryRoot, "dist/server/wrangler.bootstra
 const expectedSecrets = [
   "BETTER_AUTH_SECRET",
   "RATE_LIMIT_SECRET",
-  "ZOHO_SMTP_PASSWORD",
   "REVIEW_CAPABILITY_SECRET",
 ];
 
@@ -68,11 +67,6 @@ function assertTargetConfig(config) {
     vars.NODEZUNO_PUBLIC_INDEXING === "false" &&
     vars.NODEZUNO_LEGAL_LAUNCH_APPROVED === "false" &&
     vars.NODEZUNO_STABLECOIN_PAYMENT_MODE === "disabled";
-  const zohoSmtpHosts = new Set([
-    "smtp.zoho.com", "smtp.zoho.eu", "smtp.zoho.in", "smtp.zoho.com.au",
-    "smtp.zoho.jp", "smtp.zoho.ca", "smtp.zoho.com.cn", "smtp.zoho.ae",
-    "smtp.zoho.sa",
-  ]);
 
   if (
     config.name !== "nodezuno-production" ||
@@ -81,8 +75,7 @@ function assertTargetConfig(config) {
     !productionDomain ||
     !productionD1 ||
     !privateDeliverables ||
-    !safeLaunchDefaults ||
-    !zohoSmtpHosts.has(vars.ZOHO_SMTP_HOST)
+    !safeLaunchDefaults
   ) {
     throw new Error("Generated Wrangler config does not match the reviewed production target or safe launch defaults.");
   }
@@ -262,7 +255,7 @@ async function main() {
     requireFlag("--confirm-bootstrap", "Bootstrap deploy creates the Worker script without its production domain route. Pass --confirm-bootstrap only after reviewing the release guide.");
   } else {
     requireFlag("--confirm-production", "This publishes code to the production Worker. Pass --confirm-production only after reviewing the release and rollback plan.");
-    requireFlag("--acknowledge-dashboard-config", "Confirm the Worker has the documented admin, email, canonical-origin, webhook and privacy configuration, and that CI is green, by passing --acknowledge-dashboard-config.");
+    requireFlag("--acknowledge-dashboard-config", "Confirm the Worker has the documented wallet-admin, canonical-origin, webhook and privacy configuration, and that CI is green, by passing --acknowledge-dashboard-config.");
   }
 
   runLocalReleaseChecks();
@@ -285,7 +278,7 @@ async function main() {
   }
 
   deploy();
-  process.stdout.write("Production Worker deployment completed. Verify /api/v1/live and /api/v1/ready, authentication, email delivery, private R2 access, and the Cloudflare deployment version before enabling any paid service.\n");
+  process.stdout.write("Production Worker deployment completed. Verify /api/v1/live and /api/v1/ready, wallet authentication, private R2 access, and the Cloudflare deployment version before enabling any paid service.\n");
 }
 
 main().catch((error) => {

@@ -6,12 +6,12 @@ retired RPC, node, explorer, gRPC, or developer-workspace products.
 
 ## Service boundaries
 
-- Public pages and first-party forms run through the Cloudflare Worker.
-- D1 stores accounts, security enquiries, retained legacy engagement records, payment history,
-  status content, notifications, and administrative history.
+- Public informational pages run through the Cloudflare Worker. No request intake is available.
+- D1 stores accounts, retained legacy engagement records, payment history,
+  status content, and administrative history.
 - Private R2 stores finalized deliverables. The Worker authorizes downloads.
-- Zoho SMTP sends account, contact, newsletter, and order notifications.
-- The scheduled Worker processes a bounded amount of outbox work per pass.
+- No contact collection or outbound messaging is configured. Historical request
+  and message records remain preserved in D1 and are not used by the application.
 - Manual Ethereum stablecoin payment handling is disabled by default. When
   explicitly approved and enabled, the customer submits a transaction hash,
   and an operator checks the transfer before recording a decision.
@@ -39,7 +39,7 @@ In Cloudflare, inspect:
 - Worker request count, CPU use, exceptions, and 1102 responses;
 - D1 storage, rows read/written, migration head, and query failures;
 - private R2 object count, storage, operation use, and unexpected growth;
-- scheduled event runs and notification backlog/age;
+- scheduled event runs;
 - Worker bindings, custom domain, release version, and secrets configuration.
 
 The presence of a deployment in the dashboard does not prove end-to-end
@@ -58,9 +58,6 @@ deployed, monitored, and supported by current evidence.
 
 ## Customer and payment operations
 
-- Security enquiries appear in the restricted admin area. An enquiry is not an
-  accepted engagement, written authorization, payment obligation, or approval
-  to test a system.
 - Never treat an entered transaction hash, screenshot, or block-explorer page
   as proof by itself. Confirm the Ethereum Mainnet token, recipient, exact
   amount, success, and finality, then record the manual decision.
@@ -75,14 +72,6 @@ deployed, monitored, and supported by current evidence.
 - Handle retained customer records only under their customer-specific accepted
   terms. Upload confidential deliverables only to the authorized record, and
   finalize them only after integrity and content review.
-
-## Email operations
-
-Zoho SMTP credentials are stored as platform secrets. The sender is
-`info@nodezuno.com`. A provider acceptance record is not proof of inbox
-delivery; inspect the actual mailbox during launch checks. Investigate stale
-outbox leases, repeated failures, and growing queue age without copying message
-bodies or private links into tickets or logs.
 
 ## Change and recovery boundaries
 

@@ -10,7 +10,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     assertSameOrigin(request);
     const admin = await requireFreshAdminRequest(request);
     const { id } = await context.params;
-    const finding = await adminUpdateFinding({ id, actorEmail: admin.email, body: await readJsonBody(request) });
+    const finding = await adminUpdateFinding({ id, actorEmail: admin.actorId, body: await readJsonBody(request) });
     return apiJson({ data: { finding }, requestId }, { requestId });
   } catch (error) { return responseFromError(error, requestId); }
 }

@@ -28,18 +28,21 @@ temporary plaintext was removed and its key is in macOS Keychain.
 
 The guarded no-route bootstrap created `nodezuno-production`. At the latest
 inspection, Worker version `d45da0b7-5112-489c-bfda-9bf3009f194c` was uploaded;
-the Worker has no routes, no `workers.dev` or preview hostname, and no
-scheduled jobs. The unrelated `path-to-moksha` Worker was left unchanged. The
-R2 bucket is private and empty, with `r2.dev` access disabled. Three required
-secrets are configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
-`REVIEW_CAPABILITY_SECRET`); `ZOHO_SMTP_PASSWORD` is missing, and the required
-`NODEZUNO_ADMIN_EMAILS` variable is not set. The zone currently has zero DNS
-records, so the public domain and TLS have not been verified. No Zoho SMTP
-delivery domain is configured in Cloudflare Email Sending.
+the Worker has no domain binding, routes, `workers.dev` or preview hostname,
+and no scheduled jobs. The unrelated `path-to-moksha` Worker was left
+unchanged. The R2 bucket is private and empty, with `r2.dev` access disabled.
+Three required secrets are configured (`BETTER_AUTH_SECRET`,
+`RATE_LIMIT_SECRET`, and `REVIEW_CAPABILITY_SECRET`). The zone currently has no
+DNS records, so the public domain and TLS have not been verified. The
+`NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is not configured; administration
+therefore remains fail-closed.
 
-The latest preflight recognizes all migrations as applied. It remains blocked
-only by missing `ZOHO_SMTP_PASSWORD`. Re-run the read-only preflight and inspect
-Worker settings before any release because account state can change.
+The latest Wrangler checks recognize all 36 migrations as applied, and the
+production D1 contains its application tables. The read-only preflight verifies
+account resource names and secret names, but it does not prove that the Worker
+domain, DNS, dashboard variables, administrator wallet, or external TLS are
+ready. Keep the public route disabled until those items are verified and the
+release owner records the evidence.
 
 ```sh
 pnpm run preflight:cloudflare
@@ -58,7 +61,7 @@ The Cloudflare Free plan is a low-cost, low-traffic starting point, not an SLA
 or production-scale promise. Workers Free allows 100,000 requests per day and
 10 ms of CPU per HTTP request and Cron invocation. Dynamic rendering and
 authentication may exceed that CPU ceiling. D1 quotas, R2 storage and
-operations, and the one-email-per-minute Cron are additional capacity limits.
+operations are additional capacity limits.
 Watch the account dashboards and be prepared to disable checkout or move to a
 paid runtime before limits become customer-impacting. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 
@@ -106,13 +109,13 @@ Before running a command that changes Cloudflare state:
 4. Verify the existing `nodezuno-deliverables` R2 bucket remains private.
    Do not enable `r2.dev`, a public custom domain, or public object access.
 5. Confirm the Worker has exactly the expected `DB` and `DELIVERABLES`
-   bindings and one-minute Cron trigger.
+   bindings. No scheduled notification worker is configured.
 
 The config attaches only the apex domain. If `www.nodezuno.com` is used,
 configure and verify an explicit redirect to the apex. Do not expose a second
 authentication origin.
 
-## 3. Secrets, authentication, and email
+## 3. Secrets and authentication
 
 Set values through the Cloudflare dashboard's protected secret interface or
 Wrangler's interactive `secret put` command. Never put secret values in
@@ -125,24 +128,15 @@ BETTER_AUTH_SECRET
 REVIEW_CAPABILITY_SECRET
 ```
 
-Set `NODEZUNO_ADMIN_EMAILS` to `info@nodezuno.com`, set the non-secret
-`ZOHO_SMTP_HOST` variable to the exact host shown in Zoho Mail settings, and
-add `ZOHO_SMTP_PASSWORD` as a protected Worker secret. Use a Zoho app-specific
-password if the mailbox has multi-factor authentication. The code fixes both
-the sender and Nodezuno operator-notification recipient to
-`info@nodezuno.com`. There is no mail webhook or claim of inbox-delivery
-confirmation. Zoho's SMTP acceptance is the strongest delivery state the
-application records. After deployment, verify account signup,
-verification, password reset, administrator login, and a controlled email
-receipt in the actual Zoho mailbox. Configure Google OAuth only if both
-Google credentials are set and callback URLs match the canonical origin. Keep
-public indexing off until content and launch approval are complete.
+Contact intake and outbound messaging are unavailable. Email/password
+authentication, account recovery, and newsletter routes and workers have been
+removed. Historical records remain in D1 for legal and data-integrity reasons;
+the application does not collect new contact details or send messages.
 
-Readiness must fail when required secrets, origins, admin identity, email
-configuration, D1, or R2 are missing. `NODEZUNO_ADMIN_EMAILS` must contain the
-verified administrator identity, normally `info@nodezuno.com`; confirm that
-mailbox ownership and actual sign-in before enabling the public route. Never
-weaken readiness to make the deployment appear healthy.
+Administrator access is wallet-based through
+`NODEZUNO_ADMIN_WALLET_ADDRESSES`; its default is empty, so administration
+remains fail-closed until an operator configures an allowlisted wallet. Keep public
+indexing off until content and launch approval are complete.
 
 ## 4. Data safety and migrations
 
@@ -181,7 +175,7 @@ forward corrective migration for data or schema fixes.
 
 ## 5. Deployment and external verification
 
-After the source, legal, identity, data, email, and binding gates pass, create
+After the source, legal, identity, data, and binding gates pass, create
 the Worker without exposing the production route, configure its secrets, and
 then publish the production route:
 
@@ -196,8 +190,8 @@ custom-domain route, or scheduled jobs. It does not apply D1 migrations,
 create the R2 bucket, or set secrets. The guarded production deploy publishes Worker code and static
 assets only after the remote D1 migrations, R2 binding, and required secret
 names are present. The dashboard acknowledgement is also confirmation that the
-admin allowlist, sender and operations email addresses, and webhook settings
-were checked and the release CI is green. Neither command approves payments.
+wallet administrator allowlist and webhook settings were checked and the
+release CI is green. Neither command approves payments.
 Verify the active Worker version and the custom domain in the Cloudflare
 dashboard. From a network outside the browser's machine, check:
 
@@ -209,9 +203,10 @@ https://nodezuno.com/api/v1/health
 ```
 
 Also verify TLS, canonical redirects, noindex behavior while indexing is off,
-authentication, customer order creation, email delivery, admin denial for a
-non-allowlisted account, private R2 upload/download authorization, and the
-scheduled outbox. Keep payment mode `disabled` during this smoke check. Never
+wallet authentication, engagement creation, admin denial for a
+non-allowlisted account, and private R2 upload/download authorization. No
+scheduled notification worker is configured. Keep payment mode `disabled`
+during this smoke check. Never
 send real funds to test checkout. After approval, manually enable
 `NODEZUNO_LEGAL_LAUNCH_APPROVED=true` and
 `NODEZUNO_STABLECOIN_PAYMENT_MODE=manual_ethereum`, then recheck readiness and
@@ -225,7 +220,7 @@ migrations or recover R2 objects.
 
 The Worker persists sampled application logs, redacts query strings, and does
 not persist per-invocation logs or traces. Keep logs free of request bodies,
-credentials, wallet recovery data, transaction claims, customer email, and
+credentials, wallet recovery data, transaction claims, historical contact data, and
 private review content. The current Wrangler sampling rate is 10 percent.
 Cloudflare's published Free Observability allowance is 0.5 GB of ingestion per
 day and seven-day retention; when the daily allowance is reached, new data is
@@ -234,17 +229,15 @@ not ingested until reset. The published pricing takes effect on December 1,
 plan change. [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
 
 At least daily during launch, inspect Worker requests, CPU, error 1102, D1
-rows read/written and database size, R2 storage and operation use, Cron runs,
-and notification outbox backlog/age. One Cron execution processes at most one
-email, about 1,440 per day if every scheduled run succeeds. D1 Free limits
+rows read/written and database size, and R2 storage and operation use.
+Customer messaging and notification processing are unavailable. D1 Free limits
 include 500 MB per database, 5 GB of account storage, 5 million rows read per
 day, 100,000 rows written per day, and 50 D1 queries per Worker invocation.
 R2 Standard has its own included storage and operation quotas. Review current
 limits in the Cloudflare dashboard before launch. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
 
 Before launch, record who receives operational alerts and how that person will
-respond to a failed login flow, Worker CPU exhaustion, database quota, email
-delivery delay, suspected data exposure, bad deployment, or payment dispute.
+respond to a failed login flow, Worker CPU exhaustion, database quota, suspected data exposure, bad deployment, or payment dispute.
 If there is no external monitor or alert path, mark it `BLOCKED`, not passed.
 
 ## 7. Release record
@@ -259,7 +252,7 @@ Worker version and deployment time (UTC):
 D1 database ID, migration head, export location, and recovery check:
 R2 private-access and recovery check:
 Origin, TLS, external health, and canonical redirect result:
-Authentication, admin denial, and email receipt result:
+Wallet authentication and administrator denial result:
 Payment mode and launch approval state:
 Free-plan limits reviewed and operational alert owner:
 Rollback version and incident contact:

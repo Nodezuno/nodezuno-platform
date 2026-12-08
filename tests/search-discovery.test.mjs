@@ -27,12 +27,6 @@ test("private previews block crawling and public launches protect private routes
     assert.ok(publicRules.rules.disallow.includes("/api"));
     assert.ok(publicRules.rules.disallow.includes("/console"));
     assert.ok(publicRules.rules.disallow.includes("/account"));
-    assert.ok(
-      publicRules.rules.disallow.includes("/community/newsletter/confirm"),
-    );
-    assert.ok(
-      publicRules.rules.disallow.includes("/community/newsletter/unsubscribe"),
-    );
   } finally {
     if (previous === undefined) delete process.env.NODEZUNO_PUBLIC_INDEXING;
     else process.env.NODEZUNO_PUBLIC_INDEXING = previous;

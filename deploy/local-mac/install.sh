@@ -10,7 +10,7 @@ SCRIPT_DIR="$(
 # shellcheck source=_common.sh
 . "$SCRIPT_DIR/_common.sh"
 
-admin_emails="${NODEZUNO_ADMIN_EMAILS:-}"
+admin_wallets="${NODEZUNO_ADMIN_WALLET_ADDRESSES:-}"
 node_request="${NODEZUNO_NODE_BIN:-}"
 pnpm_request="${NODEZUNO_PNPM_BIN:-}"
 port="${NODEZUNO_LOCAL_PORT:-3000}"
@@ -22,7 +22,7 @@ usage() {
     "Usage: bash deploy/local-mac/install.sh [options]" \
     "" \
     "Options:" \
-    "  --admin-email <email[,email]>  Required for the first install" \
+    "  --admin-wallet <address[,address]>  Optional wallet admin allowlist" \
     "  --node <absolute-path>         Node.js 22.18 or newer" \
     "  --pnpm <absolute-path>         pnpm 11.9.0" \
     "  --port <1024-65535>            Loopback port, default 3000" \
@@ -35,9 +35,9 @@ usage() {
 
 while (( $# > 0 )); do
   case "$1" in
-    --admin-email)
-      (( $# >= 2 )) || nodezuno_die "--admin-email requires a value."
-      admin_emails="$2"
+    --admin-wallet)
+      (( $# >= 2 )) || nodezuno_die "--admin-wallet requires a value."
+      admin_wallets="$2"
       shift 2
       ;;
     --node)
@@ -73,7 +73,7 @@ while (( $# > 0 )); do
   esac
 done
 
-validate_admin_emails() {
+validate_admin_wallets() {
   local value="$1"
   local address
   local old_ifs="$IFS"
@@ -82,16 +82,11 @@ validate_admin_emails() {
     "$value" != ,* && \
     "$value" != *, && \
     "$value" != *,,* ]] || \
-    nodezuno_die "Provide one or more comma-separated administrator mailboxes you control."
+    nodezuno_die "Provide comma-separated administrator wallet addresses without spaces."
   IFS=','
   for address in $value; do
-    [[ "$address" =~ ^[^@]+@[^@]+\.[^@.]+$ ]] || \
-      nodezuno_die "Administrator email format is invalid."
-    case "$address" in
-      *@example.com|*.example|*.invalid|*.test|*@localhost)
-        nodezuno_die "Administrator email must be a real operational mailbox."
-        ;;
-    esac
+    [[ "$address" =~ ^0x[[:xdigit:]]{40}$ || "$address" =~ ^[1-9A-HJ-NP-Za-km-z]{32,44}$ ]] || \
+      nodezuno_die "Administrator wallet address format is invalid."
   done
   IFS="$old_ifs"
 }
@@ -138,11 +133,7 @@ create_environment() {
     write_environment_line BETTER_AUTH_SECRET "$better_auth_secret"
     write_environment_line REVIEW_CAPABILITY_SECRET "$review_capability_secret"
     write_environment_line NODEZUNO_ORIGIN_SECRET ""
-    write_environment_line NODEZUNO_ADMIN_EMAILS "$admin_emails"
-    write_environment_line GOOGLE_CLIENT_ID ""
-    write_environment_line GOOGLE_CLIENT_SECRET ""
-    write_environment_line ZOHO_SMTP_HOST smtp.zoho.in
-    write_environment_line ZOHO_SMTP_PASSWORD ""
+    write_environment_line NODEZUNO_ADMIN_WALLET_ADDRESSES "$admin_wallets"
     write_environment_line NODEZUNO_STABLECOIN_PAYMENT_MODE disabled
     write_environment_line NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON ""
     write_environment_line NODEZUNO_PAYMENT_CONFIRMATIONS 12
@@ -190,11 +181,7 @@ upgrade_existing_environment() {
   if ! grep -q '^NODEZUNO_DOMAIN=' "$temporary_file"; then
     write_environment_line NODEZUNO_DOMAIN localhost >>"$temporary_file"
   fi
-  if ! grep -q '^ZOHO_SMTP_HOST=' "$temporary_file"; then
-    write_environment_line ZOHO_SMTP_HOST smtp.zoho.in >>"$temporary_file"
   fi
-  if ! grep -q '^ZOHO_SMTP_PASSWORD=' "$temporary_file"; then
-    write_environment_line ZOHO_SMTP_PASSWORD "" >>"$temporary_file"
   fi
   sed -i '' -e '/^RESEND_API_KEY=/d' -e '/^RESEND_WEBHOOK_SECRET=/d' \
     -e '/^AUTH_EMAIL_FROM=/d' -e '/^NODEZUNO_REVIEW_EMAIL=/d' "$temporary_file"
@@ -235,44 +222,6 @@ render_launch_agent() {
     "$NODEZUNO_LOCAL_ROOT" \
     "$NODEZUNO_LOCAL_ROOT/logs/web.stdout.log" \
     "$NODEZUNO_LOCAL_ROOT/logs/web.stderr.log"
-  plutil -lint "$temporary_plist" >/dev/null
-  mv "$temporary_plist" "$destination"
-  chmod 600 "$destination"
-}
-
-render_email_worker_launch_agent() {
-  local node_binary="$1"
-  local destination
-  local temporary_plist
-  destination="$(nodezuno_email_worker_plist_file)"
-  temporary_plist="$(mktemp "$NODEZUNO_LAUNCH_AGENTS_DIR/.nodezuno-email-worker.plist.XXXXXX")"
-  "$node_binary" -e '
-    const fs = require("node:fs");
-    const [source, destination, runner, root, stdout, stderr] = process.argv.slice(1);
-    const escapeXml = (value) => value
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll("\"", "&quot;")
-      .replaceAll("\x27", "&apos;");
-    const replacements = new Map([
-      ["@@RUNNER_PATH@@", runner],
-      ["@@RUNTIME_ROOT@@", root],
-      ["@@STDOUT_PATH@@", stdout],
-      ["@@STDERR_PATH@@", stderr],
-    ]);
-    let template = fs.readFileSync(source, "utf8");
-    for (const [token, value] of replacements) {
-      template = template.replaceAll(token, escapeXml(value));
-    }
-    fs.writeFileSync(destination, template, { mode: 0o600 });
-  ' \
-    "$SCRIPT_DIR/com.nodezuno.email-worker.plist.template" \
-    "$temporary_plist" \
-    "$NODEZUNO_LOCAL_ROOT/bin/run-email-worker" \
-    "$NODEZUNO_LOCAL_ROOT" \
-    "$NODEZUNO_LOCAL_ROOT/logs/email-worker.stdout.log" \
-    "$NODEZUNO_LOCAL_ROOT/logs/email-worker.stderr.log"
   plutil -lint "$temporary_plist" >/dev/null
   mv "$temporary_plist" "$destination"
   chmod 600 "$destination"
@@ -332,7 +281,7 @@ if [[ -e "$environment_file" ]]; then
   pnpm_binary="$(nodezuno_find_pnpm "${NODEZUNO_PNPM_BIN:-}")"
   nodezuno_note "Existing owner-only environment preserved."
 else
-  validate_admin_emails "$admin_emails"
+  validate_admin_wallets "$admin_wallets"
   [[ "$port" =~ ^[0-9]+$ ]] && (( port >= 1024 && port <= 65535 )) || \
     nodezuno_die "Port must be an integer from 1024 to 65535."
   node_binary="$(nodezuno_find_node "$node_request")"
@@ -349,7 +298,6 @@ nodezuno_assert_node_version "$node_binary"
 install -m 700 "$SCRIPT_DIR/run-web.sh" "$NODEZUNO_LOCAL_ROOT/bin/run-web"
 nodezuno_install_worker_runners
 render_launch_agent "$node_binary"
-render_email_worker_launch_agent "$node_binary"
 render_payment_worker_launch_agent "$node_binary"
 nodezuno_note "Installed launchd definition: $(nodezuno_plist_file)"
 

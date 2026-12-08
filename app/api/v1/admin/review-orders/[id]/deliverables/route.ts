@@ -23,7 +23,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
     const result = await createReviewDeliverableUpload({
       reviewOrderId: id,
-      actorEmail: admin.email,
+      actorEmail: admin.actorId,
       body: await readJsonBody(request),
     });
     return apiJson({ data: result, requestId }, { requestId, status: 201 });

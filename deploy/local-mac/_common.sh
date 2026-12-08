@@ -12,7 +12,6 @@ NODEZUNO_PROJECT_ROOT="$(
 )"
 
 NODEZUNO_LAUNCHD_LABEL="com.nodezuno.web"
-NODEZUNO_EMAIL_WORKER_LABEL="com.nodezuno.email-worker"
 NODEZUNO_PAYMENT_WORKER_LABEL="com.nodezuno.payment-worker"
 NODEZUNO_LOCAL_ROOT="${NODEZUNO_LOCAL_ROOT:-$HOME/Library/Application Support/Nodezuno}"
 NODEZUNO_LAUNCH_AGENTS_DIR="${NODEZUNO_LAUNCH_AGENTS_DIR:-$HOME/Library/LaunchAgents}"
@@ -30,12 +29,6 @@ nodezuno_plist_file() {
     "$NODEZUNO_LAUNCHD_LABEL"
 }
 
-nodezuno_email_worker_plist_file() {
-  printf '%s/%s.plist\n' \
-    "$NODEZUNO_LAUNCH_AGENTS_DIR" \
-    "$NODEZUNO_EMAIL_WORKER_LABEL"
-}
-
 nodezuno_payment_worker_plist_file() {
   printf '%s/%s.plist\n' \
     "$NODEZUNO_LAUNCH_AGENTS_DIR" \
@@ -44,10 +37,6 @@ nodezuno_payment_worker_plist_file() {
 
 nodezuno_service_target() {
   printf 'gui/%s/%s\n' "$(id -u)" "$NODEZUNO_LAUNCHD_LABEL"
-}
-
-nodezuno_email_worker_target() {
-  printf 'gui/%s/%s\n' "$(id -u)" "$NODEZUNO_EMAIL_WORKER_LABEL"
 }
 
 nodezuno_payment_worker_target() {
@@ -250,10 +239,6 @@ nodezuno_service_is_loaded() {
   launchctl print "$(nodezuno_service_target)" >/dev/null 2>&1
 }
 
-nodezuno_email_worker_is_loaded() {
-  launchctl print "$(nodezuno_email_worker_target)" >/dev/null 2>&1
-}
-
 nodezuno_payment_worker_is_loaded() {
   launchctl print "$(nodezuno_payment_worker_target)" >/dev/null 2>&1
 }
@@ -287,11 +272,9 @@ nodezuno_release_lock() {
 nodezuno_install_worker_runners() {
   # Install after supervised jobs stop so an old directory-lock runner cannot
   # overlap the first pass under the replacement kernel-lock implementation.
-  if nodezuno_email_worker_is_loaded || nodezuno_payment_worker_is_loaded; then
+  if nodezuno_payment_worker_is_loaded; then
     if cmp -s "$NODEZUNO_LOCAL_SCRIPT_DIR/runtime-lock.sh" \
         "$NODEZUNO_LOCAL_ROOT/bin/runtime-lock.sh" &&
-      cmp -s "$NODEZUNO_LOCAL_SCRIPT_DIR/run-email-worker.sh" \
-        "$NODEZUNO_LOCAL_ROOT/bin/run-email-worker" &&
       cmp -s "$NODEZUNO_LOCAL_SCRIPT_DIR/run-payment-worker.sh" \
         "$NODEZUNO_LOCAL_ROOT/bin/run-payment-worker"; then
       return 0
@@ -301,8 +284,6 @@ nodezuno_install_worker_runners() {
   fi
   install -S -m 700 "$NODEZUNO_LOCAL_SCRIPT_DIR/runtime-lock.sh" \
     "$NODEZUNO_LOCAL_ROOT/bin/runtime-lock.sh" || return 1
-  install -S -m 700 "$NODEZUNO_LOCAL_SCRIPT_DIR/run-email-worker.sh" \
-    "$NODEZUNO_LOCAL_ROOT/bin/run-email-worker" || return 1
   install -S -m 700 "$NODEZUNO_LOCAL_SCRIPT_DIR/run-payment-worker.sh" \
     "$NODEZUNO_LOCAL_ROOT/bin/run-payment-worker" || return 1
 }

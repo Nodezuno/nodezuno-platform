@@ -121,51 +121,6 @@ services:
     mem_limit: 256m
     cpus: 0.5
 
-  email-worker:
-    image: ${NODEZUNO_IMAGE:?Set NODEZUNO_IMAGE to an immutable ECR image digest}
-    pull_policy: missing
-    profiles:
-      - operations
-    env_file:
-      - ${NODEZUNO_EMAIL_ENV_FILE:-/opt/nodezuno/config/.env.email-worker}
-    environment:
-      NODEZUNO_BACKGROUND_WORKER_OWNER: systemd-single-host
-      NODEZUNO_DATABASE_DRIVER: sqlite
-      NODEZUNO_DEPLOYMENT_TOPOLOGY: single-host-sqlite
-      NODEZUNO_LOCAL_PREVIEW: "false"
-      NODEZUNO_PROCESS_ROLE: email-worker
-      NODEZUNO_RUNTIME: container
-      NODEZUNO_SQLITE_PATH: /var/lib/nodezuno/nodezuno.sqlite
-      NODEZUNO_WEB_REPLICA_COUNT: "1"
-    entrypoint:
-      - sh
-      - -c
-      - node scripts/preflight-deployment-topology.mjs email-worker && exec node scripts/process-notification-outbox.mjs --once
-    volumes:
-      - /opt/nodezuno/data:/var/lib/nodezuno
-    networks:
-      nodezuno-email-egress: {}
-    init: true
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=32m
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    pids_limit: 64
-    mem_limit: 192m
-    cpus: 0.25
-    logging:
-      driver: awslogs
-      options:
-        awslogs-region: ${AWS_REGION:?Set AWS_REGION}
-        awslogs-group: ${NODEZUNO_APP_LOG_GROUP:?Set NODEZUNO_APP_LOG_GROUP}
-        awslogs-stream: email-worker
-        awslogs-create-group: "false"
-        mode: non-blocking
-        max-buffer-size: 1m
-
   payment-worker:
     image: ${NODEZUNO_IMAGE:?Set NODEZUNO_IMAGE to an immutable ECR image digest}
     pull_policy: missing
@@ -215,7 +170,6 @@ services:
     image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
     pull_policy: missing
     environment:
-      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL:?Set CADDY_ACME_EMAIL}
       NODEZUNO_DOMAIN: ${NODEZUNO_DOMAIN:?Set NODEZUNO_DOMAIN}
     depends_on:
       nodezuno:
@@ -267,11 +221,6 @@ networks:
     ipam:
       config:
         - subnet: 172.29.243.0/28
-  nodezuno-email-egress:
-    name: nodezuno-email-egress
-    ipam:
-      config:
-        - subnet: 172.29.241.0/28
   nodezuno-payment-egress:
     name: nodezuno-payment-egress
     ipam:

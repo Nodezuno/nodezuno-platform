@@ -1,52 +1,13 @@
-import type {
-  NewsletterInput,
-  SubmissionInput,
-  SubmissionKind,
-} from "./contracts.ts";
 import { HttpProblem } from "./http.ts";
 import {
-  allowsLocalUnverifiedEmailAuthentication,
   allValuesAreDistinct,
-  constantTimeStringEqual,
-  isOperationalEmailAddress,
   isContainerRuntime,
   normalizeApplicationOrigin,
+  parseAdministratorWalletAllowlist,
   normalizedRuntimeSecret,
-  optionalEmailDeliveryConfigurationIsValid,
-  optionalNotificationDeliveryConfigurationIsValid,
-  optionalGoogleConfigurationIsValid,
   runtimeConfigurationSnapshot,
 } from "./runtime-config.ts";
 import { getDatabase } from "./database-binding.ts";
-import {
-  deterministicNotificationDeliveryId,
-  sealedNotificationPayload,
-} from "./notification-outbox.ts";
-export {
-  deterministicNotificationDeliveryId,
-  sealedNotificationPayload,
-} from "./notification-outbox.ts";
-export type SubmissionRecord = {
-  id: string;
-  kind: SubmissionKind;
-  status: "received" | "reviewing" | "closed" | "spam";
-  name: string;
-  email: string;
-  company: string;
-  teamType: string;
-  message: string;
-  sourcePath: string;
-  requestHash: string;
-  idempotencyKey: string;
-  createdAt: number;
-  updatedAt: number;
-};
-
-export type SubmissionSummary = Omit<
-  SubmissionRecord,
-  "requestHash" | "idempotencyKey"
->;
-
 export type PublicStatusService = {
   slug: string;
   name: string;
@@ -94,18 +55,6 @@ export async function checkDatabase(): Promise<boolean> {
       `SELECT
          (SELECT COUNT(*) FROM status_services) AS serviceCount,
          (SELECT COUNT(*) FROM chains) AS chainCount,
-         EXISTS(
-           SELECT submitted_by_account_id
-           FROM submissions LIMIT 1
-         ) AS submissionsAccessible,
-         EXISTS(SELECT 1 FROM submission_events LIMIT 1) AS eventsAccessible,
-         EXISTS(
-           SELECT confirmation_token_id, confirmation_token_hash,
-                  confirmation_requested_at, confirmation_expires_at,
-                  confirmed_at
-           FROM newsletter_subscriptions LIMIT 1
-         ) AS newsletterAccessible,
-         EXISTS(SELECT 1 FROM notification_outbox LIMIT 1) AS outboxAccessible,
          EXISTS(SELECT 1 FROM rate_limit_windows LIMIT 1) AS rateLimitsAccessible,
          EXISTS(SELECT 1 FROM status_incidents LIMIT 1) AS incidentsAccessible,
          EXISTS(SELECT 1 FROM status_incident_updates LIMIT 1) AS incidentUpdatesAccessible,
@@ -204,10 +153,6 @@ export async function checkDatabase(): Promise<boolean> {
     .first<{
       serviceCount: number;
       chainCount: number;
-      submissionsAccessible: number;
-      eventsAccessible: number;
-      newsletterAccessible: number;
-      outboxAccessible: number;
       rateLimitsAccessible: number;
       incidentsAccessible: number;
       incidentUpdatesAccessible: number;
@@ -233,10 +178,6 @@ export async function checkDatabase(): Promise<boolean> {
       row.serviceCount >= 6 &&
       row.chainCount >= 8 &&
       [
-        row.submissionsAccessible,
-        row.eventsAccessible,
-        row.newsletterAccessible,
-        row.outboxAccessible,
         row.rateLimitsAccessible,
         row.incidentsAccessible,
         row.incidentUpdatesAccessible,
@@ -276,7 +217,6 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
       databaseConnection,
       ingressBoundary,
       accessIdentity,
-      notificationDelivery,
       deliverableStorage,
     } = runtimeConfigurationSnapshot();
     return Boolean(
@@ -289,7 +229,6 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
         databaseConnection &&
         ingressBoundary &&
         accessIdentity &&
-        (notificationDelivery || process.env.NODEZUNO_LOCAL_PREVIEW === "true") &&
         (process.env.NODEZUNO_LOCAL_PREVIEW === "true" || deliverableStorage) &&
         (process.env.NODEZUNO_PUBLIC_INDEXING !== "true" ||
           process.env.NODEZUNO_LEGAL_LAUNCH_APPROVED === "true") &&
@@ -301,26 +240,18 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
     rateLimitSecret,
     betterAuthSecret,
     betterAuthUrl,
-    rawAdministratorEmails,
-    googleClientId,
-    googleClientSecret,
-    zohoSmtpHost,
-    zohoSmtpPassword,
     localPreview,
     reviewCapabilitySecret,
     deliverablesBucket,
+    administratorWallets,
   ] = await Promise.all([
     siteEnvironmentValue("RATE_LIMIT_SECRET"),
     siteEnvironmentValue("BETTER_AUTH_SECRET"),
     siteEnvironmentValue("BETTER_AUTH_URL"),
-    siteEnvironmentValue("NODEZUNO_ADMIN_EMAILS"),
-    siteEnvironmentValue("GOOGLE_CLIENT_ID"),
-    siteEnvironmentValue("GOOGLE_CLIENT_SECRET"),
-    siteEnvironmentValue("ZOHO_SMTP_HOST"),
-    siteEnvironmentValue("ZOHO_SMTP_PASSWORD"),
     siteEnvironmentValue("NODEZUNO_LOCAL_PREVIEW"),
     siteEnvironmentValue("REVIEW_CAPABILITY_SECRET"),
     siteDeliverablesBucket(),
+    siteEnvironmentValue("NODEZUNO_ADMIN_WALLET_ADDRESSES"),
   ]);
   const normalizedRateLimitSecret = normalizedRuntimeSecret(
     typeof rateLimitSecret === "string" ? rateLimitSecret : undefined,
@@ -335,17 +266,11 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
       ? reviewCapabilitySecret
       : undefined,
   );
-  const administratorEmails =
-    typeof rawAdministratorEmails === "string"
-      ? rawAdministratorEmails
-          .split(",")
-          .map((email) => email.trim().toLowerCase())
-          .filter(isOperationalEmailAddress)
-      : [];
-  const notificationDeliveryReady = optionalNotificationDeliveryConfigurationIsValid(
-    typeof zohoSmtpPassword === "string" ? zohoSmtpPassword : undefined,
-    typeof zohoSmtpHost === "string" ? zohoSmtpHost : undefined,
-  );
+  const administratorIdentityReady = parseAdministratorWalletAllowlist(
+    typeof administratorWallets === "string"
+      ? administratorWallets
+      : undefined,
+  ).size > 0;
   const deliverableStorageReady =
     localPreview === "true" || Boolean(deliverablesBucket);
   return Boolean(
@@ -362,30 +287,7 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
         betterAuthUrl,
         localPreview === "true",
       ) === betterAuthUrl &&
-      optionalGoogleConfigurationIsValid(
-        typeof googleClientId === "string" ? googleClientId : undefined,
-        typeof googleClientSecret === "string"
-          ? googleClientSecret
-          : undefined,
-      ) &&
-      optionalEmailDeliveryConfigurationIsValid(
-        typeof zohoSmtpPassword === "string" ? zohoSmtpPassword : undefined,
-        typeof zohoSmtpHost === "string" ? zohoSmtpHost : undefined,
-      ) &&
-      ((typeof zohoSmtpPassword === "string" &&
-        zohoSmtpPassword.trim().length > 0 &&
-        typeof zohoSmtpHost === "string" &&
-        zohoSmtpHost.trim().length > 0) ||
-        allowsLocalUnverifiedEmailAuthentication(
-          typeof betterAuthUrl === "string"
-            ? betterAuthUrl
-            : undefined,
-          typeof localPreview === "string"
-            ? localPreview
-            : undefined,
-        )) &&
-      administratorEmails.length > 0 &&
-      notificationDeliveryReady &&
+      administratorIdentityReady &&
       deliverableStorageReady &&
       stablecoinPayments.ready,
   );
@@ -453,112 +355,6 @@ function parseStringArray(value: string): string[] {
   }
 }
 
-export async function findSubmissionByIdempotency(
-  kind: SubmissionKind,
-  idempotencyKey: string,
-  providedDatabase?: D1Database,
-): Promise<SubmissionRecord | null> {
-  const db = providedDatabase ?? (await getDatabase());
-  const now = Date.now();
-  return (
-    (await db
-      .prepare(
-        `SELECT id, kind, status, name, email, company,
-                team_type AS teamType, message, source_path AS sourcePath,
-                request_hash AS requestHash, idempotency_key AS idempotencyKey,
-                created_at AS createdAt, updated_at AS updatedAt
-         FROM submissions
-         WHERE kind = ? AND idempotency_key = ? AND expires_at > ?
-         LIMIT 1`,
-      )
-      .bind(kind, idempotencyKey, now)
-      .first<SubmissionRecord>()) ?? null
-  );
-}
-
-export async function cleanupExpiredData(
-  providedDatabase?: D1Database,
-  now = Date.now(),
-): Promise<void> {
-  const db = providedDatabase ?? (await getDatabase());
-  await db.batch([
-    db
-      .prepare(
-        `DELETE FROM notification_outbox
-         WHERE entity_id IN (
-           SELECT id FROM submissions WHERE expires_at <= ?
-         )`,
-      )
-      .bind(now),
-    db
-      .prepare("DELETE FROM submissions WHERE expires_at <= ?")
-      .bind(now),
-    db
-      .prepare("DELETE FROM rate_limit_windows WHERE expires_at <= ?")
-      .bind(now),
-  ]);
-}
-
-export async function runRetentionMaintenance(options: {
-  actorEmail: string;
-  now?: number;
-}): Promise<{
-  expiredSubmissions: number;
-  expiredRateLimitWindows: number;
-}> {
-  const db = await getDatabase();
-  const now = options.now ?? Date.now();
-  const [submissionCount, rateLimitCount] = await Promise.all([
-    db
-      .prepare(
-        "SELECT COUNT(*) AS count FROM submissions WHERE expires_at <= ?",
-      )
-      .bind(now)
-      .first<{ count: number }>(),
-    db
-      .prepare(
-        "SELECT COUNT(*) AS count FROM rate_limit_windows WHERE expires_at <= ?",
-      )
-      .bind(now)
-      .first<{ count: number }>(),
-  ]);
-  const result = {
-    expiredSubmissions: submissionCount?.count ?? 0,
-    expiredRateLimitWindows: rateLimitCount?.count ?? 0,
-  };
-  await db.batch([
-    db
-      .prepare(
-        `DELETE FROM notification_outbox
-         WHERE entity_id IN (
-           SELECT id FROM submissions WHERE expires_at <= ?
-         )`,
-      )
-      .bind(now),
-    db
-      .prepare("DELETE FROM submissions WHERE expires_at <= ?")
-      .bind(now),
-    db
-      .prepare("DELETE FROM rate_limit_windows WHERE expires_at <= ?")
-      .bind(now),
-    db
-      .prepare(
-        `INSERT INTO admin_audit_events
-          (id, actor_email, action, entity_type, entity_id, before_json,
-           after_json, created_at)
-         VALUES (?, ?, 'retention.cleanup', 'system', 'website-backend',
-                 NULL, ?, ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        options.actorEmail,
-        JSON.stringify(result),
-        now,
-      ),
-  ]);
-  return result;
-}
-
 export async function consumeRateLimit(options: {
   scope: string;
   subjectHash: string;
@@ -615,520 +411,6 @@ export async function consumeRateLimit(options: {
     remaining: Math.max(0, options.limit - count),
     retryAfterSeconds,
   };
-}
-
-export async function persistSubmission(options: {
-  input: SubmissionInput;
-  idempotencyKey: string;
-  requestHash: string;
-  ipHash: string;
-  userAgentHash: string | null;
-  emailHash: string;
-  submittedByAccountId: string | null;
-  submittedByEmail: string | null;
-  now?: number;
-  database?: D1Database;
-}): Promise<{ record: SubmissionRecord; replayed: boolean }> {
-  const db = options.database ?? (await getDatabase());
-  const now = options.now ?? Date.now();
-  const id = crypto.randomUUID();
-  const eventId = crypto.randomUUID();
-  const outboxId = await deterministicNotificationDeliveryId(
-    "submission.received",
-    options.input.kind,
-    options.idempotencyKey,
-    options.requestHash,
-  );
-  const submissionPayload = await sealedNotificationPayload({
-    kind: options.input.kind,
-    submissionId: id,
-  });
-  const expiresAt = now + 730 * 24 * 60 * 60 * 1000;
-  const metadataJson = JSON.stringify({
-    utmSource: options.input.utmSource,
-    utmMedium: options.input.utmMedium,
-    utmCampaign: options.input.utmCampaign,
-  });
-
-  // Remove an expired row before attempting the unique idempotency insert.
-  // This keeps a reused key from producing a one-request persistence failure.
-  await cleanupExpiredData(db, now);
-
-  await db.batch([
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO submissions
-          (id, kind, status, name, email, email_hash, company, team_type,
-           message, source_path, metadata_json, consent_version, consented_at,
-           submitted_by_account_id, submitted_by_email, idempotency_key,
-           request_hash, ip_hash, user_agent_hash, created_at, updated_at,
-           expires_at)
-         VALUES (?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, '2026-07-17',
-                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        id,
-        options.input.kind,
-        options.input.name,
-        options.input.email,
-        options.emailHash,
-        options.input.company,
-        options.input.team,
-        options.input.message,
-        options.input.sourcePath,
-        metadataJson,
-        now,
-        options.submittedByAccountId,
-        options.submittedByEmail,
-        options.idempotencyKey,
-        options.requestHash,
-        options.ipHash,
-        options.userAgentHash,
-        now,
-        now,
-        expiresAt,
-      ),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO submission_events
-          (id, submission_id, event_type, actor_email, detail_json, created_at)
-         SELECT ?, ?, 'received', ?, '{}', ?
-         WHERE EXISTS (SELECT 1 FROM submissions WHERE id = ?)`,
-      )
-      .bind(eventId, id, options.submittedByEmail, now, id),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO notification_outbox
-          (id, delivery_id, topic, entity_id, state, attempts,
-           template_version, payload_json, payload_hash, available_at,
-           last_error, created_at, updated_at)
-         SELECT ?, ?, 'submission.received', ?, 'pending', 0,
-                'submission-received-operator-v1', ?, ?, ?, NULL, ?, ?
-         WHERE EXISTS (SELECT 1 FROM submissions WHERE id = ?)`,
-      )
-      .bind(
-        outboxId,
-        outboxId,
-        id,
-        submissionPayload.json,
-        submissionPayload.hash,
-        now,
-        now,
-        now,
-        id,
-      ),
-  ]);
-
-  const record = await findSubmissionByIdempotency(
-    options.input.kind,
-    options.idempotencyKey,
-    db,
-  );
-  if (!record) {
-    throw new HttpProblem(
-      503,
-      "submission_persistence_failed",
-      "The request could not be stored.",
-    );
-  }
-  if (record.requestHash !== options.requestHash) {
-    throw new HttpProblem(
-      409,
-      "idempotency_conflict",
-      "This Idempotency-Key was already used for a different request.",
-    );
-  }
-  return { record, replayed: record.id !== id };
-}
-
-export async function persistNewsletterSubscription(options: {
-  input: NewsletterInput;
-  emailHash: string;
-  confirmationTokenId: string;
-  confirmationTokenHash: string;
-  confirmationToken: string;
-  unsubscribeTokenHash: string;
-  unsubscribeToken: string;
-  now?: number;
-  database?: D1Database;
-}): Promise<{ id: string; state: "pending" | "subscribed" | "unsubscribed" }> {
-  const db = options.database ?? (await getDatabase());
-  const now = options.now ?? Date.now();
-  const confirmationExpiresAt = now + 72 * 60 * 60 * 1000;
-  const id = crypto.randomUUID();
-  const outboxId = await deterministicNotificationDeliveryId(
-    "newsletter.confirmation.requested",
-    options.confirmationTokenId,
-  );
-
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO newsletter_subscriptions
-          (id, email, email_hash, name, state, source_path, consent_version,
-           consented_at, confirmation_token_id, confirmation_token_hash,
-           confirmation_requested_at, confirmation_expires_at, confirmed_at,
-           unsubscribe_token_hash, created_at, updated_at, unsubscribed_at)
-         VALUES (?, ?, ?, ?, 'pending', ?, '2026-08-13', ?, ?, ?, ?, ?, NULL,
-                 ?, ?, ?, NULL)
-         ON CONFLICT(email) DO UPDATE SET
-           name = COALESCE(excluded.name, newsletter_subscriptions.name),
-           state = 'pending',
-           source_path = excluded.source_path,
-           consent_version = excluded.consent_version,
-           consented_at = excluded.consented_at,
-           confirmation_token_id = excluded.confirmation_token_id,
-           confirmation_token_hash = excluded.confirmation_token_hash,
-           confirmation_requested_at = excluded.confirmation_requested_at,
-           confirmation_expires_at = excluded.confirmation_expires_at,
-           confirmed_at = NULL,
-           unsubscribe_token_hash = excluded.unsubscribe_token_hash,
-           updated_at = excluded.updated_at,
-           unsubscribed_at = NULL
-         WHERE newsletter_subscriptions.state = 'unsubscribed'
-            OR (newsletter_subscriptions.state = 'pending'
-              AND (newsletter_subscriptions.confirmation_expires_at IS NULL
-                OR newsletter_subscriptions.confirmation_expires_at
-                  < excluded.confirmation_requested_at))`,
-      )
-      .bind(
-        id,
-        options.input.email,
-        options.emailHash,
-        options.input.name,
-        options.input.sourcePath,
-        now,
-        options.confirmationTokenId,
-        options.confirmationTokenHash,
-        now,
-        confirmationExpiresAt,
-        options.unsubscribeTokenHash,
-        now,
-        now,
-      ),
-    db
-      .prepare(
-        `INSERT INTO notification_outbox
-          (id, topic, entity_id, state, attempts, payload_json, available_at,
-           last_error, created_at, updated_at)
-         SELECT ?, 'newsletter.confirmation.requested', ?, 'pending', 0,
-                json_object(
-                  'confirmationPath', ?,
-                  'confirmationToken', ?,
-                  'emailHash', email_hash,
-                  'subscriptionId', id,
-                  'unsubscribePath', ?,
-                  'unsubscribeToken', ?
-                ),
-                ?, NULL, ?, ?
-         FROM newsletter_subscriptions
-         WHERE email = ? AND confirmation_token_id = ?`,
-      )
-      .bind(
-        outboxId,
-        options.confirmationTokenId,
-        `/community/newsletter/confirm?token=${encodeURIComponent(options.confirmationToken)}`,
-        options.confirmationToken,
-        `/community/newsletter/unsubscribe?token=${encodeURIComponent(options.unsubscribeToken)}`,
-        options.unsubscribeToken,
-        now,
-        now,
-        now,
-        options.input.email,
-        options.confirmationTokenId,
-      ),
-  ]);
-
-  const row = await db
-    .prepare(
-      `SELECT id, state
-       FROM newsletter_subscriptions
-       WHERE email = ?
-       LIMIT 1`,
-    )
-    .bind(options.input.email)
-    .first<{ id: string; state: "pending" | "subscribed" | "unsubscribed" }>();
-  if (!row) {
-    throw new HttpProblem(
-      503,
-      "subscription_persistence_failed",
-      "The subscription could not be stored.",
-    );
-  }
-  return row;
-}
-
-export type NewsletterConfirmationResult =
-  | "subscribed"
-  | "expired"
-  | "invalid";
-
-export async function confirmNewsletterSubscription(options: {
-  confirmationTokenId: string;
-  confirmationTokenHash: string;
-  now?: number;
-  database?: D1Database;
-}): Promise<NewsletterConfirmationResult> {
-  const db = options.database ?? (await getDatabase());
-  const now = options.now ?? Date.now();
-  const row = await db
-    .prepare(
-      `SELECT id, state,
-              confirmation_token_hash AS confirmationTokenHash,
-              confirmation_expires_at AS confirmationExpiresAt,
-              confirmed_at AS confirmedAt
-       FROM newsletter_subscriptions
-       WHERE confirmation_token_id = ?
-       LIMIT 1`,
-    )
-    .bind(options.confirmationTokenId)
-    .first<{
-      id: string;
-      state: "pending" | "subscribed" | "unsubscribed";
-      confirmationTokenHash: string | null;
-      confirmationExpiresAt: number | null;
-      confirmedAt: number | null;
-    }>();
-  const expectedHash = row?.confirmationTokenHash ?? "0".repeat(64);
-  const tokenMatches = constantTimeStringEqual(
-    expectedHash,
-    options.confirmationTokenHash,
-  );
-  if (!row || !tokenMatches) return "invalid";
-  if (row.state === "subscribed" && row.confirmedAt !== null) {
-    return "subscribed";
-  }
-  if (row.state !== "pending" || row.confirmationExpiresAt === null) {
-    return "invalid";
-  }
-  if (row.confirmationExpiresAt < now) return "expired";
-
-  const results = await db.batch([
-    db
-      .prepare(
-        `UPDATE newsletter_subscriptions
-         SET state = 'subscribed', confirmed_at = ?, updated_at = ?
-         WHERE id = ?
-           AND state = 'pending'
-           AND confirmation_token_id = ?
-           AND confirmation_expires_at >= ?`,
-      )
-      .bind(now, now, row.id, options.confirmationTokenId, now),
-    db
-      .prepare(
-        `SELECT state, confirmation_token_id AS confirmationTokenId,
-                confirmation_expires_at AS confirmationExpiresAt,
-                confirmed_at AS confirmedAt
-         FROM newsletter_subscriptions
-         WHERE id = ?
-         LIMIT 1`,
-      )
-      .bind(row.id),
-  ]);
-  const current = results[1]?.results?.[0] as
-    | {
-        state?: unknown;
-        confirmationTokenId?: unknown;
-        confirmationExpiresAt?: unknown;
-        confirmedAt?: unknown;
-      }
-    | undefined;
-  if (
-    current?.state === "subscribed" &&
-    current.confirmationTokenId === options.confirmationTokenId &&
-    typeof current.confirmedAt === "number"
-  ) {
-    return "subscribed";
-  }
-  if (
-    current?.state === "pending" &&
-    typeof current.confirmationExpiresAt === "number" &&
-    current.confirmationExpiresAt < now
-  ) {
-    return "expired";
-  }
-  return "invalid";
-}
-
-export async function unsubscribeNewsletter(
-  unsubscribeTokenHash: string,
-  now = Date.now(),
-  providedDatabase?: D1Database,
-): Promise<boolean> {
-  const db = providedDatabase ?? (await getDatabase());
-  const outboxId = await deterministicNotificationDeliveryId(
-    "newsletter.unsubscribe.requested",
-    unsubscribeTokenHash,
-  );
-  const results = await db.batch([
-    db
-      .prepare(
-        `UPDATE newsletter_subscriptions
-         SET state = 'unsubscribed', unsubscribed_at = ?, updated_at = ?
-         WHERE unsubscribe_token_hash = ?`,
-      )
-      .bind(now, now, unsubscribeTokenHash),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO notification_outbox
-          (id, topic, entity_id, state, attempts, payload_json, available_at,
-           last_error, created_at, updated_at)
-         SELECT
-           ?, 'newsletter.unsubscribe.requested', id, 'pending', 0, '{}',
-           ?, NULL, ?, ?
-         FROM newsletter_subscriptions
-         WHERE unsubscribe_token_hash = ?
-           AND state = 'unsubscribed'
-           AND updated_at = ?`,
-      )
-      .bind(
-        outboxId,
-        now,
-        now,
-        now,
-        unsubscribeTokenHash,
-        now,
-      ),
-    db
-      .prepare(
-        `SELECT id
-         FROM newsletter_subscriptions
-         WHERE unsubscribe_token_hash = ?
-           AND state = 'unsubscribed'
-           AND updated_at = ?
-         LIMIT 1`,
-      )
-      .bind(unsubscribeTokenHash, now),
-  ]);
-  return Boolean(results[2]?.results?.length);
-}
-
-export async function listSubmissionsForEmail(
-  email: string,
-): Promise<SubmissionSummary[]> {
-  const db = await getDatabase();
-  const normalizedEmail = email.trim().toLowerCase();
-  const now = Date.now();
-  const result = await db
-    .prepare(
-      `SELECT id, kind, status, name, email, company,
-              team_type AS teamType, message, source_path AS sourcePath,
-              created_at AS createdAt, updated_at AS updatedAt
-       FROM submissions
-       WHERE submitted_by_email = ? AND expires_at > ?
-       ORDER BY created_at DESC
-       LIMIT 50`,
-    )
-    .bind(normalizedEmail, now)
-    .all<SubmissionSummary>();
-  return result.results ?? [];
-}
-
-export async function listSubmissionsForAccount(
-  accountId: string,
-  providedDatabase?: D1Database,
-): Promise<SubmissionSummary[]> {
-  const db = providedDatabase ?? (await getDatabase());
-  const normalizedAccountId = accountId.trim();
-  if (!normalizedAccountId) return [];
-  const now = Date.now();
-  const result = await db
-    .prepare(
-      `SELECT id, kind, status, name, email, company,
-              team_type AS teamType, message, source_path AS sourcePath,
-              created_at AS createdAt, updated_at AS updatedAt
-       FROM submissions
-       WHERE submitted_by_account_id = ? AND expires_at > ?
-       ORDER BY created_at DESC
-       LIMIT 50`,
-    )
-    .bind(normalizedAccountId, now)
-    .all<SubmissionSummary>();
-  return result.results ?? [];
-}
-
-export async function listAdminSubmissions(
-  limit = 100,
-): Promise<SubmissionSummary[]> {
-  const safeLimit = Math.max(1, Math.min(100, Math.trunc(limit)));
-  const db = await getDatabase();
-  const now = Date.now();
-  const result = await db
-    .prepare(
-      `SELECT id, kind, status, name, email, company,
-              team_type AS teamType, message, source_path AS sourcePath,
-              created_at AS createdAt, updated_at AS updatedAt
-       FROM submissions
-       WHERE expires_at > ?
-       ORDER BY created_at DESC
-       LIMIT ?`,
-    )
-    .bind(now, safeLimit)
-    .all<SubmissionSummary>();
-  return result.results ?? [];
-}
-
-export async function updateSubmissionStatus(options: {
-  id: string;
-  status: SubmissionRecord["status"];
-  actorEmail: string;
-}): Promise<SubmissionSummary | null> {
-  const db = await getDatabase();
-  const now = Date.now();
-  const before = await db
-    .prepare(
-      "SELECT status FROM submissions WHERE id = ? AND expires_at > ? LIMIT 1",
-    )
-    .bind(options.id, now)
-    .first<{ status: string }>();
-  if (!before) return null;
-  const auditId = crypto.randomUUID();
-  const eventId = crypto.randomUUID();
-  await db.batch([
-    db
-      .prepare(
-        "UPDATE submissions SET status = ?, updated_at = ? WHERE id = ?",
-      )
-      .bind(options.status, now, options.id),
-    db
-      .prepare(
-        `INSERT INTO submission_events
-          (id, submission_id, event_type, actor_email, detail_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        eventId,
-        options.id,
-        `status.${options.status}`,
-        options.actorEmail,
-        JSON.stringify({ from: before.status, to: options.status }),
-        now,
-      ),
-    db
-      .prepare(
-        `INSERT INTO admin_audit_events
-          (id, actor_email, action, entity_type, entity_id, before_json,
-           after_json, created_at)
-         VALUES (?, ?, 'submission.status.update', 'submission', ?, ?, ?, ?)`,
-      )
-      .bind(
-        auditId,
-        options.actorEmail,
-        options.id,
-        JSON.stringify(before),
-        JSON.stringify({ status: options.status }),
-        now,
-      ),
-  ]);
-  return db
-    .prepare(
-      `SELECT id, kind, status, name, email, company,
-              team_type AS teamType, message, source_path AS sourcePath,
-              created_at AS createdAt, updated_at AS updatedAt
-       FROM submissions WHERE id = ? AND expires_at > ? LIMIT 1`,
-    )
-    .bind(options.id, now)
-    .first<SubmissionSummary>();
 }
 
 export async function updateStatusService(options: {

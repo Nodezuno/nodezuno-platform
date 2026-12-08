@@ -125,14 +125,9 @@ test("scope-based quotations and audit enquiries do not create legacy orders", a
   assert.match(pricingText, /written proposal/);
   assert.doesNotMatch(pricingText, /\$7,500|\$3,750|five business days/);
 
-  assert.match(salesText, /Tell us what you need to secure/);
-  assert.match(salesText, /A submission is an enquiry/);
-  assert.match(salesText, /Active testing requires written authorization/);
-  assert.match(salesText, /seed phrases, private keys, credentials/);
-  for (const field of ["name", "email", "company", "team", "message", "consent"]) {
-    assert.match(sales, new RegExp(`name="${field}"`));
-  }
-  assert.match(companyContact, /Let.s talk/);
+  assert.match(salesText, /Secure request intake is paused/);
+  assert.doesNotMatch(sales, /<form\b|name="email"/);
+  assert.match(companyContact, /Secure request intake is paused/);
   assert.doesNotMatch(companyContact, /fixed service order/);
 });
 
@@ -166,7 +161,7 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
   assert.equal(new URL(whitepaperResponse.headers.get("location"), "http://localhost").pathname, "/research");
 
   assert.match(press, /Approved media resources/);
-  assert.match(press, /Engagement enquiries accepted/);
+  assert.match(press, /Secure request intake is paused/);
   assert.match(press, /independent Web3 cybersecurity company/i);
   assert.match(press, /href="\/nodezuno-wordmark\.svg"/);
   assert.match(press, /href="\/sanjay-sudagani-founder\.webp"/);
@@ -178,13 +173,13 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
   assert.match(privacy, /Retention and deletion/);
   assert.match(privacy, /Counsel review required/);
 
-  assert.match(disclosure, /Report security concerns through a careful, private process/);
-  assert.match(disclosure, /Do not submit exploit code, credentials, keys/);
+  assert.match(disclosure, /does not collect vulnerability reports or contact information/);
+  assert.match(disclosure, /A protected disclosure channel is not available yet/);
   assert.match(disclosure, /No funded bounty or safe-harbor program is currently represented as active/);
 
-  assert.match(status, /Public website and enquiry availability/);
+  assert.match(status, /Public website and contact availability/);
 
-  assert.match(terms, /New work requires a written proposal and accepted terms/);
+  assert.match(terms, /No new work is accepted through this website/);
   assert.match(terms, /former fixed-price payment flow is closed/);
 
   assert.match(securityText, /Canonical: https:\/\/nodezuno\.com\/\.well-known\/security\.txt/);
@@ -250,7 +245,7 @@ test("unknown routes return the branded not-found experience", async () => {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
 });
 
-test("every canonical page renders and action routes expose bounded forms", async () => {
+test("every canonical page renders and paused action routes expose no forms", async () => {
   const allRoutes = getAllPagePaths();
   const redirects = allRoutes
     .map((path) => ({ path, target: permanentPublicRedirectTarget(`/${path}`) }))
@@ -283,11 +278,12 @@ test("every canonical page renders and action routes expose bounded forms", asyn
   ]);
   assert.equal(legacy.status, 308);
   assert.equal(new URL(legacy.headers.get("location"), "http://localhost").pathname, "/contact/sales");
-  assert.match(generalContact, /Let.s talk/);
+  assert.match(generalContact, /Secure request intake is paused/);
   assert.match(careers, /No role is currently posted/);
-  assert.match(disclosure, /Report security concerns through a careful, private process/);
-  assert.match(disclosure, /Do not submit exploit code, credentials, keys/);
-  assert.match(press, /Send the briefing request/);
+  assert.match(disclosure, /does not collect vulnerability reports or contact information/);
+  assert.match(disclosure, /A protected disclosure channel is not available yet/);
+  assert.match(press, /Secure request intake is paused/);
+  assert.doesNotMatch(generalContact + disclosure + press, /<form\b|mailto:/i);
 });
 
 test("legacy console permanently redirects to the review account", async () => {
@@ -304,10 +300,7 @@ test("every rendered internal link resolves and every page anchor exists", async
     "/",
     "/signup",
     "/login",
-    "/forgot-password",
     "/identity-required",
-    "/community/newsletter/confirm",
-    "/community/newsletter/unsubscribe",
     ...getAllPagePaths()
       .filter((path) => !permanentPublicRedirectTarget(`/${path}`))
       .map((path) => `/${path}`),
@@ -400,33 +393,12 @@ function escapeRegularExpression(value) {
 }
 
 test("API guards and image optimizer fail safely", async () => {
-  const [
-    invalidSubmission,
-    crossOrigin,
-    invalidChallenge,
-    externalImage,
-    missingDb,
-  ] =
+  const [removedIntake, invalidChallenge, externalImage, missingDb] =
     await Promise.all([
       render("/api/v1/submissions", {
         method: "POST",
-        headers: {
-          accept: "application/json",
-          "content-type": "application/json",
-          origin: "http://localhost",
-          "idempotency-key": "rendered-test-invalid-0001",
-        },
+        headers: { accept: "application/json", "content-type": "application/json" },
         body: JSON.stringify({ kind: "sales" }),
-      }),
-      render("/api/v1/submissions", {
-        method: "POST",
-        headers: {
-          accept: "application/json",
-          "content-type": "application/json",
-          origin: "https://evil.example",
-          "idempotency-key": "rendered-test-cross-origin",
-        },
-        body: JSON.stringify({}),
       }),
       render("/api/v1/abuse-challenge?purpose=invalid", {
         headers: { accept: "application/json" },
@@ -437,9 +409,7 @@ test("API guards and image optimizer fail safely", async () => {
       }),
     ]);
 
-  assert.equal(invalidSubmission.status, 403);
-  assert.equal((await invalidSubmission.clone().json()).code, "challenge_required");
-  assert.equal(crossOrigin.status, 403);
+  assert.equal(removedIntake.status, 404);
   assert.equal(invalidChallenge.status, 400);
   assert.equal(externalImage.status, 400);
   assert.equal(missingDb.status, 503);

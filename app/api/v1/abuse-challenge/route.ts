@@ -11,7 +11,6 @@ import {
 
 const purposes = new Set<AbuseChallengePurpose>([
   "submission",
-  "newsletter",
 ]);
 
 export async function GET(request: Request) {

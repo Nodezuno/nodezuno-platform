@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  allowsLocalUnverifiedEmailAuthentication,
+  allowsLoopbackLocalPreview,
   allValuesAreDistinct,
   containerDatabaseDriver,
   containerIngressMode,
@@ -10,9 +10,6 @@ import {
   normalizeSqliteDatabasePath,
   normalizedRuntimeSecret,
   optionalAccessIdentityConfigurationIsValid,
-  optionalEmailDeliveryConfigurationIsValid,
-  optionalGoogleConfigurationIsValid,
-  optionalNotificationDeliveryConfigurationIsValid,
   optionalPairIsComplete,
   runtimeConfigurationSnapshot,
 } from "../lib/server/runtime-config.ts";
@@ -32,7 +29,6 @@ const productionEnvironment = {
     "review-capability-prod-92d1f6a43b8c75e10f2a9d6c",
   NODEZUNO_ORIGIN_SECRET:
     "origin-gateway-prod-619a3f07c20e5d84b1e9c2f7",
-  NODEZUNO_ADMIN_EMAILS: "info@nodezuno.com",
   CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
   CLOUDFLARE_D1_DATABASE_ID:
     "11111111-1111-4111-8111-111111111111",
@@ -42,10 +38,6 @@ const productionEnvironment = {
     "https://nodezuno.cloudflareaccess.com",
   CF_ACCESS_AUDIENCE:
     "nodezuno-access-audience-5e84b619a3f07c20",
-  GOOGLE_CLIENT_ID: undefined,
-  GOOGLE_CLIENT_SECRET: undefined,
-  ZOHO_SMTP_HOST: "smtp.zoho.in",
-  ZOHO_SMTP_PASSWORD: "zoho-app-password-for-test",
   AWS_REGION: "ap-south-1",
   NODEZUNO_DELIVERABLE_BUCKET: "nodezuno-production-deliverables",
   NODEZUNO_DELIVERABLE_KMS_KEY_ARN:
@@ -61,12 +53,11 @@ test("container readiness accepts only a coherent production configuration", () 
       rateLimitSecret: true,
       reviewCapabilitySecret: true,
       secretIsolation: true,
-      administratorAllowlist: true,
+      administratorAllowlist: false,
       accountAuthentication: true,
       databaseConnection: true,
       ingressBoundary: true,
       accessIdentity: true,
-      notificationDelivery: true,
       deliverableStorage: true,
     });
 
@@ -107,34 +98,8 @@ test("container readiness accepts only a coherent production configuration", () 
     process.env.NODEZUNO_DOMAIN = "wrong.nodezuno.com";
     assert.equal(runtimeConfigurationSnapshot().publicOrigin, false);
     process.env.NODEZUNO_DOMAIN = productionEnvironment.NODEZUNO_DOMAIN;
-    delete process.env.ZOHO_SMTP_PASSWORD;
-    delete process.env.ZOHO_SMTP_HOST;
-    assert.equal(
-      runtimeConfigurationSnapshot().accountAuthentication,
-      false,
-    );
-    assert.equal(
-      runtimeConfigurationSnapshot().notificationDelivery,
-      false,
-    );
-
-    process.env.ZOHO_SMTP_PASSWORD = productionEnvironment.ZOHO_SMTP_PASSWORD;
-    process.env.ZOHO_SMTP_HOST = productionEnvironment.ZOHO_SMTP_HOST;
-    process.env.GOOGLE_CLIENT_ID = "configured-client";
-    delete process.env.GOOGLE_CLIENT_SECRET;
-    assert.equal(
-      runtimeConfigurationSnapshot().accountAuthentication,
-      false,
-    );
-
-    delete process.env.GOOGLE_CLIENT_ID;
-    process.env.NODEZUNO_ADMIN_EMAILS = "admin@example.com";
-    assert.equal(
-      runtimeConfigurationSnapshot().administratorAllowlist,
-      false,
-    );
-    process.env.NODEZUNO_ADMIN_EMAILS =
-      productionEnvironment.NODEZUNO_ADMIN_EMAILS;
+    assert.equal(runtimeConfigurationSnapshot().accountAuthentication, true);
+    assert.equal(runtimeConfigurationSnapshot().administratorAllowlist, false);
     delete process.env.CF_ACCESS_TEAM_DOMAIN;
     delete process.env.CF_ACCESS_AUDIENCE;
     assert.equal(
@@ -148,30 +113,6 @@ test("container readiness accepts only a coherent production configuration", () 
       false,
     );
   });
-});
-
-test("notification delivery configuration supports disabled and complete modes", () => {
-  assert.equal(
-    optionalNotificationDeliveryConfigurationIsValid(
-      undefined,
-      undefined,
-    ),
-    true,
-  );
-  assert.equal(
-    optionalNotificationDeliveryConfigurationIsValid(
-      productionEnvironment.ZOHO_SMTP_PASSWORD,
-      productionEnvironment.ZOHO_SMTP_HOST,
-    ),
-    true,
-  );
-  assert.equal(
-    optionalNotificationDeliveryConfigurationIsValid(
-      productionEnvironment.ZOHO_SMTP_PASSWORD,
-      undefined,
-    ),
-    false,
-  );
 });
 
 test("runtime secrets reject placeholders, whitespace, and low diversity", () => {
@@ -220,30 +161,16 @@ test("runtime secrets reject placeholders, whitespace, and low diversity", () =>
     true,
   );
   assert.equal(
-    allowsLocalUnverifiedEmailAuthentication(
+    allowsLoopbackLocalPreview(
       "http://localhost:3000",
       "true",
     ),
     true,
   );
   assert.equal(
-    allowsLocalUnverifiedEmailAuthentication(
+    allowsLoopbackLocalPreview(
       "https://nodezuno.com",
       "true",
-    ),
-    false,
-  );
-  assert.equal(
-    optionalGoogleConfigurationIsValid(
-      "replace-with-google-client",
-      "replace-with-google-secret",
-    ),
-    false,
-  );
-  assert.equal(
-    optionalEmailDeliveryConfigurationIsValid(
-      "replace-with-zoho-app-password",
-      "smtp.invalid",
     ),
     false,
   );

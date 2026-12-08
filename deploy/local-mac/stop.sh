@@ -31,5 +31,4 @@ stop_job() {
 failed=false
 stop_job "$(nodezuno_service_target)" "Nodezuno web service" || failed=true
 stop_job "$(nodezuno_payment_worker_target)" "Nodezuno payment worker" || failed=true
-stop_job "$(nodezuno_email_worker_target)" "Nodezuno email worker" || failed=true
 [[ "$failed" = false ]]

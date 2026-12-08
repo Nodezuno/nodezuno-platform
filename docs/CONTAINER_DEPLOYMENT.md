@@ -50,11 +50,9 @@ BETTER_AUTH_URL=https://nodezuno.com
 RATE_LIMIT_SECRET=<unique-random-secret>
 BETTER_AUTH_SECRET=<different-random-secret>
 REVIEW_CAPABILITY_SECRET=<third-random-secret>
-NODEZUNO_ADMIN_EMAILS=info@nodezuno.com
+NODEZUNO_ADMIN_WALLET_ADDRESSES=<comma-separated-wallet-addresses>
 NODEZUNO_LEGAL_LAUNCH_APPROVED=false
 NODEZUNO_PUBLIC_INDEXING=false
-ZOHO_SMTP_HOST=smtp.zoho.in
-ZOHO_SMTP_PASSWORD=<Zoho-app-password>
 NODEZUNO_STABLECOIN_PAYMENT_MODE=disabled
 NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON=
 NODEZUNO_PAYMENT_CONFIRMATIONS=12
@@ -68,9 +66,11 @@ be reused. Production stablecoin settlement requires an approved legal launch
 gate, exact HTTPS origins, `ethereum_mainnet` mode, and two or three valid
 dedicated Ethereum endpoints. Keep `NODEZUNO_LEGAL_LAUNCH_APPROVED=false` and
 `NODEZUNO_STABLECOIN_PAYMENT_MODE=disabled` until the gate is documented.
-Configure Google only with both OAuth values. The website does not expose a
-customer RPC, node, or explorer service. Ethereum endpoints in this container
-profile are reserved for optional payment verification only.
+Configure administrator access only through the wallet allowlist. Contact
+intake is unavailable until a secure channel is implemented.
+The website does not expose a customer RPC, node, or explorer service. Ethereum
+endpoints in this container profile are reserved for optional payment
+verification only.
 
 Payment RPC URLs and headers are secrets even though they query public-chain
 data. Public URLs must use HTTPS and may not contain credentials, queries, or
@@ -78,11 +78,7 @@ fragments. Private HTTP is allowed only on loopback, RFC 1918, or `.internal`
 hosts. Ethereum Mainnet stablecoin verification is the only payment
 implementation.
 
-Production notification delivery uses the Zoho host and app password. To
-disable the optional pipeline, leave both values blank. The sender and
-operational recipient are fixed to `info@nodezuno.com`. Successful SMTP
-acceptance is recorded, but the app has no provider callback and cannot prove
-inbox delivery.
+
 
 Secure deliverables are mandatory for a public container deployment. The
 bucket must block public access, enable versioning, require TLS and SSE-KMS
@@ -111,26 +107,10 @@ before admitting a new release. A migration or preflight failure prevents that
 release without making a later provider outage restart an otherwise healthy
 website.
 
-## Notification worker
+## Notification delivery
 
-The supplied Compose files define `email-worker` in the `operations` profile.
-It is a one-shot process, not another web replica. On the AWS host, run an
-immediate controlled pass through its installed unit:
-
-```bash
-sudo systemctl start nodezuno-email-worker.service
-sudo systemctl status nodezuno-email-worker.service
-```
-
-Run it from a scheduler every minute. The AWS release installs a systemd
-one-shot service and timer with an exclusive host lock. Each pass reads the
-same SQLite volume, processes at most 25 eligible rows, and exits. Do not run
-this worker with D1 REST: its configuration check requires
-`NODEZUNO_DATABASE_DRIVER=sqlite` and an absolute SQLite path.
-
-Zoho SMTP success records `accepted`, not inbox delivery. There is no
-provider callback. Monitor pending, processing with expired leases, accepted,
-and failed outbox states, and verify receipt directly in the Zoho mailbox.
+Outbound notification delivery is disabled. Historic outbox rows are retained
+for data integrity and are not processed.
 
 ## Stablecoin payment worker
 
@@ -189,7 +169,7 @@ file becomes available.
 
 A review cannot become `completed` until an available final report and
 manifest exist. Completion releases all available deliverables and queues the
-buyer lifecycle email. An authorized buyer download is a no-store redirect to
+buyer lifecycle notification. An authorized buyer download is a no-store redirect to
 a five-minute presigned GET pinned to the verified S3 object version. The S3
 bucket is not public, and the application must not return its object key or
 storage version in the public order projection.
@@ -210,8 +190,7 @@ curl --fail https://nodezuno.com/api/v1/ready
 curl --fail https://nodezuno.com/api/v1/status
 ```
 
-Do not enable public indexing until the intake, receipt, administrator login,
-email verification, password recovery, privacy, terms, responsible disclosure,
+Do not enable public indexing until the contact intake, wallet administration, privacy, terms, responsible disclosure,
 mobile layout, health, backup, and restore paths have been checked in the
 deployed environment.
 

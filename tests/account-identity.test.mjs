@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { accountIdentityFromHeaders } from "../lib/server/account-identity.ts";
 
-test("verified hosted identity retains its contact email for request ownership", async () => {
+test("verified hosted identity is represented without a duplicate contact field", async () => {
   const previous = {
     runtime: process.env.NODEZUNO_RUNTIME,
     legacy: process.env.NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY,
@@ -20,7 +20,6 @@ test("verified hosted identity retains its contact email for request ownership",
     );
     assert.deepEqual(identity, {
       authMethod: "chatgpt",
-      contactEmail: "owner@nodezuno.com",
       displayName: "Sanjay Sudagani",
       email: "owner@nodezuno.com",
       fullName: "Sanjay Sudagani",
