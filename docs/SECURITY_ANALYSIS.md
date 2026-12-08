@@ -1,0 +1,68 @@
+# Experimental isolated Solidity analysis
+
+## Maturity and scope
+
+This is an experimental local research tool, not a customer-facing scanning
+service. It uses Semgrep Community Edition `1.188.0` from a pinned OCI image
+digest and the Nodezuno-authored rules in
+[`security-analysis/solidity-review.yml`](../security-analysis/solidity-review.yml).
+It does not fetch Semgrep Registry rules. Semgrep's Rules License restricts its
+licensed rules to internal business use and does not allow making those rules
+available as a service. Slither is separately licensed under AGPLv3; neither
+its engine nor its rules are included in this runner. Reassess third-party
+licenses before exposing any analyzer to customer workloads.
+
+The initial rules identify three Solidity constructs for human review:
+`tx.origin`, `delegatecall`, and low-level `call`. A match is a low-confidence
+manual-review candidate, not a confirmed vulnerability, severity decision,
+audit conclusion, or assurance that unmatched code is safe.
+
+## Run locally
+
+Requirements: the pinned Node.js/pnpm toolchain, Docker Desktop or a compatible
+Docker daemon, and the Semgrep image already available locally. Pull the
+versioned image once; the runner uses only its pinned digest and refuses to
+pull an image during a scan.
+
+```sh
+docker pull semgrep/semgrep:1.188.0
+pnpm run security:analyze:solidity -- --target /absolute/path/to/project
+pnpm run security:analyze:solidity -- --target /absolute/path/to/project --output /private/path/solidity-review.json
+```
+
+The default timeout is four minutes and can be changed from 30 to 600 seconds
+with `--timeout-seconds`. The runner limits the input to 2,000 Solidity files,
+50 MiB total, and 4 MiB per file. It omits generated, dependency, build, and
+cache directories; skips symlinks and common secret-file extensions; and
+fails if there are no regular `.sol` files or if Semgrep reports parse/runtime
+errors. Output files are created without overwrite and with mode `0600`.
+
+## Isolation and data handling
+
+The source files are copied to a private temporary directory and mounted
+read-only. The container runs without network access, as a non-root UID, with a
+read-only root filesystem, all Linux capabilities dropped, `no-new-privileges`,
+and bounded CPU, memory, PIDs, and temporary storage. Semgrep metrics are
+disabled. The source code is parsed, not executed. The JSON report contains a
+source digest, file/line locations, rule identifiers, static messages, and
+low-confidence metadata. It does not include matched source lines or code
+snippets. The temporary directory is removed after the scan; an abrupt host
+termination can leave the private temporary directory for operator cleanup.
+
+These controls reduce exposure but do not make a Docker container a complete
+security boundary for hostile files. This runner has no database, customer
+artifact, report, or production-website integration. Do not upload its output
+as a confirmed finding without independent reproduction and human review.
+
+## Required next steps before product use
+
+- Review and expand rules with documented test cases and independent reviewers.
+- Verify false-positive and false-negative behavior across supported compiler
+  versions and project layouts.
+- Establish malware intake scanning, authorization evidence, per-engagement
+  isolation, cancellation, quotas, artifact retention, and audit-event capture.
+- Build a controlled job queue and connect normalized candidates to the
+  existing private finding workflow only after human validation.
+- Evaluate dynamic, fuzz, symbolic, formal, and other ecosystem-specific tools
+  one at a time, including maintenance, licensing, reproducibility, and
+  compute-cost review.

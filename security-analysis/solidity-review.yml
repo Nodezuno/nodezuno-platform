@@ -1,0 +1,32 @@
+rules:
+  - id: nodezuno.solidity.tx-origin-review
+    languages: [solidity]
+    message: "Manual review candidate: tx.origin participates in this expression. Check whether authorization or trust depends on the transaction origin."
+    severity: WARNING
+    pattern: tx.origin
+    metadata:
+      nodezuno_category: authorization
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.delegatecall-review
+    languages: [solidity]
+    message: "Manual review candidate: delegatecall is present. Trace target control, storage context, and caller authorization."
+    severity: WARNING
+    pattern: $TARGET.delegatecall(...)
+    metadata:
+      nodezuno_category: call_context
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.low-level-call-review
+    languages: [solidity]
+    message: "Manual review candidate: a low-level call is present. Check target trust, return-value handling, reentrancy, and state ordering."
+    severity: WARNING
+    patterns:
+      - pattern: $TARGET.call(...)
+      - pattern: $TARGET.call{...}(...)
+    metadata:
+      nodezuno_category: external_call
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
