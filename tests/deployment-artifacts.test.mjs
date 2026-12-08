@@ -131,6 +131,8 @@ test("active release docs and deployment samples use current company policy", as
     ]);
 
   assert.doesNotMatch(paymentState, /UPGRADE_ASSURANCE_COMMERCE|UPGRADE_ASSURANCE\.md/);
+  assert.match(paymentState, /historical compatibility documentation only/);
+  assert.match(paymentState, /New legacy fixed-price order\s+creation/);
   assert.match(containerGuide, /canonical production profile/);
   assert.match(awsArchitecture, /not the canonical production plan/);
   assert.match(awsCost, /not a current Nodezuno/);
