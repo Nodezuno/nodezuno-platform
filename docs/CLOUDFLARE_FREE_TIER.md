@@ -103,17 +103,18 @@ pnpm exec wrangler whoami
 The production D1 database is `nodezuno-production` in APAC with ID
 `e3b0411c-c751-4fbb-8e81-34fd1e607ca5`. Wrangler and the Cloudflare account
 have been verified against this identity. The production database contains
-the application schema through migration `0035`. The private
+the application schema through migration `0044`, applied on December 9, 2026. The private
 `nodezuno-deliverables` R2 bucket already exists. As checked on December 9,
 2026, D1 was 1,171,456 bytes and its prior 24-hour usage was 25,175 rows read
 and 1,014 rows written; R2 contained no objects or stored bytes. The zone has
 no DNS records and the Worker has no active routes. Confirm current state
 before release because usage and configuration can change.
 
-Migrations `0036` through `0044` are pending. Do not recreate the D1 database
-or R2 bucket and do not apply the full migration history. Export and review the
-exact pending migration set separately before applying it as a production
-database write:
+The nine migrations `0036` through `0044` are applied. A verified encrypted
+pre-migration export and isolated upgrade rehearsal are recorded in the
+production release guide. Do not recreate the D1 database or R2 bucket or
+reapply migration history. For a future migration, export and review the exact
+pending SQL separately before applying it as a production database write:
 
 ```sh
 pnpm run db:migrate:cloudflare
@@ -180,7 +181,7 @@ pnpm run bootstrap:cloudflare -- --confirm-bootstrap
 ```
 
 Before this, confirm the existing private R2 bucket, back up and apply the
-reviewed pending D1 migrations, and commit the release source. The bootstrap command
+the reviewed D1 migration set (already applied for release `01a74f2`), and commit the exact release source. The bootstrap command
 builds and validates the Worker, then uploads it with no public route and no
 scheduled job. The reviewed production configuration includes one daily
 advisory-feed Cron Trigger; it stays absent from this no-route bootstrap and
