@@ -62,4 +62,4 @@ Keep order, instruction, claim, receipt, and email states distinct. A submitted 
 
 In Cloudflare manual mode, use **payment instructions**, **transaction details submitted**, **manual check pending**, and **payment recorded after manual check**. Do not call an operator note an onchain verification receipt. In the separate automatic mode, the UI can describe finalized evidence as verified. Never display a token contract as a copyable recipient. Keep confirmation downloads private and `no-store`.
 
-Use the [Ethereum verifier runbook](../ETHEREUM_STABLECOIN_PAYMENTS.md) for evidence rules and the [commerce runbook](../UPGRADE_ASSURANCE_COMMERCE.md) for operational exceptions. Do not replace SQL transition guards with an in-memory status machine or edit historical records to make the flow appear complete.
+Use the [historical Ethereum payment runbook](../ETHEREUM_STABLECOIN_PAYMENTS.md) for evidence rules and the [data model](../DATA_MODEL.md) for retained-record compatibility. Do not replace SQL transition guards with an in-memory status machine or edit historical records to make the flow appear complete.

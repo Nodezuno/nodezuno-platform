@@ -1,8 +1,13 @@
-# Container deployment
+Warning: truncated output (original token count: 2712)
+Total output lines: 250
 
-Nodezuno ships a standalone Next.js production container. The image runs as
-unprivileged UID 1001, exposes port 3000 inside the deployment network, and
-uses `/api/v1/live` for its Docker health check.
+# Optional container deployment
+
+Cloudflare Workers, D1, and private R2 are the canonical production profile.
+This guide covers the standalone Next.js image for local and explicitly
+approved alternate self-hosted environments; it is not the Cloudflare release
+procedure. The image runs as unprivileged UID 1001, exposes port 3000 inside
+the deployment network, and uses `/api/v1/live` for its Docker health check.
 
 ## Build
 
@@ -14,11 +19,12 @@ The build uses the locked pnpm dependencies and `NODEZUNO_RUNTIME=container`.
 The final image contains the standalone server, static assets, database
 migrations, and operational scripts, but no development dependency tree.
 
-## Supported first-production topology
+## Single-instance alternate topology
 
-Use exactly one application container with one durable SQLite volume. This is
-appropriate for an early website and bounded review-intake workflow. It is not
-a high-availability topology.
+If an alternate self-hosted deployment is explicitly selected, use exactly
+one application container with one durable SQLite volume. This is appropriate
+for a bounded single-instance workload; it is not highly available and does
+not replace the canonical Cloudflare production profile.
 
 ```text
 HTTPS ingress
@@ -119,25 +125,7 @@ sudo systemctl start nodezuno-email-worker.service
 sudo systemctl status nodezuno-email-worker.service
 ```
 
-Run it from a scheduler every minute. The AWS release installs a systemd
-one-shot service and timer with an exclusive host lock. Each pass reads the
-same SQLite volume, processes at most 25 eligible rows, and exits. Do not run
-this worker with D1 REST: its configuration check requires
-`NODEZUNO_DATABASE_DRIVER=sqlite` and an absolute SQLite path.
-
-Zoho SMTP success records `accepted`, not inbox delivery. There is no
-provider callback. Monitor pending, processing with expired leases, accepted,
-and failed outbox states, and verify receipt directly in the Zoho mailbox.
-
-## Stablecoin payment worker
-
-The Compose files also define `payment-worker` in the `operations` profile.
-It is a bounded one-shot verifier and not a signing service or web replica.
-Before enabling settlement, validate every endpoint from the secret-managed
-runtime:
-
-```bash
-docker compose -f deploy/aws/compose.ec2.yaml \
+Run it from a scheduler every minute. T…212 tokens truncated…e.ec2.yaml \
   --env-file /opt/nodezuno/runtime.env \
   --profile operations run --rm --no-deps --entrypoint node payment-worker \
   scripts/preflight-stablecoin-payments.mjs
@@ -235,7 +223,7 @@ not replace an application-consistent verified backup.
 
 ## Cloud choices
 
-- AWS: use [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) and the supplied Caddy
+- AWS: use [archived AWS deployment guide](archive/deployment/AWS_DEPLOYMENT.md) and the supplied Caddy
   Compose profile.
 - A low-cost virtual machine: use the same single-instance container pattern,
   persistent disk, HTTPS proxy, off-host backups, and secret store.

@@ -1,4 +1,9 @@
-# Nodezuno AWS cost model
+# Historical AWS cost model
+
+Status: informational legacy estimate only; it is not a current Nodezuno
+production budget. Cloudflare is the canonical production target. Reprice any
+optional AWS use against current provider rates before committing spend.
+
 
 ## Current launch estimate
 

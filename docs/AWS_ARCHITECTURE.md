@@ -1,4 +1,12 @@
-# Nodezuno AWS architecture
+Warning: truncated output (original token count: 2840)
+Total output lines: 191
+
+# Historical AWS architecture reference
+
+Status: optional legacy infrastructure, not the canonical production plan.
+Nodezuno production targets Cloudflare Workers, D1, and private R2. This file
+is retained for compatibility review of the existing AWS deployment code.
+
 
 ## Decision
 
@@ -60,29 +68,7 @@ email, OAuth, signing, or API-key secrets.
 The host security group permits outbound TCP 80 and 443 only for package
 updates, AWS APIs, email delivery, OAuth, and certificate operations. Any
 future upstream that requires another public port needs an explicit reviewed
-rule instead of inheriting unrestricted egress.
-
-The host validates one exact SSM parameter and writes three root-only files.
-The web process receives the complete application environment. The email
-worker receives only its delivery, origin, review-link, and operator-mailbox
-values. The payment worker receives only payment mode, legal gate, confirmation,
-and Ethereum evidence-source values. Every application container runs as UID
-1001, drops every Linux capability, uses a read-only root filesystem, and
-writes only its SQLite data directory and bounded temporary memory.
-
-The three process roles use fixed, non-overlapping Docker subnets. A fail-closed
-`DOCKER-USER` rule allows IMDS only from the web-only egress subnet and drops metadata
-traffic from Caddy, email, payment, and any unrecognized container. The rule is
-applied during bootstrap, before every deployment, before `nodezuno.service`,
-and after every Docker restart. The web process retains the host role only
-because it signs narrowly scoped S3 deliverable operations. This is an explicit
-single-host launch boundary; the ECS scale profile replaces it with separate
-task roles.
-
-The application role may create, inspect, tag, and read only review objects
-under the deliverables bucket's `reviews/` prefix and may use only the dedicated
-deliverables KMS key. The bucket blocks public access, enforces bucket-owner
-control, TLS, SSE-KMS with the exact key, versioning, and the temporary upload
+rule instead of inheriting un…340 tokens truncated…rol, TLS, SSE-KMS with the exact key, versioning, and the temporary upload
 tag. An administrator first seals a filename, content type, byte length, and
 SHA-256 checksum in SQLite. The browser then uploads directly with a ten-minute
 presigned POST. The server accepts the object only after its size, checksum,
