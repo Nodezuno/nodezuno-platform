@@ -9,6 +9,9 @@ type Artifact = {
   sizeBytes: number;
   sha256: string;
   state: string;
+  scanStatus: "pending" | "clean" | "malicious" | "unscannable";
+  scanEngine: string | null;
+  scanVersion: string | null;
   createdAt: string;
   uploadedAt: string | null;
 };
@@ -79,7 +82,7 @@ export function EngagementArtifactPanel({
 
       await refresh();
       form.reset();
-      setNotice({ error: false, text: "Evidence uploaded and verified against its SHA-256 manifest." });
+      setNotice({ error: false, text: "Evidence uploaded and integrity-checked. It is quarantined until an administrator records a scan result." });
     } catch (error) {
       setNotice({ error: true, text: error instanceof Error ? error.message : "The evidence transfer failed." });
     } finally {
@@ -95,18 +98,49 @@ export function EngagementArtifactPanel({
       {audience === "owner" ? <form className="admin-deliverable-form" onSubmit={(event) => void upload(event)}>
         <label><span>Add an in-scope file (PDF, ZIP, JSON, or plain text; up to 90 MB)</span><input accept=".pdf,.zip,.json,.txt,application/pdf,application/zip,application/json,text/plain" disabled={pending} name="evidence" required type="file" /></label>
         <button className="button button-outline" disabled={pending} type="submit">{pending ? "Transferring…" : "Upload private evidence"}</button>
-        <small>Files are limited to 50 and 512 MB per engagement. Uploads are not automatically malware-scanned. Do not include credentials, private keys, seed phrases, or unrelated personal data.</small>
+        <small>Files are limited to 50 and 512 MB per engagement. They remain quarantined until an administrator scans them using an approved offline process and records a result. Do not open unscanned files. Never upload credentials, private keys, or seed phrases.</small>
       </form> : null}
       <div className="admin-table">
         {artifacts.map((artifact) => <article className="admin-row admin-review-order" key={artifact.id}>
           <div><strong>{artifact.fileName}</strong><small>{artifact.contentType} · {formatBytes(artifact.sizeBytes)}</small><small>SHA-256: {artifact.sha256}</small></div>
-          <p><strong>{artifact.state.replaceAll("_", " ")}</strong><br />Received {new Date(artifact.createdAt).toLocaleString()}</p>
-          {audience === "admin" ? <a className="button button-outline" href={`${base}/${artifact.id}/download`}>Download evidence</a> : <a className="button button-outline" href={`${base}/${artifact.id}/download`}>Download your file</a>}
+          <p><strong>{artifact.state.replaceAll("_", " ")}</strong><br />Scan: {artifact.scanStatus}{artifact.scanEngine ? ` · ${artifact.scanEngine} ${artifact.scanVersion ?? ""}` : ""}<br />Received {new Date(artifact.createdAt).toLocaleString()}</p>
+          {artifact.scanStatus === "clean" ? <a className="button button-outline" href={`${base}/${artifact.id}/download`}>{audience === "admin" ? "Download evidence" : "Download your file"}</a> : null}
+          {audience === "admin" && artifact.scanStatus === "pending" ? <div className="admin-deliverable-form">
+            <p>Quarantined file. Download only into an isolated scanner. Do not open it on a workstation. The recorded result is an operator attestation, not an automated scan.</p>
+            <a className="button button-outline" href={`${base}/${artifact.id}/scan-input`}>Download for isolated scan</a>
+            <form onSubmit={(event) => void attestScan(event, artifact)}>
+              <label><span>Scanner or engine</span><input name="engine" maxLength={120} required /></label>
+              <label><span>Engine version</span><input name="version" maxLength={80} required /></label>
+              <label><span>Recorded result</span><select name="result" defaultValue="clean"><option value="clean">Clean</option><option value="malicious">Malicious</option><option value="unscannable">Unscannable</option></select></label>
+              <label><span>SHA-256 scanned</span><input name="scannedSha256" pattern="[a-fA-F0-9]{64}" defaultValue={artifact.sha256} required /></label>
+              <button className="button button-outline" disabled={pending} type="submit">Record scan attestation</button>
+            </form>
+          </div> : null}
         </article>)}
         {artifacts.length === 0 ? <p className="admin-empty">No verified evidence files are available.</p> : null}
       </div>
     </section>
   );
+
+  async function attestScan(event: React.FormEvent<HTMLFormElement>, artifact: Artifact) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setPending(true);
+    setNotice(null);
+    try {
+      const response = await fetch(`${base}/${artifact.id}/scan`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ result: values.get("result"), engine: values.get("engine"), version: values.get("version"), scannedSha256: values.get("scannedSha256") }),
+      });
+      const body = await response.json() as { title?: string; detail?: string };
+      if (!response.ok) throw new Error(body.title ?? body.detail ?? "The scan result could not be recorded.");
+      await refresh();
+      setNotice({ error: false, text: "Scan result recorded against the stored file identity." });
+    } catch (error) {
+      setNotice({ error: true, text: error instanceof Error ? error.message : "The scan result could not be recorded." });
+    } finally { setPending(false); }
+  }
 }
 
 function hex(value: ArrayBuffer) {

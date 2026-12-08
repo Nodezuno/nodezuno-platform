@@ -43,6 +43,8 @@ const routeContracts = new Map(
     "admin/engagements/[id]": contract(["PATCH"], "admin", { body: "json", origin: "required" }),
     "admin/engagements/[id]/artifacts": contract(["GET"], "admin"),
     "admin/engagements/[id]/artifacts/[artifactId]/download": contract(["GET"], "admin"),
+    "admin/engagements/[id]/artifacts/[artifactId]/scan-input": contract(["GET"], "admin"),
+    "admin/engagements/[id]/artifacts/[artifactId]/scan": contract(["POST"], "admin", { body: "json", origin: "required" }),
     "admin/findings": contract(["GET"], "admin"),
     "admin/findings/[id]": contract(["PATCH"], "admin", { body: "json", origin: "required" }),
     "admin/engagements/[id]/findings": contract(["POST"], "admin", { body: "json", origin: "required" }),

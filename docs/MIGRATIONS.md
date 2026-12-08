@@ -128,8 +128,12 @@ private vulnerability records and immutable review events. Both are additive;
 `0031_security_reports.sql` adds versioned private reports, independent approval,
 and immutable customer publication consent records. `0032_security_engagement_artifacts.sql`
 adds owner-scoped artifact manifests, private-object identities, quota guards,
-and immutable transfer events. These migrations are additive and preserve all
-historical order and payment tables and evidence.
+and immutable transfer events. `0037_artifact_scan_quarantine.sql` adds a
+pending-by-default scan state and operator attestation evidence. Existing
+artifacts remain quarantined until an administrator records a result for the
+exact stored SHA-256. This migration does not install or claim an automated
+malware scanner. These migrations are additive and preserve all historical
+order and payment tables and evidence.
 
 ## Security and identity migrations 0033 through 0035
 

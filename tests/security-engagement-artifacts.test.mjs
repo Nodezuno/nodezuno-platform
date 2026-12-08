@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { createEngagement, createProject } from "../lib/server/engagements/index.ts";
-import { completeEngagementArtifact, downloadAdminEngagementArtifact, downloadEngagementArtifact, listAdminEngagementArtifacts, listEngagementArtifacts, MAX_ENGAGEMENT_ARTIFACT_BYTES, prepareEngagementArtifact, uploadEngagementArtifact } from "../lib/server/engagement-artifacts/index.ts";
+import { attestArtifactScan, completeEngagementArtifact, downloadAdminEngagementArtifact, downloadArtifactForScan, downloadEngagementArtifact, listAdminEngagementArtifacts, listEngagementArtifacts, MAX_ENGAGEMENT_ARTIFACT_BYTES, prepareEngagementArtifact, uploadEngagementArtifact } from "../lib/server/engagement-artifacts/index.ts";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
 
@@ -47,16 +47,29 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     assert.equal((await listEngagementArtifacts(engagement.id, owner)).length, 0);
     const verified = await completeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
     assert.equal(verified.state, "available");
+    assert.equal(verified.scanStatus, "pending");
     assert.equal((await listEngagementArtifacts(engagement.id, owner)).length, 1);
     await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: "other-account", bucket }), (error) => error?.status === 404);
+    await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket }), (error) => error?.status === 423 && error?.code === "artifact_quarantined");
+    await assert.rejects(downloadAdminEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorEmail: "reviewer@nodezuno.com", bucket }), (error) => error?.status === 423);
+    const scanInput = await downloadArtifactForScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", bucket });
+    assert.equal(scanInput.headers.get("content-type"), "application/octet-stream");
+    assert.deepEqual(new Uint8Array(await scanInput.arrayBuffer()), CONTENT);
+    const attestation = { result: "clean", engine: "Isolated AV", version: "2026.1", scannedSha256: SHA };
+    await assert.rejects(attestArtifactScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", body: { ...attestation, scannedSha256: "a".repeat(64) }, bucket }), (error) => error?.status === 422 && error?.code === "artifact_scan_hash_mismatch");
+    const scanResult = await attestArtifactScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", body: attestation, bucket });
+    assert.equal(scanResult.scanStatus, "clean");
+    await assert.rejects(db.prepare("UPDATE security_engagement_artifacts SET scan_status = 'pending', scan_engine = NULL, scan_version = NULL, scanned_sha256 = NULL, scanned_at = NULL, scanned_by_hash = NULL WHERE id = ?").bind(prepared.artifact.id).run(), /scan evidence invalid/);
     const response = await downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
     assert.deepEqual(new Uint8Array(await response.arrayBuffer()), CONTENT);
     assert.equal((await listAdminEngagementArtifacts(engagement.id)).length, 1);
+    await assert.rejects(downloadArtifactForScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", bucket }), (error) => error?.status === 409);
     const adminResponse = await downloadAdminEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorEmail: "reviewer@nodezuno.com", bucket });
     assert.equal(adminResponse.status, 200);
-    for (let attempt = 0; attempt < 19; attempt += 1) {
+    await db.prepare("DELETE FROM rate_limit_windows WHERE scope = 'security_artifact_owner_download'").run();
+    for (let attempt = 0; attempt < 20; attempt += 1) {
       await downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
     }
     await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket }), (error) => error?.status === 429 && error?.code === "rate_limit_exceeded");
