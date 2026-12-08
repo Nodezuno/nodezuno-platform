@@ -19,8 +19,10 @@ production command is acknowledged.
 Cloudflare inspection on December 8, 2026 confirmed the active `nodezuno.com`
 zone, the `nodezuno-production` D1 database, and the private
 `nodezuno-deliverables` R2 bucket. The D1 database currently reports zero
-tables, and no `nodezuno-production` Worker is deployed. The bucket has no
-application objects yet. These are live account observations; re-run the
+tables, no DNS records, and no `nodezuno-production` Worker is deployed
+(the only listed Worker is the unrelated `path-to-moksha` script). The R2
+bucket has no objects, no custom domain, and its managed `r2.dev` access is
+disabled. These are live account observations; re-run the
 read-only preflight before any release because account state can change.
 
 ```sh
