@@ -19,11 +19,12 @@ production command is acknowledged.
 Cloudflare inspection on December 8, 2026 confirmed the active `nodezuno.com`
 zone, the `nodezuno-production` D1 database
 (`e3b0411c-c751-4fbb-8e81-34fd1e607ca5`), and the private
-`nodezuno-deliverables` R2 bucket. D1 is 24 KiB and contains only Cloudflare
-internal tables: no application tables or applied application migrations.
-All 36 repository migrations (`0000` through `0035`) are pending. The account is
-on the Workers Free plan, and D1 Time Travel returns a current bookmark with a
-seven-day recovery window.
+`nodezuno-deliverables` R2 bucket. After the guarded migration run on December 8, 2026, D1 contained
+53 application tables and all 36 repository migrations (`0000` through
+`0035`) in its migration ledger. The account is on the Workers Free plan, and
+D1 Time Travel returns a current bookmark with a seven-day recovery window. A
+pre-migration export was encrypted and verified outside the repository; the
+temporary plaintext was removed and its key is in macOS Keychain.
 
 The guarded no-route bootstrap created `nodezuno-production`. At the latest
 inspection, Worker version `d45da0b7-5112-489c-bfda-9bf3009f194c` was uploaded;
@@ -36,8 +37,9 @@ secrets are configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
 records, so the public domain and TLS have not been verified. No Zoho SMTP
 delivery domain is configured in Cloudflare Email Sending.
 
-These are live account observations; re-run the read-only preflight and inspect
-the Worker settings before any release because account state can change.
+The latest preflight recognizes all migrations as applied. It remains blocked
+only by missing `ZOHO_SMTP_PASSWORD`. Re-run the read-only preflight and inspect
+Worker settings before any release because account state can change.
 
 ```sh
 pnpm run preflight:cloudflare

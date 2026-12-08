@@ -98,10 +98,11 @@ the following:
 
 The supported launch path is a fresh Cloudflare D1 database rather than an
 in-place pre-`0024` production upgrade. The configured Cloudflare production
-database is fresh and has no application tables; all current migrations remain
-unapplied. Follow
-[`CLOUDFLARE_PRODUCTION_RELEASE.md`](CLOUDFLARE_PRODUCTION_RELEASE.md) for
-backup, review, and release gates before applying them.
+database began as a fresh database and received migrations `0000` through
+`0035` on December 8, 2026, after a private encrypted export and an isolated
+36-migration rehearsal. Follow
+[`CLOUDFLARE_PRODUCTION_RELEASE.md`](CLOUDFLARE_PRODUCTION_RELEASE.md) for the
+current backup, review, and release gates.
 
 ## Additive migration 0025
 
