@@ -37,6 +37,7 @@ type DeliverableRow = {
   uploadedAt: number | null;
   releasedAt: number | null;
   revokedAt: number | null;
+  storageReclaimedAt: number | null;
 };
 
 const DELIVERABLE_SELECT = `SELECT
@@ -46,7 +47,8 @@ const DELIVERABLE_SELECT = `SELECT
   storage_etag AS storageEtag, storage_version_id AS storageVersionId,
   created_by_email AS createdByEmail,
   created_at AS createdAt, uploaded_at AS uploadedAt,
-  released_at AS releasedAt, revoked_at AS revokedAt
+  released_at AS releasedAt, revoked_at AS revokedAt,
+  storage_reclaimed_at AS storageReclaimedAt
   FROM review_deliverables`;
 
 export async function createReviewDeliverableUpload(options: {
@@ -67,15 +69,24 @@ export async function createReviewDeliverableUpload(options: {
   }
 
   const now = Date.now();
-  const staleUploads = await db.prepare(`SELECT object_key AS objectKey
+  const staleUploads = await db.prepare(`SELECT id, object_key AS objectKey
     FROM review_deliverables
     WHERE review_order_id = ? AND kind = ? AND state = 'upload_pending'
-      AND created_at <= ? LIMIT 20`).bind(order.id, input.kind, now - 30 * 60_000).all<{ objectKey: string }>();
+      AND created_at <= ? LIMIT 20`).bind(order.id, input.kind, now - 30 * 60_000).all<{ id: string; objectKey: string }>();
   await db.prepare(`UPDATE review_deliverables
     SET state = 'revoked', revoked_at = ?
     WHERE review_order_id = ? AND kind = ? AND state = 'upload_pending'
       AND created_at <= ?`).bind(now, order.id, input.kind, now - 30 * 60_000).run();
-  await Promise.all((staleUploads.results ?? []).map(({ objectKey }) => bucket.delete(objectKey).catch(() => undefined)));
+  await Promise.all((staleUploads.results ?? []).map(async ({ id, objectKey }) => {
+    try {
+      await bucket.delete(objectKey);
+      await db.prepare(`UPDATE review_deliverables SET storage_reclaimed_at = ?
+        WHERE id = ? AND state = 'revoked' AND storage_reclaimed_at IS NULL`)
+        .bind(now, id).run();
+    } catch {
+      // Failed deletion stays charged to the shared R2 storage budget.
+    }
+  }));
 
   const existing = await db.prepare(`${DELIVERABLE_SELECT}
     WHERE review_order_id = ? AND kind = ? AND state != 'revoked'
@@ -86,31 +97,39 @@ export async function createReviewDeliverableUpload(options: {
 
   const id = crypto.randomUUID();
   const objectKey = `reviews/${order.id}/${id}`;
-  const prepared = await db.batch([
-    db.prepare(`INSERT OR IGNORE INTO review_deliverables
-      (id, review_order_id, kind, state, object_key, file_name,
-       content_type, size_bytes, sha256, created_by_email, created_at)
-      VALUES (?, ?, ?, 'upload_pending', ?, ?, ?, ?, ?, ?, ?)`).bind(
-        id, order.id, input.kind, objectKey, input.fileName, input.contentType,
-        input.sizeBytes, input.sha256, options.actorEmail, now,
-      ),
-    db.prepare(`INSERT INTO admin_audit_events
-      (id, actor_email, action, entity_type, entity_id, before_json, after_json, created_at)
-      SELECT ?, ?, 'review_deliverable.prepare', 'review_deliverable', ?, NULL, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_deliverables
-        WHERE id = ? AND state = 'upload_pending' AND created_at = ?)`).bind(
-          crypto.randomUUID(), options.actorEmail, id,
-          JSON.stringify({
-            reviewOrderId: order.id,
-            kind: input.kind,
-            fileName: input.fileName,
-            contentType: input.contentType,
-            sizeBytes: input.sizeBytes,
-            sha256: input.sha256,
-          }),
-          now, id, now,
+  let prepared;
+  try {
+    prepared = await db.batch([
+      db.prepare(`INSERT OR IGNORE INTO review_deliverables
+        (id, review_order_id, kind, state, object_key, file_name,
+         content_type, size_bytes, sha256, created_by_email, created_at)
+        VALUES (?, ?, ?, 'upload_pending', ?, ?, ?, ?, ?, ?, ?)`).bind(
+          id, order.id, input.kind, objectKey, input.fileName, input.contentType,
+          input.sizeBytes, input.sha256, options.actorEmail, now,
         ),
-  ]);
+      db.prepare(`INSERT INTO admin_audit_events
+        (id, actor_email, action, entity_type, entity_id, before_json, after_json, created_at)
+        SELECT ?, ?, 'review_deliverable.prepare', 'review_deliverable', ?, NULL, ?, ?
+        WHERE EXISTS (SELECT 1 FROM review_deliverables
+          WHERE id = ? AND state = 'upload_pending' AND created_at = ?)`).bind(
+            crypto.randomUUID(), options.actorEmail, id,
+            JSON.stringify({
+              reviewOrderId: order.id,
+              kind: input.kind,
+              fileName: input.fileName,
+              contentType: input.contentType,
+              sizeBytes: input.sizeBytes,
+              sha256: input.sha256,
+            }),
+            now, id, now,
+          ),
+    ]);
+  } catch (error) {
+    if (/R2 application storage budget exceeded/i.test(String(error))) {
+      throw new HttpProblem(429, "r2_storage_budget_exceeded", "File storage is paused because Nodezuno reached its free-tier storage budget.");
+    }
+    throw error;
+  }
   if (Number(prepared[0]?.meta?.changes ?? 0) !== 1) {
     throw new HttpProblem(409, "deliverable_exists", "An active file already exists for this deliverable type.");
   }
@@ -132,6 +151,7 @@ export async function createReviewDeliverableUpload(options: {
       uploadedAt: null,
       releasedAt: null,
       revokedAt: null,
+      storageReclaimedAt: null,
     }),
     upload: {
       method: "PUT",

@@ -31,6 +31,20 @@ const MANAGED_ENVIRONMENT = [
 test("review deliverables stay private and pinned to verified R2 content", async (t) => {
   await withDeliverableDatabase(async ({ database }) => {
     const bucket = new MemoryR2Bucket();
+    const now = Date.now();
+    await database.batch(Array.from({ length: 80 }, (_, index) => database.prepare(`INSERT INTO r2_storage_budget_reservations
+      (id, object_key, size_bytes, created_at) VALUES (?, ?, 100000000, ?)`)
+      .bind(`legacy-budget-fixture-${index}`, `legacy-budget-fixture/${index}`, now)));
+    assert.equal(await database.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), 8000000000);
+    await assertHttpProblem(
+      createReviewDeliverableUpload({ reviewOrderId: ORDER_ID, actorEmail: ACTOR_EMAIL, body: validManifest(), bucket }),
+      429,
+      "r2_storage_budget_exceeded",
+    );
+    await database.batch(Array.from({ length: 80 }, (_, index) => database.prepare(`UPDATE r2_storage_budget_reservations
+      SET storage_reclaimed_at = ? WHERE id = ? AND storage_reclaimed_at IS NULL`)
+      .bind(now, `legacy-budget-fixture-${index}`)));
+    assert.equal(await database.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), 0);
 
     await t.test("rejects malformed or oversized upload manifests", async () => {
       const valid = validManifest();
@@ -83,6 +97,10 @@ test("review deliverables stay private and pinned to verified R2 content", async
       assert.equal(prepared.deliverable.sizeBytes, CONTENT.byteLength);
       assert.equal("objectKey" in prepared.deliverable, false);
       assert.equal("createdByEmail" in prepared.deliverable, false);
+      assert.equal(await database.prepare(`SELECT COUNT(*) AS count FROM r2_storage_budget_reservations
+        WHERE object_key = ? AND storage_reclaimed_at IS NULL`)
+        .bind(`reviews/${ORDER_ID}/${prepared.deliverable.id}`).first("count"), 1);
+      assert.equal(await database.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), CONTENT.byteLength);
       assert.equal(JSON.stringify(prepared).includes("nodezuno-deliverables"), false);
 
       await assertHttpProblem(

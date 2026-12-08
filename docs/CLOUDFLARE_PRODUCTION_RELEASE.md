@@ -52,8 +52,10 @@ release owner records the evidence.
 
 The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
 `0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`, and
-`0039_research_publication_workflow.sql`. Verify the isolated local D1 migration
-state before release; production remains at `0035`.
+`0039_research_publication_workflow.sql`, and
+`0040_r2_free_tier_storage_budget.sql`. Verify the isolated local D1 migration
+state before release; production remains at `0035` with five migrations
+pending.
 Do not deploy this candidate until those exact SQL files are reviewed and a new
 encrypted pre-migration export has been created and verified outside the
 repository.
@@ -251,10 +253,13 @@ limits are 500 MB per database, 5 GB account storage, 5 million rows read per
 day, and 100,000 rows written per day. Exceeding D1 daily row limits stops D1
 queries until reset. R2 Standard includes 10 GB-month storage, 1 million Class A
 operations, and 10 million Class B operations per month; usage beyond those
-allowances is billable. The current application enforces only per-engagement R2
-quotas, not an account-wide free-tier storage or operation budget. Keep customer
-uploads disabled until a global R2 budget cap and usage stop procedure are in
-place. Never use R2 Infrequent Access. Workers Free Observability stops ingestion
+allowances is billable. Migration `0040` adds a D1 reservation ledger with an
+8,000,000,000-byte cap across Nodezuno-managed evidence and deliverables. It
+counts pending and retained objects until deletion succeeds. It is not live
+until that migration is applied, and it does not meter R2 Class A/B operations
+or usage from other account workloads. Keep customer uploads disabled until
+the migration, operation stop controls, and account-wide usage monitoring are
+verified. Never use R2 Infrequent Access. Workers Free Observability stops ingestion
 at its 0.5 GB/day free allowance. The Cloudflare billing-usage API was not
 available to this connected credential, so inspect the Cloudflare dashboard for
 account-wide billable usage before each release. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Observability pricing](https://developers.cloudflare.com/observability/pricing/)

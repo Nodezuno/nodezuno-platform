@@ -5,8 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0039`. Production remains on
-`0035` until a separately reviewed release applies `0036` through `0039`.
+**Current repository sequence:** `0000` through `0040`. Production remains on
+`0035` until a separately reviewed release applies `0036` through `0040`.
 
 ## One migration authority
 
@@ -48,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0039` before the first application
+A new database can apply `0000` through `0040` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -173,6 +173,18 @@ citations, provenance and limitation fields, immutable lifecycle events, and
 independent review and publication states. Reviewed content is immutable, and
 public reads are limited to published records. It makes no research output or
 operational capacity claims.
+
+## R2 free-tier storage budget migration 0040
+
+`0040_r2_free_tier_storage_budget.sql` backfills a shared reservation ledger
+from legacy review deliverables and Web3 engagement evidence, then reserves
+new object bytes transactionally in D1. The hard application cap is 8,000,000,000
+bytes, leaving headroom below Cloudflare R2 Standard's 10 GB-month included
+storage. Reservations count pending, retained, and revoked objects until
+successful deletion is recorded. The migration does not meter R2 Class A/B
+operations or usage from other account workloads; keep uploads disabled until
+those account-wide free-tier controls and dashboard stop procedures are in
+place.
 
 ## Release verification
 

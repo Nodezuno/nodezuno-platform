@@ -78,15 +78,23 @@ export async function prepareEngagementArtifact(options: { engagementId: string;
   const id = crypto.randomUUID();
   const objectKey = `engagements/${options.engagementId}/${id}`;
   const actorHash = await privateHash("security-engagement-artifact-owner", options.accountId);
-  const inserted = await db.batch([
-    db.prepare(`INSERT INTO security_engagement_artifacts
-      (id, engagement_id, uploaded_by_account_id, object_key, file_name, content_type, size_bytes, sha256, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(id, options.engagementId, options.accountId, objectKey, fileName, contentType, sizeBytes, sha256, now),
-    db.prepare(`INSERT INTO security_engagement_artifact_events (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
-      VALUES (?, ?, 'upload_prepared', ?, ?, ?)`)
-      .bind(crypto.randomUUID(), id, actorHash, JSON.stringify({ fileName, contentType, sizeBytes, sha256 }), now),
-  ]);
+  let inserted;
+  try {
+    inserted = await db.batch([
+      db.prepare(`INSERT INTO security_engagement_artifacts
+        (id, engagement_id, uploaded_by_account_id, object_key, file_name, content_type, size_bytes, sha256, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(id, options.engagementId, options.accountId, objectKey, fileName, contentType, sizeBytes, sha256, now),
+      db.prepare(`INSERT INTO security_engagement_artifact_events (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
+        VALUES (?, ?, 'upload_prepared', ?, ?, ?)`)
+        .bind(crypto.randomUUID(), id, actorHash, JSON.stringify({ fileName, contentType, sizeBytes, sha256 }), now),
+    ]);
+  } catch (error) {
+    if (/R2 application storage budget exceeded/i.test(String(error))) {
+      throw new HttpProblem(429, "r2_storage_budget_exceeded", "File storage is paused because Nodezuno reached its free-tier storage budget.");
+    }
+    throw error;
+  }
   if (Number(inserted[0]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(503, "artifact_unavailable", "The evidence upload could not be prepared.");
   return {
     artifact: { id, fileName, contentType, sizeBytes, sha256, state: "upload_pending", createdAt: new Date(now).toISOString() },

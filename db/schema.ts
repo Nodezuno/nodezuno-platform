@@ -498,6 +498,70 @@ export const securityReportPublications = sqliteTable(
   ],
 );
 
+export const securityEngagementArtifacts = sqliteTable(
+  "security_engagement_artifacts",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id").notNull().references(
+      () => securityEngagements.id, { onDelete: "restrict" },
+    ),
+    uploadedByAccountId: text("uploaded_by_account_id").notNull(),
+    state: text("state").notNull().default("upload_pending"),
+    objectKey: text("object_key").notNull(),
+    fileName: text("file_name").notNull(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    storageEtag: text("storage_etag"),
+    storageVersionId: text("storage_version_id"),
+    createdAt: integer("created_at").notNull(),
+    uploadedAt: integer("uploaded_at"),
+    revokedAt: integer("revoked_at"),
+    storageReclaimedAt: integer("storage_reclaimed_at"),
+    scanStatus: text("scan_status").notNull().default("pending"),
+    scanEngine: text("scan_engine"),
+    scanVersion: text("scan_version"),
+    scannedSha256: text("scanned_sha256"),
+    scannedAt: integer("scanned_at"),
+    scannedByHash: text("scanned_by_hash"),
+  },
+  (table) => [
+    check("security_engagement_artifacts_state_check", sql`${table.state} IN ('upload_pending','available','revoked')`),
+    check("security_engagement_artifacts_content_type_check", sql`${table.contentType} IN ('application/pdf','application/zip','application/json','text/plain')`),
+    check("security_engagement_artifacts_size_check", sql`${table.sizeBytes} BETWEEN 1 AND 94371840`),
+    check("security_engagement_artifacts_sha_check", sql`length(${table.sha256}) = 64 AND ${table.sha256} NOT GLOB '*[^a-f0-9]*'`),
+    uniqueIndex("security_engagement_artifacts_object_key_unique").on(table.objectKey),
+    index("security_engagement_artifacts_engagement_created_idx").on(table.engagementId, table.createdAt),
+  ],
+);
+
+export const r2StorageBudgetReservations = sqliteTable(
+  "r2_storage_budget_reservations",
+  {
+    id: text("id").primaryKey(),
+    objectKey: text("object_key").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdAt: integer("created_at").notNull(),
+    storageReclaimedAt: integer("storage_reclaimed_at"),
+  },
+  (table) => [
+    uniqueIndex("r2_storage_budget_reservations_object_key_unique").on(table.objectKey),
+    index("r2_storage_budget_reservations_active_idx").on(table.storageReclaimedAt, table.createdAt),
+  ],
+);
+
+export const r2StorageBudgetUsage = sqliteTable(
+  "r2_storage_budget_usage",
+  {
+    id: integer("id").primaryKey(),
+    reservedBytes: integer("reserved_bytes").notNull(),
+  },
+  (table) => [
+    check("r2_storage_budget_usage_singleton_check", sql`${table.id} = 1`),
+    check("r2_storage_budget_usage_bytes_check", sql`${table.reservedBytes} >= 0`),
+  ],
+);
+
 export const rateLimitWindows = sqliteTable(
   "rate_limit_windows",
   {
@@ -1354,6 +1418,7 @@ export const reviewDeliverables = sqliteTable(
     uploadedAt: integer("uploaded_at"),
     releasedAt: integer("released_at"),
     revokedAt: integer("revoked_at"),
+    storageReclaimedAt: integer("storage_reclaimed_at"),
   },
   (table) => [
     check("review_deliverables_kind_check", sql`${table.kind} IN ('final_report', 'evidence_archive', 'manifest')`),

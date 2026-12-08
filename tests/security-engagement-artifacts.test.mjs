@@ -39,7 +39,22 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
       await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: bad, bucket }), (error) => error?.status === 422);
     }
     assert.equal(bucket.objects.size, 0);
+    await db.batch(Array.from({ length: 80 }, (_, index) => db.prepare(`INSERT INTO r2_storage_budget_reservations
+      (id, object_key, size_bytes, created_at) VALUES (?, ?, 100000000, ?)`)
+      .bind(`budget-fixture-${index}`, `budget-fixture/${index}`, now)));
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), 8000000000);
+    await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: manifest, bucket }),
+      (error) => error?.status === 429 && error?.code === "r2_storage_budget_exceeded");
+    await db.batch(Array.from({ length: 80 }, (_, index) => db.prepare(`UPDATE r2_storage_budget_reservations
+      SET storage_reclaimed_at = ? WHERE id = ? AND storage_reclaimed_at IS NULL`)
+      .bind(now, `budget-fixture-${index}`)));
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), 0);
     const prepared = await prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: manifest, bucket });
+    const reservation = await db.prepare(`SELECT size_bytes AS sizeBytes, storage_reclaimed_at AS storageReclaimedAt
+      FROM r2_storage_budget_reservations WHERE object_key = ?`).bind(`engagements/${engagement.id}/${prepared.artifact.id}`).first();
+    assert.equal(reservation.sizeBytes, CONTENT.byteLength);
+    assert.equal(reservation.storageReclaimedAt, null);
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), CONTENT.byteLength);
     assert.equal(prepared.upload.method, "PUT");
     assert.equal("objectKey" in prepared.artifact, false);
     await assert.rejects(uploadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, contentLength: "1", contentType: manifest.contentType, sha256: SHA, body: new Response(CONTENT).body, bucket }), (error) => error?.code === "artifact_manifest_mismatch");
@@ -77,6 +92,7 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     const abandonedReclaimedAt = await db.prepare("SELECT storage_reclaimed_at FROM security_engagement_artifacts WHERE id = ?")
       .bind(abandoned.artifact.id).first("storage_reclaimed_at");
     assert.equal(typeof abandonedReclaimedAt, "number", "confirmed cleanup releases quota for an expired incomplete upload");
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), CONTENT.byteLength * 2, "successful cleanup releases only the abandoned object's shared reservation");
     assert.equal(await bucket.head(abandonedKey), null);
     await db.prepare("DELETE FROM rate_limit_windows WHERE scope = 'security_artifact_owner_download'").run();
     for (let attempt = 0; attempt < 20; attempt += 1) {
