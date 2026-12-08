@@ -254,7 +254,7 @@ Monitor:
 
 Logs must use claim and order identifiers only where operationally required.
 Do not log the Telegram username, private portal capability, RPC URL or header,
-notification content, or wallet signing material.
+or wallet signing material.
 
 ## Database records
 
@@ -287,8 +287,8 @@ launch workflow. A higher-throughput commercial payment system requires a new
 attribution scheme and migration before the namespace approaches exhaustion.
 
 Backups and restore exercises must include all payment tables and the associated
-order, event, audit, and lifecycle-notification records. Never delete a rejected
-or ambiguous claim merely to simplify the operator view.
+order, event, and audit records. Never delete a rejected or ambiguous claim
+merely to simplify the operator view.
 
 ## Guarded reconciliation and buyer confirmation
 
@@ -331,7 +331,7 @@ Ambiguous receipts, arbitrary amounts, incomplete evidence, wrong recipients,
 nonofficial tokens, and evidence without the pinned confirmations and
 two-provider agreement are blocked. A successful decision changes the due
 order phase, intent, reconciliation case, immutable confirmation, order event,
-administrator audit, and buyer notification atomically. Exact idempotent replay
+and administrator audit atomically. Exact idempotent replay
 returns the same confirmation. A changed replay or concurrent state change
 fails closed.
 
@@ -346,8 +346,7 @@ Authorization is bound to the same review capability or exact account and
 order. The record includes expected and received asset facts, transaction and
 block identity, confirmation and provider-agreement counts, evidence and terms
 hashes, receipt reference, and public record hash. It excludes the operator
-note and email and explicitly states that it is not a tax invoice or custody
-receipt.
+note and explicitly states that it is not a tax invoice or custody receipt.
 
 ## Wallet isolation
 

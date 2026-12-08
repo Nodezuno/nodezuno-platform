@@ -60,7 +60,7 @@ output "production_environment_parameter" {
 
 output "alarm_topic_arn" {
   value       = aws_sns_topic.operations.arn
-  description = "Confirm the subscription email sent for this topic."
+  description = "Confirm the operator subscription for this topic."
 }
 
 output "github_build_role_arn" {

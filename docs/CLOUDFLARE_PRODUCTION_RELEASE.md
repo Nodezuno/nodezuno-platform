@@ -26,12 +26,12 @@ D1 Time Travel returns a current bookmark with a seven-day recovery window. A
 pre-migration export was encrypted and verified outside the repository; the
 temporary plaintext was removed and its key is in macOS Keychain.
 
-The guarded no-route bootstrap deployed the merged email-removal release to
+The guarded no-route bootstrap deployed the no-route release to
 `nodezuno-production` on December 8, 2026. Worker version
 `2e336901-5e7c-433a-8d7d-76f89fea2a82` contains Git commit
 `13f9636109403ff64064ba66e1726576b955660b`. Wrangler reported “No targets
 deployed”; the Worker has no domain binding, routes, `workers.dev` or preview
-hostname, and no scheduled jobs. The stale `ZOHO_SMTP_HOST` binding is absent.
+hostname, and no scheduled jobs.
 The unrelated `path-to-moksha` Worker was left unchanged. The R2 bucket is
 private and empty, with `r2.dev` access disabled. Three required secrets are
 configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
@@ -43,8 +43,8 @@ payments disabled, and legal launch approval false.
 
 The latest Wrangler checks recognize all 36 migrations as applied, and the
 production D1 contains its application tables. A read-only aggregate check on
-December 8 found no users, submissions, newsletter entries, notification
-outbox entries, historical orders, or security engagements. The read-only
+December 8 found no users, submissions, historical orders, or security
+engagements. The read-only
 preflight verifies account resource names and secret names, but it does not
 prove that dashboard variables, the administrator wallet, or external TLS are
 ready. Keep the public route disabled until those items are verified and the
@@ -115,7 +115,7 @@ Before running a command that changes Cloudflare state:
 4. Verify the existing `nodezuno-deliverables` R2 bucket remains private.
    Do not enable `r2.dev`, a public custom domain, or public object access.
 5. Confirm the Worker has exactly the expected `DB` and `DELIVERABLES`
-   bindings. No scheduled notification worker is configured.
+   bindings.
 
 The config attaches only the apex domain. If `www.nodezuno.com` is used,
 configure and verify an explicit redirect to the apex. Do not expose a second
@@ -134,10 +134,9 @@ BETTER_AUTH_SECRET
 REVIEW_CAPABILITY_SECRET
 ```
 
-Contact intake and outbound messaging are unavailable. Email/password
-authentication, account recovery, and newsletter routes and workers have been
-removed. Historical records remain in D1 for legal and data-integrity reasons;
-the application does not collect new contact details or send messages.
+Contact intake and outbound messaging are unavailable. Historical records
+remain in D1 for legal and data-integrity reasons; the application does not
+collect new contact details or send messages.
 
 Administrator access is wallet-based through
 `NODEZUNO_ADMIN_WALLET_ADDRESSES`; its default is empty, so administration
@@ -211,8 +210,7 @@ https://nodezuno.com/api/v1/health
 Also verify TLS, canonical redirects, noindex behavior while indexing is off,
 wallet authentication, engagement creation, admin denial for a
 non-allowlisted account, and private R2 upload/download authorization. No
-scheduled notification worker is configured. Keep payment mode `disabled`
-during this smoke check. Never
+Keep payment mode `disabled` during this smoke check. Never
 send real funds to test checkout. After approval, manually enable
 `NODEZUNO_LEGAL_LAUNCH_APPROVED=true` and
 `NODEZUNO_STABLECOIN_PAYMENT_MODE=manual_ethereum`, then recheck readiness and
@@ -236,8 +234,8 @@ plan change. [Observability pricing](https://developers.cloudflare.com/observabi
 
 At least daily during launch, inspect Worker requests, CPU, error 1102, D1
 rows read/written and database size, and R2 storage and operation use.
-Customer messaging and notification processing are unavailable. D1 Free limits
-include 500 MB per database, 5 GB of account storage, 5 million rows read per
+Customer messaging is unavailable. D1 Free limits include 500 MB per database,
+5 GB of account storage, 5 million rows read per
 day, 100,000 rows written per day, and 50 D1 queries per Worker invocation.
 R2 Standard has its own included storage and operation quotas. Review current
 limits in the Cloudflare dashboard before launch. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/)

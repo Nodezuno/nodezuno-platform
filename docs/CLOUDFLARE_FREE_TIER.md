@@ -144,7 +144,6 @@ the transaction hash and mandatory Telegram username. An operator must use an
 separately approved channel to coordinate a manual check. A submitted hash is
 not proof of payment and never marks an order paid. A fresh admin action records
 the operator's check and note in the order and audit trail. No customer
-notifications are sent.
 
 No payment verifier runs in this Cloudflare profile. The retained automatic
 verifier mode is `ethereum_mainnet`; it requires legal approval and independent

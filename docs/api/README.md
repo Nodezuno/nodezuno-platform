@@ -17,5 +17,4 @@ checks. New legacy order creation and payment instructions are closed;
 historical records remain available under the original access controls.
 Administrative operations require an authenticated allowlisted administrator.
 
-Email delivery and its worker have been removed. No email delivery webhook or
-RPC-gateway authorization endpoint is part of the current API.
+No RPC-gateway authorization endpoint is part of the current API.

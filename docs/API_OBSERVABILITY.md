@@ -4,8 +4,8 @@ Implementation date: 2026-10-06.
 
 The seven customer review handlers now use `observeReviewApiRequest` from
 `lib/server/api-observability.ts`. This is application telemetry for operating
-the order journey. It does not replace immutable payment evidence, the
-notification outbox, administrator audit records, or external monitoring.
+the order journey. It does not replace immutable payment evidence,
+administrator audit records, or external monitoring.
 
 ## What the observer records
 
@@ -57,8 +57,8 @@ use `client_rejected` or `dependency_unavailable`; other exceptions use
 ## Privacy and cost controls
 
 The observer never reads request or response bodies for telemetry. It never
-logs an actual URL, query string, order ID, email, Telegram username, IP
-address, wallet, transaction hash, access capability, cookie, idempotency key,
+logs an actual URL, query string, order ID, Telegram username, IP address,
+wallet, transaction hash, access capability, cookie, idempotency key,
 download filename, or signed object-storage URL. Route placeholders are
 literal strings defined in source. Response wrapping preserves status, body,
 existing cookies and headers, including private download redirects.
@@ -91,7 +91,7 @@ For a customer-reported failure, search `review_api_request_completed` by
 category. Repeated `database_busy` or `database_locked` events call for
 checking worker overlap, storage health and SQLite lock contention. Repeated
 `dependency_unavailable` events call for checking the existing payment,
-email, storage and readiness diagnostics for that operation.
+storage and readiness diagnostics for that operation.
 
 CloudWatch queries may group these events by `operation` and `status` and
 calculate percentiles of `durationMs`. Any alert based on individual log
@@ -108,6 +108,6 @@ process crashes, and non-review API routes are outside this observer.
 The implementation preserves handler authorization, same-origin checks,
 strict body validation, rate limits, idempotency, immutable terms, claim
 verification and settlement transitions. No schema or payment state change
-was introduced. Automated tests and real payment/email actions were not run,
+was introduced. Automated tests and real payment actions were not run,
 as requested by the owner. Compilation and lint results should be recorded
 with the release handoff; this document does not predeclare them successful.

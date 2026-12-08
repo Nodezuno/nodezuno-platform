@@ -22,7 +22,6 @@ not enabled by the Cloudflare profile.
 | Transaction claim | Customer-supplied hash awaiting manual review in Cloudflare mode, or automatic verification in the separate verifier mode | `stablecoin-payment.ts` |
 | Reconciliation case | Immutable seller-received anomaly requiring a guarded decision | `stablecoin-payment-records.ts` |
 | Payment confirmation | Immutable record of credited finalized evidence | SQL confirmation guards and `stablecoin-payment-records.ts` |
-| Notification | Queued, accepted, delivered, or failed email outcome | Notification outbox worker and signed provider webhook |
 
 ## Normal transition sequence
 
@@ -54,10 +53,10 @@ admin audit trail. A claim submission alone never advances the order.
 - Definitively invalid evidence becomes `rejected`. The instruction returns to `awaiting_transfer` only when the existing reuse guard permits it; otherwise it expires.
 - Seller-received, ambiguous, or exhausted evidence moves to `manual_review`. This payment exception is not a pre-payment sales review. Never tell a customer to send again while it is unresolved.
 - An instruction can become `expired` or `cancelled` only through its existing guards. Expired instructions retain a six-hour evidence-claim grace window before replacement is allowed.
-- Reconciliation can credit only eligible, complete official-token evidence with the existing provider-agreement and exact-amount guards. It creates its own immutable confirmation and sealed notification transactionally.
+- Reconciliation can credit only eligible, complete official-token evidence with the existing provider-agreement and exact-amount guards. It creates its own immutable confirmation transactionally.
 - `refunded` / `payment_refunded` record reviewed external refund operations. The application cannot sign a refund or move treasury funds.
 
-Keep order, instruction, claim, receipt, and email states distinct. A submitted hash, provider acceptance of an email, or an administrator note is not proof of payment. A confirmed payment does not prove that its email reached the inbox.
+Keep order, instruction, claim, and receipt states distinct. A submitted hash or administrator note is not proof of payment.
 
 ## Wording and privacy
 

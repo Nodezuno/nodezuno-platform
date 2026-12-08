@@ -13,6 +13,7 @@ import { createSignInMessage } from "@solana/wallet-standard-util";
 import type { Address, Hex } from "viem";
 import { createSiweMessage } from "viem/siwe";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useMemo,
@@ -67,6 +68,7 @@ export function AuthExperience({
   returnTo,
   initialError = "",
 }: AuthExperienceProps) {
+  const router = useRouter();
   const [submission, setSubmission] =
     useState<SubmissionState>("idle");
   const [error, setError] = useState(initialError);
@@ -188,11 +190,11 @@ export function AuthExperience({
       ) {
         throw new Error("The wallet did not return a valid signature.");
       }
-      await postJson("/api/auth/siwe/verify", {
+      const result = await postJson<{ twoFactorRedirect?: boolean }>("/api/auth/siwe/verify", {
         message,
         signature: signature as Hex,
       });
-      window.location.assign(returnTo);
+      continueAfterWalletAuthentication(result.twoFactorRedirect);
     } catch (caught) {
       setError(errorMessage(caught, true));
       setSubmission("idle");
@@ -255,17 +257,27 @@ export function AuthExperience({
         signatureType = output.signatureType;
       }
 
-      await postJson("/api/auth/solana/verify", {
+      const result = await postJson<{ twoFactorRedirect?: boolean }>("/api/auth/solana/verify", {
         address,
         signedMessage: encodeBase64Url(signedMessage),
         signature: encodeBase64Url(signature),
         signatureType,
       });
-      window.location.assign(returnTo);
+      continueAfterWalletAuthentication(result.twoFactorRedirect);
     } catch (caught) {
       setError(errorMessage(caught, true));
       setSubmission("idle");
     }
+  }
+
+  function continueAfterWalletAuthentication(twoFactorRedirect?: boolean) {
+    if (twoFactorRedirect) {
+      router.push(
+        `/two-factor?return_to=${encodeURIComponent(returnTo)}`,
+      );
+      return;
+    }
+    router.push(returnTo);
   }
 
   return (

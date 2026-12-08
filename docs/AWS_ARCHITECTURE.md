@@ -51,7 +51,7 @@ flowchart LR
 | Deliverable audit | CloudTrail read and write data events for the `reviews/` object prefix | Preserve an AWS-side access record independent of the application audit table |
 | Payment evidence | Two independent Ethereum providers, configuration-bound heartbeat, immutable anomaly cases and confirmations, and a fresh-session idempotent operator decision | Keep browser assertions and ad hoc database edits from becoming payment authority |
 | Host recovery | Daily EBS snapshots | Secondary recovery path for the entire data volume |
-| Visibility | CloudWatch logs, custom metrics, dashboard, alarms, SNS | Detect readiness, deployment failure, memory, disk, swap, CPU, stale backups, edge 5xx responses, notification failures and backlog, stale payment-verifier heartbeat, payment backlog, and manual-review claims |
+| Visibility | CloudWatch logs, custom metrics, dashboard, alarms, SNS | Detect readiness, deployment failure, memory, disk, swap, CPU, stale backups, edge 5xx responses, stale payment-verifier heartbeat, payment backlog, and manual-review claims |
 | Audit | Multi-region CloudTrail management events and Access Analyzer | Trace AWS control changes and unintended resource access |
 | Host patching | Weekly SSM patch association with controlled reboot review | Apply security fixes without surprise restarts |
 | Cost control | Account-level AWS Budget | Detect accidental expensive resources early |
@@ -70,8 +70,8 @@ rule instead of inheriting unrestricted egress.
 The host validates one exact SSM parameter and writes three root-only files.
 The web process receives the application environment. The payment worker
 receives only payment mode, legal gate, confirmation, and Ethereum
-evidence-source values. Email notification delivery is removed. Every application container runs as UID
-1001, drops every Linux capability, uses a read-only root filesystem, and
+evidence-source values. Every application container runs as UID 1001, drops
+every Linux capability, uses a read-only root filesystem, and
 writes only its SQLite data directory and bounded temporary memory.
 
 The three process roles use fixed, non-overlapping Docker subnets. A fail-closed

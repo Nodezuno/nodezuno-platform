@@ -49,7 +49,7 @@ instructions.
 After deployment, verify the active Worker version and canonical domain, then
 check `/api/v1/live`, `/api/v1/ready`, `/api/v1/health`, wallet
 authentication, private R2 authorization, and the configured administrator
-allowlist. Contact intake and outbound notifications are disabled. Keep
+allowlist. Contact intake is disabled. Keep
 payment disabled during release verification. Do not submit a real payment
 to test production.
 
@@ -75,7 +75,6 @@ If the deployed Worker causes a customer-impacting regression:
 3. Do not roll back D1 or remove R2 objects unless a separate recovery decision
    authorizes it.
 4. Verify health, authentication, order access, private file delivery, and
-   notification processing after rollback.
 5. Record the incident and corrective follow-up.
 
 A previous Worker version is safe only when it is compatible with the current

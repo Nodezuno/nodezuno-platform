@@ -36,8 +36,8 @@ These are internal targets, not customer SLAs.
 4. Decide whether to contain by blocking a release, revoking an identity,
    rotating a secret, stopping a service, or restricting DNS.
 5. Check `/api/v1/live`, `/api/v1/ready`, `/api/v1/status`, Worker errors and
-   CPU, D1 health and migration head, R2 access, notification backlog, payment
-   mode, and the deployed version.
+   CPU, D1 health and migration head, R2 access, payment mode, and the
+   deployed version.
 6. Start an internal timeline. Record facts separately from hypotheses.
 7. Set the next update time even when there is no customer-facing notice.
 
@@ -83,8 +83,8 @@ chat, commit, command output, workflow output, or application log.
 - GitHub workflow run, approval, commit, and artifact evidence;
 - Better Auth and administrator audit records;
 - stablecoin instructions, claims, verifier heartbeat, immutable
-  reconciliation cases and confirmations, order events, lifecycle-notification
-  outbox state, and buyer receipt record hashes;
+  reconciliation cases and confirmations, order events, and buyer receipt
+  record hashes;
 - D1 recovery/export evidence and verification details;
 - sealed deliverable metadata, exact R2 object version, checksum, and
   application prepare/verify/release audit events;

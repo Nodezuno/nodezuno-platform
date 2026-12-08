@@ -48,7 +48,7 @@ or a release link outside the private releases directory. The payment agent
 runs one bounded worker pass every 60 seconds under a kernel lock that prevents
 overlapping passes. When stablecoin mode is disabled, the payment runner exits
 successfully. When enabled, it requires valid dedicated Ethereum endpoints
-and leaves unresolved claims fail closed. Outbound notifications are removed.
+and leaves unresolved claims fail closed.
 
 ## Prerequisites
 
@@ -192,8 +192,7 @@ For a one-time legacy recovery:
 
 1. Stop the supervised services with `bash deploy/local-mac/stop.sh`.
 2. Confirm no manual worker or deployment process remains. Inspect the process
-   list for `process-notification-outbox.mjs`,
-   `process-stablecoin-payments.mjs`, and `deploy/local-mac/deploy.sh`.
+    list for `process-stablecoin-payments.mjs` and `deploy/local-mac/deploy.sh`.
 3. Only after confirming those operations have exited, remove the empty legacy
    directory with `rmdir` against the exact inspected path. Never remove a
    `*.kernel.lock` file. A nonempty or unexpected path requires investigation.

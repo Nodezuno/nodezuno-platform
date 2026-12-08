@@ -27,6 +27,7 @@ import {
   runtimeEnvironmentValue,
 } from "./runtime-config.ts";
 import { nodezunoSolanaAuth } from "./solana-auth-plugin.ts";
+import { walletTwoFactor } from "./wallet-two-factor-plugin.ts";
 
 const SIWE_STATEMENT =
   "Sign in to Nodezuno. This request does not create a transaction or cost gas.";
@@ -234,6 +235,7 @@ export async function createNodezunoAuth(
         domain: configuration.domain,
         uri: configuration.baseURL,
       }),
+      walletTwoFactor(),
     ],
   });
 }
