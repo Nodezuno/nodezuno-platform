@@ -30,3 +30,53 @@ rules:
       nodezuno_category: external_call
       nodezuno_confidence: low
       nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.timestamp-dependency-review
+    languages: [solidity]
+    message: "Manual review candidate: block.timestamp is used. Check whether time-sensitive behavior relies on a value validators can influence within protocol limits."
+    severity: WARNING
+    pattern: block.timestamp
+    metadata:
+      nodezuno_category: time_dependency
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.signature-recovery-review
+    languages: [solidity]
+    message: "Manual review candidate: ecrecover is used. Check digest domain separation, signer authorization, malformed signatures, and signature malleability handling."
+    severity: WARNING
+    pattern: ecrecover(...)
+    metadata:
+      nodezuno_category: signature_validation
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.packed-encoding-review
+    languages: [solidity]
+    message: "Manual review candidate: abi.encodePacked is used. Check whether multiple dynamic values can collide and whether the packed bytes are hashed or signed."
+    severity: WARNING
+    pattern: abi.encodePacked(...)
+    metadata:
+      nodezuno_category: encoding_ambiguity
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.unchecked-arithmetic-review
+    languages: [solidity]
+    message: "Manual review candidate: an unchecked arithmetic block is present. Verify the bounds and invariants that make overflow or underflow safe."
+    severity: WARNING
+    pattern: unchecked { ... }
+    metadata:
+      nodezuno_category: arithmetic
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.selfdestruct-review
+    languages: [solidity]
+    message: "Manual review candidate: selfdestruct is used. Review the chain's current semantics, authorization, asset handling, and lifecycle assumptions."
+    severity: WARNING
+    pattern: selfdestruct(...)
+    metadata:
+      nodezuno_category: lifecycle
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate

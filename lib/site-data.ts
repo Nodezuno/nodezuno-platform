@@ -270,7 +270,7 @@ const pages: DetailPageData[] = [
     path: "contact/sales",
     eyebrow: "Security engagement request",
     title: "Request a scoped security assessment.",
-    intro: "Sign in with an EVM or Solana wallet to create a private project workspace and submit an assessment request. No public contact form or email address is needed. A request is not an accepted engagement or authorization to test.",
+    intro: "Sign in with an EVM or Solana wallet to create a private project workspace and submit an assessment request. A request is not an accepted engagement or authorization to test.",
     kind: "contact", accent: "lime", primaryCta: auditCta, secondaryCta: { label: "Explore security services", href: "/services" },
     capabilities: [
       { index: "01", title: "Private workspace", description: "Describe the project and scope after wallet sign-in. Workspace access is protected by account and organization membership." },
@@ -328,14 +328,15 @@ const pages: DetailPageData[] = [
   {
     path: "security/responsible-disclosure",
     eyebrow: "Responsible disclosure",
-    title: "Responsible disclosure intake is paused.",
-    intro: "Security vulnerability reports are not accepted through this site while a secure intake channel is unavailable. Do not access data, persist access, disrupt service, or test systems without permission.",
-    kind: "contact", accent: "amber", primaryCta: { label: "Open a disclosure request", href: "/company/contact" },
+    title: "Report security vulnerabilities confidentially.",
+    intro: "Wallet-authenticated researchers can submit and discuss a vulnerability report in a private Nodezuno workspace. Reports are visible only to the submitting account and allowlisted Nodezuno administrators.",
+    kind: "contact", accent: "amber", primaryCta: { label: "Submit a private report", href: "/account" },
     capabilities: [
-      { index: "01", title: "Intake status", description: "A protected disclosure channel is not available yet. This page does not collect vulnerability reports or contact information." },
-      { index: "02", title: "Safe research", description: "Do not access data, establish persistence, disrupt availability, or perform destructive testing without explicit authorization." },
+      { index: "01", title: "Private in-app intake", description: "Sign in with an EVM or Solana wallet. The report and follow-up remain inside the authenticated workspace." },
+      { index: "02", title: "Researcher safety", description: "Do not access data, establish persistence, disrupt availability, or perform destructive testing without explicit authorization." },
+      { index: "03", title: "No bounty or safe harbor", description: "A funded bounty and legal safe-harbor program are not active. Submission does not grant testing authorization or promise a response time." },
     ],
-    note: "No funded bounty or safe-harbor program is currently represented as active.",
+    note: "Do not submit seed phrases, private keys, credentials, personal data, or files. Include only information needed to reproduce the issue safely.",
   },
   {
     path: "legal",

@@ -51,8 +51,20 @@ ready. Keep the public route disabled until those items are verified and the
 release owner records the evidence.
 
 The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
-`0037_artifact_scan_quarantine.sql`, and `0038_artifact_revocation_quota.sql`.
-The isolated local D1 has applied through `0038`; production remains at `0035`.
+`0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`,
+`0039_research_publication_workflow.sql`, `0040_r2_free_tier_storage_budget.sql`,
+`0041_r2_free_tier_operation_budget.sql`, and
+`0042_confidential_security_disclosures.sql`, and
+`0043_disclosure_free_tier_storage_budget.sql`, and
+`0044_package_advisory_watchlists.sql`. Verify the isolated local D1
+migration state before release; production remains at `0035` with nine
+migrations pending. Disclosure intake must remain unavailable until migrations
+`0042` and `0043` are deployed with a verified release. Migration `0043` reserves
+no more than 64,000,000 logical bytes for UTF-8 disclosure case text, messages,
+and events, including a fixed metadata allowance per row; it is a content
+budget, not an exact measure of SQLite physical storage.
+Migration `0044` permits npm package watchlist subscriptions while preserving
+existing private reference entries.
 Do not deploy this candidate until those exact SQL files are reviewed and a new
 encrypted pre-migration export has been created and verified outside the
 repository.
@@ -70,13 +82,15 @@ unavailable until the owner explicitly approves the launch gate and changes
 payment mode to `manual_ethereum`. The application requires both settings.
 Automatic Ethereum payment verification remains off.
 
-The Cloudflare Free plan is a low-cost, low-traffic starting point, not an SLA
-or production-scale promise. Workers Free allows 100,000 requests per day and
-10 ms of CPU per HTTP request and Cron invocation. Dynamic rendering and
-authentication may exceed that CPU ceiling. D1 quotas, R2 storage and
-operations are additional capacity limits.
-Watch the account dashboards and be prepared to disable checkout or move to a
-paid runtime before limits become customer-impacting. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+Free tiers are a hard requirement for this deployment. Do not enable Workers
+Paid, pay-as-you-go overages, paid add-ons, paid external APIs, or paid
+compute/storage services. If an included allowance is exhausted or is at risk,
+reduce traffic or disable the affected feature and preserve data; do not upgrade
+or accept billable overage. The Cloudflare Free website plan is confirmed for
+`nodezuno.com`. Workers Free allows 100,000 requests per day, 10 ms CPU per
+HTTP request and Cron invocation, and 50 D1 queries per Worker invocation.
+Dynamic rendering and authentication may exceed the CPU ceiling and must fail
+closed within this limit. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 
 ## 1. Release source
 
@@ -240,12 +254,26 @@ not ingested until reset. The published pricing takes effect on December 1,
 plan change. [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
 
 At least daily during launch, inspect Worker requests, CPU, error 1102, D1
-rows read/written and database size, and R2 storage and operation use.
-Customer messaging is unavailable. D1 Free limits include 500 MB per database,
-5 GB of account storage, 5 million rows read per
-day, 100,000 rows written per day, and 50 D1 queries per Worker invocation.
-R2 Standard has its own included storage and operation quotas. Review current
-limits in the Cloudflare dashboard before launch. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
+rows read/written and database size, R2 storage and operation use, and Workers
+Observability ingestion. The live D1 usage check on December 8, 2026 recorded
+24,720 rows read and 1,014 rows written in the prior 24 hours; this is below
+the Workers Free daily allowances, but does not establish future usage. D1 Free
+limits are 500 MB per database, 5 GB account storage, 5 million rows read per
+day, and 100,000 rows written per day. Exceeding D1 daily row limits stops D1
+queries until reset. R2 Standard includes 10 GB-month storage, 1 million Class A
+operations, and 10 million Class B operations per month; usage beyond those
+allowances is billable. Migration `0040` adds a D1 reservation ledger with an
+8,000,000,000-byte cap across Nodezuno-managed evidence and deliverables. It
+counts pending and retained objects until deletion succeeds. It is not live
+until that migration is applied. Migration `0041` adds daily application caps
+of 5,000 Class A and 50,000 Class B operations, below the monthly free
+allowances even across a 31-day month. Both controls are fail-closed in the
+Worker. They do not count activity outside Nodezuno's Worker paths. Keep
+customer uploads disabled until both migrations and an account-wide usage
+review are complete. Never use R2 Infrequent Access. Workers Free Observability stops ingestion
+at its 0.5 GB/day free allowance. The Cloudflare billing-usage API was not
+available to this connected credential, so inspect the Cloudflare dashboard for
+account-wide billable usage before each release. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
 
 Before launch, record who receives operational alerts and how that person will
 respond to a failed login flow, Worker CPU exhaustion, database quota, suspected data exposure, bad deployment, or payment dispute.
@@ -265,7 +293,7 @@ R2 private-access and recovery check:
 Origin, TLS, external health, and canonical redirect result:
 Wallet authentication and administrator denial result:
 Payment mode and launch approval state:
-Free-plan limits reviewed and operational alert owner:
+Free-tier allowance and billable-usage checks reviewed; no paid plans/overages:
 Rollback version and incident contact:
 Known limitations and decision owner:
 ```

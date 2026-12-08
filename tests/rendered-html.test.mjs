@@ -127,7 +127,7 @@ test("scope-based quotations and audit enquiries do not create legacy orders", a
 
   assert.match(salesText, /Request a scoped security assessment/);
   assert.match(sales, /href="\/signup\?return_to=%2Faccount%23engagements"/);
-  assert.match(salesText, /No public contact form or email address is needed/);
+  assert.match(salesText, /A request is not an accepted engagement or authorization to test/);
   assert.doesNotMatch(salesText, /Secure request intake is paused/);
   assert.doesNotMatch(sales, /<form\b|name="email"/);
   assert.match(companyContact, /Secure request intake is paused/);
@@ -176,9 +176,9 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
   assert.match(privacy, /Retention and deletion/);
   assert.match(privacy, /Counsel review required/);
 
-  assert.match(disclosure, /does not collect vulnerability reports or contact information/);
-  assert.match(disclosure, /A protected disclosure channel is not available yet/);
-  assert.match(disclosure, /No funded bounty or safe-harbor program is currently represented as active/);
+  assert.match(disclosure, /Report security vulnerabilities confidentially/);
+  assert.match(disclosure, /Submit a private report/);
+  assert.match(disclosure, /No bounty or safe harbor/);
 
   assert.match(status, /Public website and contact availability/);
 
@@ -248,7 +248,7 @@ test("unknown routes return the branded not-found experience", async () => {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
 });
 
-test("every canonical page renders and paused action routes expose no forms", async () => {
+test("every canonical page renders and public disclosures direct researchers to private intake", async () => {
   const allRoutes = getAllPagePaths();
   const redirects = allRoutes
     .map((path) => ({ path, target: permanentPublicRedirectTarget(`/${path}`) }))
@@ -283,8 +283,9 @@ test("every canonical page renders and paused action routes expose no forms", as
   assert.equal(new URL(legacy.headers.get("location"), "http://localhost").pathname, "/contact/sales");
   assert.match(generalContact, /Secure request intake is paused/);
   assert.match(careers, /No role is currently posted/);
-  assert.match(disclosure, /does not collect vulnerability reports or contact information/);
-  assert.match(disclosure, /A protected disclosure channel is not available yet/);
+  assert.match(disclosure, /Report security vulnerabilities confidentially/);
+  assert.match(disclosure, /Submit a private report/);
+  assert.match(disclosure, /No bounty or safe harbor/);
   assert.match(press, /Secure request intake is paused/);
   assert.doesNotMatch(generalContact + disclosure + press, /<form\b|mailto:/i);
 });

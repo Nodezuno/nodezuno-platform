@@ -39,12 +39,40 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
       await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: bad, bucket }), (error) => error?.status === 422);
     }
     assert.equal(bucket.objects.size, 0);
+    await db.batch(Array.from({ length: 80 }, (_, index) => db.prepare(`INSERT INTO r2_storage_budget_reservations
+      (id, object_key, size_bytes, created_at) VALUES (?, ?, 100000000, ?)`)
+      .bind(`budget-fixture-${index}`, `budget-fixture/${index}`, now)));
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), 8000000000);
+    await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: manifest, bucket }),
+      (error) => error?.status === 429 && error?.code === "r2_storage_budget_exceeded");
+    await db.batch(Array.from({ length: 80 }, (_, index) => db.prepare(`UPDATE r2_storage_budget_reservations
+      SET storage_reclaimed_at = ? WHERE id = ? AND storage_reclaimed_at IS NULL`)
+      .bind(now, `budget-fixture-${index}`)));
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), 0);
     const prepared = await prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: manifest, bucket });
+    const reservation = await db.prepare(`SELECT size_bytes AS sizeBytes, storage_reclaimed_at AS storageReclaimedAt
+      FROM r2_storage_budget_reservations WHERE object_key = ?`).bind(`engagements/${engagement.id}/${prepared.artifact.id}`).first();
+    assert.equal(reservation.sizeBytes, CONTENT.byteLength);
+    assert.equal(reservation.storageReclaimedAt, null);
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), CONTENT.byteLength);
     assert.equal(prepared.upload.method, "PUT");
     assert.equal("objectKey" in prepared.artifact, false);
+    const dayUtc = new Date().toISOString().slice(0, 10);
+    await db.prepare(`INSERT INTO r2_operation_budget_counters (operation_class, day_utc, used_count)
+      VALUES ('class_a', ?, 5000)`).bind(dayUtc).run();
+    await assert.rejects(uploadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, contentLength: String(CONTENT.byteLength), contentType: manifest.contentType, sha256: SHA, body: new Response(CONTENT).body, bucket }),
+      (error) => error?.status === 429 && error?.code === "r2_operation_budget_exceeded");
+    assert.equal(bucket.calls.put, 0, "the daily cap blocks R2 before any Class A operation");
+    await db.prepare("DELETE FROM r2_operation_budget_counters WHERE operation_class = 'class_a' AND day_utc = ?").bind(dayUtc).run();
     await assert.rejects(uploadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, contentLength: "1", contentType: manifest.contentType, sha256: SHA, body: new Response(CONTENT).body, bucket }), (error) => error?.code === "artifact_manifest_mismatch");
     await uploadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, contentLength: String(CONTENT.byteLength), contentType: manifest.contentType, sha256: SHA, body: new Response(CONTENT).body, bucket });
     assert.equal((await listEngagementArtifacts(engagement.id, owner)).length, 0);
+    await db.prepare(`INSERT INTO r2_operation_budget_counters (operation_class, day_utc, used_count)
+      VALUES ('class_b', ?, 50000)`).bind(dayUtc).run();
+    await assert.rejects(completeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket }),
+      (error) => error?.status === 429 && error?.code === "r2_operation_budget_exceeded");
+    assert.equal(bucket.calls.head, 0, "the daily cap blocks R2 before any Class B operation");
+    await db.prepare("DELETE FROM r2_operation_budget_counters WHERE operation_class = 'class_b' AND day_utc = ?").bind(dayUtc).run();
     const verified = await completeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
     assert.equal(verified.state, "available");
     assert.equal(verified.scanStatus, "pending");
@@ -77,6 +105,7 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     const abandonedReclaimedAt = await db.prepare("SELECT storage_reclaimed_at FROM security_engagement_artifacts WHERE id = ?")
       .bind(abandoned.artifact.id).first("storage_reclaimed_at");
     assert.equal(typeof abandonedReclaimedAt, "number", "confirmed cleanup releases quota for an expired incomplete upload");
+    assert.equal(await db.prepare("SELECT reserved_bytes FROM r2_storage_budget_usage WHERE id = 1").first("reserved_bytes"), CONTENT.byteLength * 2, "successful cleanup releases only the abandoned object's shared reservation");
     assert.equal(await bucket.head(abandonedKey), null);
     await db.prepare("DELETE FROM rate_limit_windows WHERE scope = 'security_artifact_owner_download'").run();
     for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -120,7 +149,9 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
 
 class MemoryR2Bucket {
   objects = new Map();
+  calls = { put: 0, head: 0, get: 0, delete: 0 };
   async put(key, value, options = {}) {
+    this.calls.put += 1;
     if (this.objects.has(key) && options.onlyIf?.etagDoesNotMatch === "*") return null;
     const bytes = new Uint8Array(await new Response(value).arrayBuffer());
     const checksum = await sha256Bytes(bytes);
@@ -129,13 +160,14 @@ class MemoryR2Bucket {
     this.objects.set(key, object);
     return this.metadata(object);
   }
-  async head(key) { const object = this.objects.get(key); return object ? this.metadata(object) : null; }
+  async head(key) { this.calls.head += 1; const object = this.objects.get(key); return object ? this.metadata(object) : null; }
   async get(key, options = {}) {
+    this.calls.get += 1;
     const object = this.objects.get(key);
     if (!object || (options.onlyIf?.etagMatches && options.onlyIf.etagMatches !== object.etag)) return null;
     return { ...this.metadata(object), body: new Response(object.bytes).body };
   }
-  async delete(key) { this.objects.delete(key); }
+  async delete(key) { this.calls.delete += 1; this.objects.delete(key); }
   metadata(object) { return structuredClone({ etag: object.etag, version: object.version, size: object.size, checksums: object.checksums, httpMetadata: object.httpMetadata, customMetadata: object.customMetadata }); }
 }
 async function sha256Bytes(value) { return new Uint8Array(await crypto.subtle.digest("SHA-256", value)); }

@@ -2,6 +2,7 @@ import { getDatabase } from "../database-binding.ts";
 import { consumeRateLimit } from "../database.ts";
 import { privateHash } from "../crypto.ts";
 import { HttpProblem } from "../http.ts";
+import { consumeR2Operation } from "../r2-budget.ts";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA = /^[a-f0-9]{64}$/;
@@ -61,6 +62,7 @@ export async function prepareEngagementArtifact(options: { engagementId: string;
     .bind(now, options.engagementId, options.accountId, now - 30 * 60_000).run();
   await Promise.all((stale.results ?? []).map(async ({ id, objectKey }) => {
     try {
+      await consumeR2Operation("class_a");
       await bucket.delete(objectKey);
       await db.prepare(`UPDATE security_engagement_artifacts SET storage_reclaimed_at = ?
         WHERE id = ? AND state = 'revoked' AND storage_reclaimed_at IS NULL`)
@@ -78,15 +80,23 @@ export async function prepareEngagementArtifact(options: { engagementId: string;
   const id = crypto.randomUUID();
   const objectKey = `engagements/${options.engagementId}/${id}`;
   const actorHash = await privateHash("security-engagement-artifact-owner", options.accountId);
-  const inserted = await db.batch([
-    db.prepare(`INSERT INTO security_engagement_artifacts
-      (id, engagement_id, uploaded_by_account_id, object_key, file_name, content_type, size_bytes, sha256, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(id, options.engagementId, options.accountId, objectKey, fileName, contentType, sizeBytes, sha256, now),
-    db.prepare(`INSERT INTO security_engagement_artifact_events (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
-      VALUES (?, ?, 'upload_prepared', ?, ?, ?)`)
-      .bind(crypto.randomUUID(), id, actorHash, JSON.stringify({ fileName, contentType, sizeBytes, sha256 }), now),
-  ]);
+  let inserted;
+  try {
+    inserted = await db.batch([
+      db.prepare(`INSERT INTO security_engagement_artifacts
+        (id, engagement_id, uploaded_by_account_id, object_key, file_name, content_type, size_bytes, sha256, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(id, options.engagementId, options.accountId, objectKey, fileName, contentType, sizeBytes, sha256, now),
+      db.prepare(`INSERT INTO security_engagement_artifact_events (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
+        VALUES (?, ?, 'upload_prepared', ?, ?, ?)`)
+        .bind(crypto.randomUUID(), id, actorHash, JSON.stringify({ fileName, contentType, sizeBytes, sha256 }), now),
+    ]);
+  } catch (error) {
+    if (/R2 application storage budget exceeded/i.test(String(error))) {
+      throw new HttpProblem(429, "r2_storage_budget_exceeded", "File storage is paused because Nodezuno reached its free-tier storage budget.");
+    }
+    throw error;
+  }
   if (Number(inserted[0]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(503, "artifact_unavailable", "The evidence upload could not be prepared.");
   return {
     artifact: { id, fileName, contentType, sizeBytes, sha256, state: "upload_pending", createdAt: new Date(now).toISOString() },
@@ -112,6 +122,7 @@ export async function uploadEngagementArtifact(options: {
     throw new HttpProblem(422, "artifact_manifest_mismatch", "The upload must match its approved size, type, and SHA-256 manifest.");
   }
   try {
+    await consumeR2Operation("class_a");
     const result = await bucket.put(row.objectKey, options.body, {
       sha256: hexBytes(row.sha256), onlyIf: { etagDoesNotMatch: "*" },
       httpMetadata: { contentType: row.contentType, cacheControl: "private, no-store" },
@@ -122,6 +133,7 @@ export async function uploadEngagementArtifact(options: {
       .bind(row.id).first<{ state: string }>();
     if (current?.state !== "upload_pending") {
       try {
+        await consumeR2Operation("class_a");
         await bucket.delete(row.objectKey);
         if (current?.state === "revoked") {
           await db.prepare(`UPDATE security_engagement_artifacts SET storage_reclaimed_at = ?
@@ -152,8 +164,13 @@ export async function completeEngagementArtifact(options: { engagementId: string
   if (row.state === "available") return publicArtifact(row);
   if (row.state !== "upload_pending") throw new HttpProblem(409, "artifact_closed", "This evidence file is closed.");
   let object;
-  try { object = await bucket.head(row.objectKey); }
-  catch { throw new HttpProblem(503, "artifact_storage_unavailable", "Private evidence storage is temporarily unavailable."); }
+  try {
+    await consumeR2Operation("class_b");
+    object = await bucket.head(row.objectKey);
+  } catch (error) {
+    if (error instanceof HttpProblem) throw error;
+    throw new HttpProblem(503, "artifact_storage_unavailable", "Private evidence storage is temporarily unavailable.");
+  }
   const checksum = object?.checksums?.sha256 ? bytesToHex(object.checksums.sha256) : "";
   const etag = normalizeEtag(object?.etag);
   const version = typeof object?.version === "string" && object.version.length > 0 ? object.version : null;
@@ -184,12 +201,7 @@ export async function downloadEngagementArtifact(options: { engagementId: string
     .bind(options.artifactId, options.engagementId, options.accountId).first<Artifact>();
   if (!row || !row.storageEtag || !row.storageVersionId) throw new HttpProblem(404, "artifact_not_found", "The verified evidence file was not found.");
   requireCleanScan(row);
-  let object;
-  try { object = await bucket.get(row.objectKey, { onlyIf: { etagMatches: row.storageEtag } }); }
-  catch { throw new HttpProblem(503, "artifact_storage_unavailable", "Private evidence storage is temporarily unavailable."); }
-  if (!object?.body || object.version !== row.storageVersionId || object.etag !== row.storageEtag || object.size !== row.sizeBytes || !object.checksums?.sha256 || bytesToHex(object.checksums.sha256) !== row.sha256) {
-    throw new HttpProblem(503, "artifact_storage_identity_changed", "The stored evidence no longer matches its verified identity.");
-  }
+  const object = await getPinnedObject(bucket, row);
   return new Response(object.body, { headers: {
     "Cache-Control": "private, no-store, max-age=0", "Content-Disposition": `attachment; filename="${row.fileName}"`,
     "Content-Length": String(row.sizeBytes), "Content-Type": row.contentType, "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
@@ -205,12 +217,7 @@ export async function downloadAdminEngagementArtifact(options: { engagementId: s
     .bind(options.artifactId, options.engagementId).first<Artifact>();
   if (!row || !row.storageEtag || !row.storageVersionId) throw new HttpProblem(404, "artifact_not_found", "The verified evidence file was not found.");
   requireCleanScan(row);
-  let object;
-  try { object = await bucket.get(row.objectKey, { onlyIf: { etagMatches: row.storageEtag } }); }
-  catch { throw new HttpProblem(503, "artifact_storage_unavailable", "Private evidence storage is temporarily unavailable."); }
-  if (!object?.body || object.version !== row.storageVersionId || object.etag !== row.storageEtag || object.size !== row.sizeBytes || !object.checksums?.sha256 || bytesToHex(object.checksums.sha256) !== row.sha256) {
-    throw new HttpProblem(503, "artifact_storage_identity_changed", "The stored evidence no longer matches its verified identity.");
-  }
+  const object = await getPinnedObject(bucket, row);
   const now = Date.now();
   await db.prepare(`INSERT INTO security_engagement_artifact_events (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
     VALUES (?, ?, 'admin_downloaded', ?, ?, ?)`)
@@ -359,8 +366,13 @@ function requireCleanScan(row: Artifact) {
 }
 async function getPinnedObject(bucket: Bucket, row: Artifact) {
   let object;
-  try { object = await bucket.get(row.objectKey, { onlyIf: { etagMatches: row.storageEtag! } }); }
-  catch { throw new HttpProblem(503, "artifact_storage_unavailable", "Private evidence storage is temporarily unavailable."); }
+  try {
+    await consumeR2Operation("class_b");
+    object = await bucket.get(row.objectKey, { onlyIf: { etagMatches: row.storageEtag! } });
+  } catch (error) {
+    if (error instanceof HttpProblem) throw error;
+    throw new HttpProblem(503, "artifact_storage_unavailable", "Private evidence storage is temporarily unavailable.");
+  }
   if (!object?.body || object.version !== row.storageVersionId || object.etag !== row.storageEtag || object.size !== row.sizeBytes || !object.checksums?.sha256 || bytesToHex(object.checksums.sha256) !== row.sha256) {
     throw new HttpProblem(503, "artifact_storage_identity_changed", "The stored evidence no longer matches its verified identity.");
   }

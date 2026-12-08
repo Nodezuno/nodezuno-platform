@@ -23,7 +23,7 @@ import process from "node:process";
 const image = "semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8";
 const imageVersion = "1.188.0";
 const maxSourceBytes = 50 * 1024 * 1024;
-const maxSolidityFiles = 2_000;
+const maxSourceFiles = 2_000;
 const maxFileBytes = 4 * 1024 * 1024;
 const maxOutputBytes = 8 * 1024 * 1024;
 const excludedDirectories = new Set([
@@ -31,24 +31,50 @@ const excludedDirectories = new Set([
   "dist", "node_modules", "out", "vendor", "target", ".venv",
 ]);
 const excludedFilePattern = /^(?:\.env(?:\..*)?|\.npmrc|\.pypirc|id_(?:rsa|ed25519)(?:\..*)?|.*\.(?:pem|key|p12|pfx|keystore|seed|mnemonic))$/i;
-const supportedRuleIds = [
-  "nodezuno.solidity.tx-origin-review",
-  "nodezuno.solidity.delegatecall-review",
-  "nodezuno.solidity.low-level-call-review",
-];
-const rulesPath = path.join(import.meta.dirname, "solidity-review.yml");
+const ecosystems = {
+  solidity: {
+    label: "Solidity",
+    extension: ".sol",
+    rulesFile: "solidity-review.yml",
+    ruleSet: "Nodezuno Solidity review candidates v2",
+    supportedRuleIds: [
+      "nodezuno.solidity.tx-origin-review",
+      "nodezuno.solidity.delegatecall-review",
+      "nodezuno.solidity.low-level-call-review",
+      "nodezuno.solidity.timestamp-dependency-review",
+      "nodezuno.solidity.signature-recovery-review",
+      "nodezuno.solidity.packed-encoding-review",
+      "nodezuno.solidity.unchecked-arithmetic-review",
+      "nodezuno.solidity.selfdestruct-review",
+    ],
+    limitations: "Dependencies, compiler behavior, tests, economic assumptions, generated files, and other languages are outside this pass.",
+  },
+  rust: {
+    label: "Rust",
+    extension: ".rs",
+    rulesFile: "rust-review.yml",
+    ruleSet: "Nodezuno Rust review candidates v1",
+    supportedRuleIds: [
+      "nodezuno.rust.unsafe-block-review",
+      "nodezuno.rust.unwrap-review",
+      "nodezuno.rust.expect-review",
+    ],
+    limitations: "Dependencies, compiler behavior, tests, unsafe invariants, generated files, and other languages are outside this pass.",
+  },
+};
 
 function parseArguments(argv) {
   if (argv[0] === "--") argv = argv.slice(1);
-  const options = { target: null, output: null, timeoutSeconds: 240 };
+  const options = { target: null, output: null, ecosystem: "solidity", timeoutSeconds: 240 };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (["--target", "--output", "--timeout-seconds"].includes(argument)) {
+    if (["--target", "--output", "--timeout-seconds", "--ecosystem"].includes(argument)) {
       const value = argv[index + 1];
       if (!value || value.startsWith("--")) throw new Error(`${argument} requires a value.`);
       index += 1;
       if (argument === "--target") options.target = value;
       if (argument === "--output") options.output = value;
+      if (argument === "--ecosystem") options.ecosystem = value.toLowerCase();
       if (argument === "--timeout-seconds") {
         options.timeoutSeconds = Number(value);
         if (!Number.isInteger(options.timeoutSeconds) || options.timeoutSeconds < 30 || options.timeoutSeconds > 600) {
@@ -59,7 +85,8 @@ function parseArguments(argv) {
       throw new Error(`Unknown argument: ${argument}`);
     }
   }
-  if (!options.target) throw new Error("Provide a local Solidity source directory with --target.");
+  if (!options.target) throw new Error("Provide a local source directory with --target.");
+  if (!Object.hasOwn(ecosystems, options.ecosystem)) throw new Error("--ecosystem must be solidity or rust.");
   return options;
 }
 
@@ -67,7 +94,7 @@ function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-async function stageSoliditySources(sourceDirectory, destination) {
+async function stageSources(sourceDirectory, destination, ecosystem) {
   const digest = createHash("sha256");
   const stats = { files: 0, bytes: 0, excluded: 0 };
 
@@ -88,7 +115,7 @@ async function stageSoliditySources(sourceDirectory, destination) {
         continue;
       }
 
-      if (!entry.isFile() || !entry.name.endsWith(".sol") || excludedFilePattern.test(entry.name)) {
+      if (!entry.isFile() || !entry.name.endsWith(ecosystem.extension) || excludedFilePattern.test(entry.name)) {
         stats.excluded += 1;
         continue;
       }
@@ -111,7 +138,7 @@ async function stageSoliditySources(sourceDirectory, destination) {
           stats.excluded += 1;
           continue;
         }
-        if (metadata.size > maxFileBytes) throw new Error("A Solidity file exceeds the 4 MiB per-file limit.");
+        if (metadata.size > maxFileBytes) throw new Error(`A ${ecosystem.label} file exceeds the 4 MiB per-file limit.`);
         const buffer = Buffer.allocUnsafe(maxFileBytes + 1);
         let bytesRead = 0;
         while (bytesRead < buffer.length) {
@@ -119,7 +146,7 @@ async function stageSoliditySources(sourceDirectory, destination) {
           if (result.bytesRead === 0) break;
           bytesRead += result.bytesRead;
         }
-        if (bytesRead > maxFileBytes) throw new Error("A Solidity file exceeds the 4 MiB per-file limit.");
+        if (bytesRead > maxFileBytes) throw new Error(`A ${ecosystem.label} file exceeds the 4 MiB per-file limit.`);
         content = buffer.subarray(0, bytesRead);
       } finally {
         await sourceHandle.close();
@@ -130,8 +157,8 @@ async function stageSoliditySources(sourceDirectory, destination) {
       }
       stats.bytes += content.byteLength;
       stats.files += 1;
-      if (stats.files > maxSolidityFiles) throw new Error("The target exceeds the 2,000 Solidity file limit.");
-      if (stats.bytes > maxSourceBytes) throw new Error("The target exceeds the 50 MiB Solidity source limit.");
+      if (stats.files > maxSourceFiles) throw new Error(`The target exceeds the 2,000 ${ecosystem.label} file limit.`);
+      if (stats.bytes > maxSourceBytes) throw new Error("The target exceeds the 50 MiB source limit.");
 
       digest.update(relativePath).update("\0").update(content).update("\0");
       const stagedPath = path.join(destination, ...relativePath.split("/"));
@@ -141,7 +168,7 @@ async function stageSoliditySources(sourceDirectory, destination) {
   }
 
   await walk(sourceDirectory);
-  if (stats.files === 0) throw new Error("No regular Solidity source files were found in the selected scope.");
+  if (stats.files === 0) throw new Error(`No regular ${ecosystem.label} source files were found in the selected scope.`);
   await chmod(destination, 0o555);
   return { ...stats, sourceDigest: digest.digest("hex") };
 }
@@ -194,7 +221,7 @@ function runDocker({ args, cidFile, timeoutSeconds }) {
   });
 }
 
-function normalizeFindings(scan) {
+function normalizeFindings(scan, supportedRuleIds) {
   if (!Array.isArray(scan.results) || !Array.isArray(scan.errors)) {
     throw new Error("The scanner returned an unexpected report format.");
   }
@@ -257,6 +284,7 @@ async function main() {
   let temporaryDirectory;
   try {
     const options = parseArguments(process.argv.slice(2));
+    const ecosystem = ecosystems[options.ecosystem];
     const sourceDirectory = await realpath(options.target);
     const sourceInfo = await lstat(sourceDirectory);
     if (!sourceInfo.isDirectory() || sourceInfo.isSymbolicLink()) {
@@ -266,15 +294,15 @@ async function main() {
     temporaryDirectory = await mkdtemp(path.join(tmpdir(), "nodezuno-security-scan-"));
     await chmod(temporaryDirectory, 0o700);
     const stagedSource = path.join(temporaryDirectory, "source");
-    const stagedRules = path.join(temporaryDirectory, "solidity-review.yml");
+    const stagedRules = path.join(temporaryDirectory, ecosystem.rulesFile);
     const cidFile = path.join(temporaryDirectory, "container.id");
     await mkdir(stagedSource, { mode: 0o700 });
-    const source = await stageSoliditySources(sourceDirectory, stagedSource);
-    await copyFile(rulesPath, stagedRules);
+    const source = await stageSources(sourceDirectory, stagedSource, ecosystem);
+    await copyFile(path.join(import.meta.dirname, ecosystem.rulesFile), stagedRules);
     await chmod(stagedRules, 0o444);
 
     const startedAt = new Date().toISOString();
-    const containerName = `nodezuno-solidity-${randomUUID()}`;
+    const containerName = `nodezuno-${options.ecosystem}-${randomUUID()}`;
     const dockerArgs = [
       "run", "--rm", "--pull=never", "--cidfile", cidFile,
       "--name", containerName,
@@ -283,9 +311,9 @@ async function main() {
       "--memory=2g", "--memory-swap=2g", "--cpus=2",
       "--user=10001:10001", "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=256m,uid=10001,gid=10001,mode=0700",
       "--mount", `type=bind,src=${stagedSource},dst=/target,readonly`,
-      "--mount", `type=bind,src=${stagedRules},dst=/rules/solidity-review.yml,readonly`,
+      "--mount", `type=bind,src=${stagedRules},dst=/rules/review.yml,readonly`,
       "--env", "HOME=/tmp", "--env", "SEMGREP_SEND_METRICS=off",
-      image, "semgrep", "scan", "--config", "/rules/solidity-review.yml", "--json", "--metrics=off", "/target",
+      image, "semgrep", "scan", "--config", "/rules/review.yml", "--json", "--metrics=off", "/target",
     ];
     const execution = await runDocker({ args: dockerArgs, cidFile, timeoutSeconds: options.timeoutSeconds });
     let scan;
@@ -297,7 +325,7 @@ async function main() {
     if (scan.version !== imageVersion) {
       throw new Error("The scanner version did not match the pinned release; no report was produced.");
     }
-    const candidates = normalizeFindings(scan);
+    const candidates = normalizeFindings(scan, ecosystem.supportedRuleIds);
     const report = {
       schema: "nodezuno.security-analysis.v1",
       runId: randomUUID(),
@@ -305,20 +333,20 @@ async function main() {
       startedAt,
       completedAt: new Date().toISOString(),
       tool: { name: "Semgrep Community Edition", version: imageVersion, image },
-      target: { ecosystem: "Solidity", sourceDigest: `sha256:${source.sourceDigest}` },
+      target: { ecosystem: ecosystem.label, sourceDigest: `sha256:${source.sourceDigest}` },
       coverage: {
         filesScanned: source.files,
         sourceBytes: source.bytes,
         excludedEntries: source.excluded,
-        ruleSet: "Nodezuno Solidity review candidates v1",
+        ruleSet: ecosystem.ruleSet,
         networkAccess: false,
         customerSourceExecuted: false,
       },
       candidates,
       limitations: [
-        "This initial offline pass scans regular .sol files with Nodezuno-authored pattern rules only.",
+        `This offline pass scans regular ${ecosystem.extension} files with Nodezuno-authored pattern rules only.`,
         "Candidates are not confirmed vulnerabilities, severity decisions, or an audit conclusion.",
-        "Dependencies, compiler behavior, tests, economic assumptions, generated files, and other languages are outside this pass.",
+        ecosystem.limitations,
       ],
     };
 
@@ -329,7 +357,7 @@ async function main() {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     }
   } catch (error) {
-    process.stderr.write(`Nodezuno isolated Solidity scan failed: ${error instanceof Error ? error.message : "unexpected error"}\n`);
+    process.stderr.write(`Nodezuno isolated source scan failed: ${error instanceof Error ? error.message : "unexpected error"}\n`);
     process.exitCode = 1;
   } finally {
     if (temporaryDirectory) {

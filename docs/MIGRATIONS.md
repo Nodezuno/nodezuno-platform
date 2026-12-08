@@ -5,8 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0038`. Production remains on
-`0035` until a separately reviewed release applies `0036` through `0038`.
+**Current repository sequence:** `0000` through `0044`. Production remains on
+`0035` until a separately reviewed release applies `0036` through `0044`.
 
 ## One migration authority
 
@@ -48,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0038` before the first application
+A new database can apply `0000` through `0044` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -165,6 +165,64 @@ upload's R2 object has been successfully reclaimed. Revoked, verified evidence
 remains counted against per-engagement file and byte limits while its object is
 retained. Failed cleanup remains counted as stored data. This prevents repeated
 revocation from bypassing quotas without deleting retained evidence.
+
+## Research publication workflow migration 0039
+
+`0039_research_publication_workflow.sql` adds private research drafts, source
+citations, provenance and limitation fields, immutable lifecycle events, and
+independent review and publication states. Reviewed content is immutable, and
+public reads are limited to published records. It makes no research output or
+operational capacity claims.
+
+## R2 free-tier storage budget migration 0040
+
+`0040_r2_free_tier_storage_budget.sql` backfills a shared reservation ledger
+from legacy review deliverables and Web3 engagement evidence, then reserves
+new object bytes transactionally in D1. The hard application cap is 8,000,000,000
+bytes, leaving headroom below Cloudflare R2 Standard's 10 GB-month included
+storage. Reservations count pending, retained, and revoked objects until
+successful deletion is recorded. Migration `0041` adds conservative daily
+operation caps; the storage migration alone does not meter R2 operations or
+other account usage.
+
+## R2 free-tier operation budget migration 0041
+
+`0041_r2_free_tier_operation_budget.sql` creates UTC-day counters for R2
+Class A and Class B operations. Runtime code reserves one counter unit before
+each put/delete (Class A) and head/get (Class B); reaching the daily cap blocks
+the request before it reaches R2. The limits of 5,000 Class A and 50,000 Class B
+per day remain below the monthly included 1 million and 10 million operation
+allowances, respectively, even across a 31-day month. The counters cover
+Nodezuno's Worker paths only, so account-wide usage still requires dashboard
+review before uploads are enabled.
+
+## Confidential disclosure migration 0042
+
+`0042_confidential_security_disclosures.sql` adds private wallet-authenticated
+vulnerability report cases, immutable in-app messages and audit events, and
+guarded state transitions. Reporter identity is HMAC-scoped to the account and
+the application secret. Report content is text-only; attachments, bounty
+payments, and anonymous public intake are not supported. The migration
+does not alter historical order, agreement, payment, or customer records.
+
+## Disclosure storage budget migration 0043
+
+`0043_disclosure_free_tier_storage_budget.sql` reserves a bounded 64,000,000
+logical bytes for case text, messages, and immutable event details. Text is
+measured as UTF-8 bytes by casting SQLite text values to BLOB before calling
+`length`; per-field validation lengths remain character-based. The reservation
+also includes a fixed metadata allowance per row and is not an exact measure of
+SQLite physical storage.
+
+## Package advisory watchlists migration 0044
+
+`0044_package_advisory_watchlists.sql` expands the existing customer watchlist
+constraint to permit curated npm package subscriptions while copying existing
+reference entries intact. The account alert endpoint intersects those
+subscriptions with current, non-withdrawn GitHub-reviewed advisory records and
+returns private in-app review signals. It does not inspect customer manifests
+or determine affected installed versions; alert access uses the existing
+wallet-authenticated account boundary and provides private in-app signals.
 
 ## Release verification
 

@@ -16,8 +16,10 @@ server rendering, authentication, and large payload parsing commonly use
 10 to 20 ms. This application performs authenticated dynamic rendering and
 database work, so the free CPU cap may terminate some requests. Monitor Worker
 CPU and invocation errors before accepting customers. If requests repeatedly
-reach the cap, the practical fix is Workers Paid, not a promise that source
-optimization can make every dynamic route fit. [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+reach the cap, treat the affected route as unavailable on the free profile:
+reduce its CPU work or traffic, or keep it disabled until it fits. Do not switch
+to a paid plan or assume source optimization can make every dynamic route fit.
+[Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 
 Free D1 currently includes 5 million rows read per day, 100,000 rows written
 per day, 500 MB per database, and 5 GB of storage across the account. A Worker
@@ -96,14 +98,22 @@ shown in `wrangler.jsonc` is the correct one.
 pnpm install --frozen-lockfile
 pnpm exec wrangler login
 pnpm exec wrangler whoami
-pnpm exec wrangler r2 bucket create nodezuno-deliverables
 ```
 
 The production D1 database is `nodezuno-production` in APAC with ID
 `e3b0411c-c751-4fbb-8e81-34fd1e607ca5`. Wrangler and the Cloudflare account
-have been verified against this identity. The database currently has no
-application tables or applied application migrations. Applying the project's
-full migration history is a remote database write:
+have been verified against this identity. The production database contains
+the application schema through migration `0035`. The private
+`nodezuno-deliverables` R2 bucket already exists. As checked on December 9,
+2026, D1 was 1,171,456 bytes and its prior 24-hour usage was 25,175 rows read
+and 1,014 rows written; R2 contained no objects or stored bytes. The zone has
+no DNS records and the Worker has no active routes. Confirm current state
+before release because usage and configuration can change.
+
+Migrations `0036` through `0044` are pending. Do not recreate the D1 database
+or R2 bucket and do not apply the full migration history. Export and review the
+exact pending migration set separately before applying it as a production
+database write:
 
 ```sh
 pnpm run db:migrate:cloudflare
@@ -169,8 +179,8 @@ pnpm run preflight:cloudflare
 pnpm run bootstrap:cloudflare -- --confirm-bootstrap
 ```
 
-Before this, enable R2, create the private bucket, back up and apply the
-reviewed D1 migrations, and commit the release source. The bootstrap command
+Before this, confirm the existing private R2 bucket, back up and apply the
+reviewed pending D1 migrations, and commit the release source. The bootstrap command
 builds and validates the Worker, then uploads it with no public route and no
 scheduled job. The reviewed production configuration includes one daily
 advisory-feed Cron Trigger; it stays absent from this no-route bootstrap and
@@ -220,8 +230,9 @@ remote-dev flag.
 5. Keep automatic payment verification and public indexing disabled. Keep
    manual payment intake enabled only after the legal and seller disclosures
    have been reviewed. Set payment mode to `disabled` to stop new instructions.
-6. Use Workers Paid or another reviewed runtime if dynamic rendering or
-   customer traffic repeatedly exceeds the Free CPU or daily quota limits.
+6. If dynamic rendering or customer traffic repeatedly exceeds Free CPU or
+   daily quota limits, reduce or disable the affected path and keep the public
+   route gated. Do not enable a paid runtime or service to work around a quota.
 
 The goal is to stay within included usage, not to consume every available
 Cloudflare product quota. Adding KV, Queues, Durable Objects, or Workers AI

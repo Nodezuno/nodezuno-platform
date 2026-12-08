@@ -1,25 +1,32 @@
-# Experimental isolated Solidity analysis
+# Experimental isolated source analysis
 
 ## Maturity and scope
 
 This is an experimental local research tool, not a customer-facing scanning
 service. It uses Semgrep Community Edition `1.188.0` from a pinned OCI image
-digest and the Nodezuno-authored rules in
-[`security-analysis/solidity-review.yml`](../security-analysis/solidity-review.yml).
+digest and Nodezuno-authored rules in
+[`security-analysis/solidity-review.yml`](../security-analysis/solidity-review.yml)
+and [`security-analysis/rust-review.yml`](../security-analysis/rust-review.yml).
 It does not fetch Semgrep Registry rules. Semgrep's Rules License restricts its
 licensed rules to internal business use and does not allow making those rules
 available as a service. Slither is separately licensed under AGPLv3; neither
 its engine nor its rules are included in this runner. Reassess third-party
 licenses before exposing any analyzer to customer workloads.
 
-The initial rules identify three Solidity constructs for human review:
-`tx.origin`, `delegatecall`, and low-level `call`. A match is a low-confidence
-manual-review candidate, not a confirmed vulnerability, severity decision,
-audit conclusion, or assurance that unmatched code is safe.
+The Solidity mode identifies eight constructs for human review: `tx.origin`,
+`delegatecall`, low-level `call`, `block.timestamp`, `ecrecover`,
+`abi.encodePacked`, `unchecked` arithmetic, and `selfdestruct`. The Rust mode
+identifies `unsafe` blocks, `unwrap()` and `expect()` calls for review. Matches
+are low-confidence review candidates, not confirmed vulnerabilities, severity
+decisions, audit conclusions, or assurance that unmatched code is safe. Rust
+mode does not compile code or assess whether unsafe-block invariants are
+correct.
 
-The runner has been exercised against the repository's synthetic Solidity
-fixture using the pinned image. It reported three candidates and completed
-without Semgrep parse or execution errors. CI repeats this fixture scan.
+The pinned image has been exercised against the repository's synthetic Solidity
+and Rust fixtures without parse or execution errors. CI requires all eight
+Solidity rule IDs and all three Rust rule IDs to appear in the fixtures, and
+requires every result to remain a low-confidence manual-review candidate.
+Customer source is never executed.
 
 ## Run locally
 
@@ -30,16 +37,20 @@ pull an image during a scan.
 
 ```sh
 docker pull semgrep/semgrep:1.188.0
-pnpm run security:analyze:solidity -- --target /absolute/path/to/project
-pnpm run security:analyze:solidity -- --target /absolute/path/to/project --output /private/path/solidity-review.json
+pnpm run security:analyze:solidity --target /absolute/path/to/project
+pnpm run security:analyze:solidity --target /absolute/path/to/project --output /private/path/solidity-review.json
+pnpm run security:analyze:rust --target /absolute/path/to/project
+pnpm run security:analyze:rust --target /absolute/path/to/project --output /private/path/rust-review.json
 ```
 
 The default timeout is four minutes and can be changed from 30 to 600 seconds
-with `--timeout-seconds`. The runner limits the input to 2,000 Solidity files,
-50 MiB total, and 4 MiB per file. It omits generated, dependency, build, and
-cache directories; skips symlinks and common secret-file extensions; and
-fails if there are no regular `.sol` files or if Semgrep reports parse/runtime
-errors. Output files are created without overwrite and with mode `0600`.
+with `--timeout-seconds`. Each invocation selects one ecosystem and stages
+only regular `.sol` or `.rs` files for that ecosystem. The runner limits the
+input to 2,000 source files, 50 MiB total, and 4 MiB per file. It omits
+generated, dependency, build, and cache directories; skips symlinks and common
+secret-file extensions; and fails if no supported source files are found or
+Semgrep reports parse/runtime errors. Output files are created without
+overwrite and with mode `0600`.
 
 ## Isolation and data handling
 
@@ -61,8 +72,8 @@ as a confirmed finding without independent reproduction and human review.
 ## Required next steps before product use
 
 - Review and expand rules with documented test cases and independent reviewers.
-- Verify false-positive and false-negative behavior across supported compiler
-  versions and project layouts.
+- Verify false-positive and false-negative behavior across compiler versions,
+  project layouts, and language-specific parsing boundaries.
 - Establish malware intake scanning, authorization evidence, per-engagement
   isolation, cancellation, quotas, artifact retention, and audit-event capture.
 - Build a controlled job queue and connect normalized candidates to the
