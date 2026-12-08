@@ -10,7 +10,7 @@ The existing application provides identity and account security, protected enqui
 
 ## Capability status
 
-Public service categories describe the company's direction, not blanket expertise. Current web application controls do not establish that security analysis, monitoring, formal verification, or incident-response tooling is operational. The capability register in [the platform and capability record](docs/CYBERSECURITY_PLATFORM.md) is authoritative for maturity and prerequisites.
+Public service categories describe the company's direction, not blanket expertise. The repository has an experimental offline Solidity static-analysis runner; it is not a customer platform service. Monitoring, formal verification, and incident-response tooling are not operational. The capability register in [the platform and capability record](docs/CYBERSECURITY_PLATFORM.md) and the [analysis runner limitations](docs/SECURITY_ANALYSIS.md) are authoritative for maturity and prerequisites.
 
 ## Repository map
 

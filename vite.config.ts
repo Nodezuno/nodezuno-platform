@@ -33,8 +33,6 @@ export default defineConfig(async ({ command, mode }) => {
               process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
             NODEZUNO_LOCAL_PREVIEW:
               process.env.NODEZUNO_LOCAL_PREVIEW ?? "true",
-            NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY:
-              process.env.NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY ?? "false",
             NODEZUNO_LEGAL_LAUNCH_APPROVED:
               process.env.NODEZUNO_LEGAL_LAUNCH_APPROVED ?? "false",
             NODEZUNO_PUBLIC_INDEXING:

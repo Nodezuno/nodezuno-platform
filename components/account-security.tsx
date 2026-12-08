@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type FormEvent,
@@ -11,12 +10,11 @@ import {
   useState,
 } from "react";
 
-type AuthMethod = "evm" | "solana" | "chatgpt";
+type AuthMethod = "evm" | "solana";
 
 type AccountSecurityProps = {
   authMethod: AuthMethod;
   betterAuthManaged: boolean;
-  hostSignOutPath: string | null;
   identifier: string;
 };
 
@@ -36,7 +34,13 @@ type CurrentSessionPayload = {
   user: {
     id: string;
     name: string;
+    twoFactorEnabled?: boolean;
   };
+};
+
+type TwoFactorSetup = {
+  backupCodes: string[];
+  secret: string;
 };
 
 type SessionHistoryState =
@@ -59,7 +63,6 @@ const requestTimeoutMs = 15_000;
 export function AccountSecurity({
   authMethod,
   betterAuthManaged,
-  hostSignOutPath,
   identifier,
 }: AccountSecurityProps) {
   const router = useRouter();
@@ -67,6 +70,20 @@ export function AccountSecurity({
     useState<SessionHistoryState>({
       status: betterAuthManaged ? "loading" : "idle",
     });
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean | null>(
+    betterAuthManaged ? null : false,
+  );
+  const [twoFactorSetup, setTwoFactorSetup] = useState<TwoFactorSetup | null>(
+    null,
+  );
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [visibleBackupCodes, setVisibleBackupCodes] = useState<string[] | null>(
+    null,
+  );
+  const [confirmBackupCodeRotation, setConfirmBackupCodeRotation] =
+    useState(false);
+  const [confirmDisableTwoFactor, setConfirmDisableTwoFactor] =
+    useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [confirmSessionToken, setConfirmSessionToken] =
@@ -95,6 +112,7 @@ export function AccountSecurity({
           currentResponse,
           "We could not load this session.",
         )) ?? null;
+      setTwoFactorEnabled(Boolean(currentPayload?.user.twoFactorEnabled));
 
       const historyResponse = await authFetch("/api/auth/list-sessions");
       if (historyResponse.status === 403) {
@@ -314,6 +332,126 @@ export function AccountSecurity({
     }
   }
 
+  async function startTwoFactorSetup() {
+    setPendingAction("two-factor-setup");
+    setNotice(null);
+    try {
+      const result = (await postAuth(
+        "/api/auth/two-factor/enable",
+        { method: "totp", issuer: "Nodezuno" },
+        "We could not start authenticator setup.",
+      )) as { backupCodes?: string[]; totpURI?: string };
+      const secret = result.totpURI
+        ? new URL(result.totpURI).searchParams.get("secret")
+        : null;
+      if (!secret || !result.backupCodes?.length) {
+        throw new Error("The authenticator setup response was incomplete.");
+      }
+      setTwoFactorSetup({ secret, backupCodes: result.backupCodes });
+      setTwoFactorCode("");
+      setVisibleBackupCodes(null);
+      setNotice({
+        message: "Authenticator setup started. Save the recovery codes before continuing.",
+        tone: "success",
+      });
+    } catch (error) {
+      setNotice({
+        message: errorMessage(error, "We could not start authenticator setup."),
+        tone: "error",
+      });
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function verifyTwoFactorSetup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPendingAction("two-factor-verify");
+    setNotice(null);
+    try {
+      await postAuth(
+        "/api/auth/two-factor/verify-totp",
+        { code: twoFactorCode.replace(/\s/g, ""), trustDevice: false },
+        "That authenticator code was not accepted.",
+      );
+      setTwoFactorEnabled(true);
+      setTwoFactorCode("");
+      setNotice({
+        message: "Authenticator verification is active for wallet sign-in.",
+        tone: "success",
+      });
+    } catch (error) {
+      setNotice({
+        message: errorMessage(error, "That authenticator code was not accepted."),
+        tone: "error",
+      });
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function rotateTwoFactorBackupCodes() {
+    setPendingAction("two-factor-backups");
+    setNotice(null);
+    try {
+      const result = (await postAuth(
+        "/api/auth/two-factor/generate-backup-codes",
+        {},
+        "We could not replace the backup codes.",
+      )) as { backupCodes?: string[] };
+      if (!result.backupCodes?.length) {
+        throw new Error("The backup-code response was incomplete.");
+      }
+      setVisibleBackupCodes(result.backupCodes);
+      setConfirmBackupCodeRotation(false);
+      setNotice({
+        message: "New backup codes are ready. Previous codes no longer work.",
+        tone: "success",
+      });
+    } catch (error) {
+      setNotice({
+        message: errorMessage(error, "We could not replace the backup codes."),
+        tone: "error",
+      });
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function disableTwoFactor() {
+    setPendingAction("two-factor-disable");
+    setNotice(null);
+    try {
+      await postAuth(
+        "/api/auth/two-factor/disable",
+        {},
+        "We could not disable authenticator verification.",
+      );
+      setTwoFactorEnabled(false);
+      setTwoFactorSetup(null);
+      setVisibleBackupCodes(null);
+      setConfirmDisableTwoFactor(false);
+      setNotice({
+        message: "Authenticator verification is disabled for this account.",
+        tone: "success",
+      });
+      await loadSessions();
+    } catch (error) {
+      setNotice({
+        message: errorMessage(error, "We could not disable authenticator verification."),
+        tone: "error",
+      });
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  function dismissTwoFactorSetup() {
+    setTwoFactorSetup(null);
+    setTwoFactorCode("");
+    setVisibleBackupCodes(null);
+  }
+
   if (!betterAuthManaged) {
     return (
       <section
@@ -323,20 +461,6 @@ export function AccountSecurity({
       >
         <SecurityHeading authMethod={authMethod} identifier={identifier} />
         <div className="account-security-grid">
-          <article className="security-panel security-panel-wide">
-            <span className="security-panel-label">Hosted identity</span>
-            <h3>ChatGPT manages this session.</h3>
-            <p>
-              Nodezuno receives a verified hosted identity for this visit. Your
-              recovery methods and session controls remain in your
-              ChatGPT account.
-            </p>
-            {hostSignOutPath ? (
-              <Link className="button button-outline" href={hostSignOutPath}>
-                Sign out of this session
-              </Link>
-            ) : null}
-          </article>
           <ProviderGuidance
             authMethod={authMethod}
           />
@@ -520,6 +644,183 @@ export function AccountSecurity({
                 </div>
               ) : null}
             </>
+          )}
+        </article>
+
+        <article className="security-panel security-factor-panel">
+          <span className="security-panel-label">Wallet sign-in protection</span>
+          <h3>
+            {twoFactorEnabled
+              ? "Authenticator verification is active."
+              : "Add an authenticator app."}
+          </h3>
+          <p>
+            Use a TOTP authenticator app and one-use backup codes. Nodezuno
+            does not send verification codes. This browser is not saved as a
+            trusted device.
+          </p>
+
+          {twoFactorEnabled === null ? (
+            <div className="security-loading" role="status">
+              <span aria-hidden="true" />
+              <p>Loading authenticator status</p>
+            </div>
+          ) : twoFactorSetup ? (
+            <div className="security-factor-setup">
+              <ol>
+                <li>Add Nodezuno to an authenticator app using this setup key.</li>
+                <li>Store the backup codes somewhere private and recoverable.</li>
+                <li>Enter the current authenticator code to enable the factor.</li>
+              </ol>
+              <div className="security-factor-secret">
+                <span>Authenticator setup key</span>
+                <code>{twoFactorSetup.secret}</code>
+              </div>
+              <BackupCodeList codes={twoFactorSetup.backupCodes} />
+              {twoFactorEnabled ? (
+                <div className="security-inline-actions">
+                  <button
+                    className="button button-solid"
+                    disabled={pendingAction !== null}
+                    onClick={dismissTwoFactorSetup}
+                    type="button"
+                  >
+                    I saved the recovery codes
+                  </button>
+                </div>
+              ) : (
+                <form
+                  className="security-factor-form"
+                  onSubmit={(event) => void verifyTwoFactorSetup(event)}
+                >
+                  <label>
+                    <span>Current authenticator code</span>
+                    <input
+                      autoComplete="one-time-code"
+                      disabled={pendingAction !== null}
+                      inputMode="numeric"
+                      maxLength={8}
+                      onChange={(event) => setTwoFactorCode(event.target.value)}
+                      pattern="[0-9 ]{6,8}"
+                      required
+                      value={twoFactorCode}
+                    />
+                  </label>
+                  <div className="security-inline-actions">
+                    <button
+                      className="button button-solid"
+                      disabled={pendingAction !== null}
+                      type="submit"
+                    >
+                      {pendingAction === "two-factor-verify"
+                        ? "Verifying..."
+                        : "Verify and enable"}
+                    </button>
+                    <button
+                      className="security-text-button"
+                      disabled={pendingAction !== null}
+                      onClick={dismissTwoFactorSetup}
+                      type="button"
+                    >
+                      Cancel setup
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          ) : twoFactorEnabled ? (
+            <div className="security-factor-management">
+              {visibleBackupCodes ? (
+                <BackupCodeList codes={visibleBackupCodes} />
+              ) : (
+                <p>Backup codes are shown only when first created or replaced.</p>
+              )}
+              {confirmBackupCodeRotation ? (
+                <div className="security-confirmation" role="group">
+                  <p>
+                    Replacing backup codes immediately invalidates every code
+                    previously issued.
+                  </p>
+                  <div>
+                    <button
+                      className="button button-solid"
+                      disabled={pendingAction !== null}
+                      onClick={() => void rotateTwoFactorBackupCodes()}
+                      type="button"
+                    >
+                      {pendingAction === "two-factor-backups"
+                        ? "Replacing codes..."
+                        : "Replace backup codes"}
+                    </button>
+                    <button
+                      className="security-text-button"
+                      disabled={pendingAction !== null}
+                      onClick={() => setConfirmBackupCodeRotation(false)}
+                      type="button"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  className="button button-outline"
+                  disabled={pendingAction !== null}
+                  onClick={() => setConfirmBackupCodeRotation(true)}
+                  type="button"
+                >
+                  Replace backup codes
+                </button>
+              )}
+              {confirmDisableTwoFactor ? (
+                <div className="security-confirmation" role="group">
+                  <p>
+                    Wallet sign-in will no longer require an authenticator code.
+                    A fresh session is required to confirm this change.
+                  </p>
+                  <div>
+                    <button
+                      className="button security-danger-button"
+                      disabled={pendingAction !== null}
+                      onClick={() => void disableTwoFactor()}
+                      type="button"
+                    >
+                      {pendingAction === "two-factor-disable"
+                        ? "Disabling..."
+                        : "Disable authenticator verification"}
+                    </button>
+                    <button
+                      className="security-text-button"
+                      disabled={pendingAction !== null}
+                      onClick={() => setConfirmDisableTwoFactor(false)}
+                      type="button"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  className="button security-danger-button"
+                  disabled={pendingAction !== null}
+                  onClick={() => setConfirmDisableTwoFactor(true)}
+                  type="button"
+                >
+                  Disable authenticator verification
+                </button>
+              )}
+            </div>
+          ) : (
+            <button
+              className="button button-solid"
+              disabled={pendingAction !== null}
+              onClick={() => void startTwoFactorSetup()}
+              type="button"
+            >
+              {pendingAction === "two-factor-setup"
+                ? "Starting setup..."
+                : "Set up authenticator"}
+            </button>
           )}
         </article>
 
@@ -710,15 +1011,22 @@ function ProviderGuidance({
     );
   }
 
+  return null;
+}
+
+function BackupCodeList({ codes }: { codes: string[] }) {
   return (
-    <article className="security-panel">
-      <span className="security-panel-label">Hosted provider</span>
-      <h3>Recovery stays with ChatGPT.</h3>
-      <p>
-        Review password, multifactor authentication, and recovery settings in
-        the ChatGPT account that opened this Nodezuno session.
-      </p>
-    </article>
+    <div className="security-factor-recovery" role="status">
+      <strong>Save these one-use backup codes.</strong>
+      <p>They are displayed only during setup or replacement.</p>
+      <ul className="security-factor-codes">
+        {codes.map((code) => (
+          <li key={code}>
+            <code>{code}</code>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -819,7 +1127,6 @@ function SessionRow({
 
 function authMethodLabel(authMethod: AuthMethod): string {
   const labels: Record<AuthMethod, string> = {
-    chatgpt: "ChatGPT hosted identity",
     evm: "EVM wallet",
     solana: "Solana wallet",
   };

@@ -3,16 +3,10 @@ import test from "node:test";
 import {
   assertSameOrigin,
   HttpProblem,
-  parseAdminAllowlist,
   readIdempotencyKey,
   readJsonBody,
   readTextBody,
-  userFromRequest,
 } from "../lib/server/http.ts";
-import {
-  chatGPTSignInPath,
-  chatGPTSignOutPath,
-} from "../lib/auth-paths.ts";
 import { deriveOverallStatus } from "../lib/server/status.ts";
 import { hasLeadingZeroBits } from "../lib/abuse-proof.ts";
 
@@ -110,39 +104,6 @@ test("request guards enforce origin, media type, size, and idempotency", async (
     body: "token=small",
   });
   assert.equal(await readTextBody(boundedText, 64), "token=small");
-});
-
-test("identity parsing and admin allowlists are server normalized", () => {
-  const request = new Request("https://nodezuno.com/account", {
-    headers: {
-      "oai-authenticated-user-email": "OWNER@EXAMPLE.COM",
-      "oai-authenticated-user-full-name": "Sanjay%20Sudagani",
-      "oai-authenticated-user-full-name-encoding": "percent-encoded-utf-8",
-    },
-  });
-  assert.deepEqual(userFromRequest(request), {
-    email: "owner@example.com",
-    fullName: "Sanjay Sudagani",
-    displayName: "Sanjay Sudagani",
-  });
-  assert.deepEqual(
-    [...parseAdminAllowlist("OWNER@example.com, ops@example.com")],
-    ["owner@example.com", "ops@example.com"],
-  );
-});
-
-test("ChatGPT sign-in return paths cannot become open redirects", () => {
-  assert.match(chatGPTSignInPath("/account"), /return_to=%2Faccount$/);
-  assert.match(chatGPTSignInPath("//evil.example"), /return_to=%2F$/);
-  assert.match(chatGPTSignInPath("/\\evil.example"), /return_to=%2F$/);
-  assert.match(
-    chatGPTSignInPath("/signin-with-chatgpt"),
-    /return_to=%2F$/,
-  );
-  assert.match(
-    chatGPTSignOutPath("https://evil.example"),
-    /return_to=%2F$/,
-  );
 });
 
 test("overall status never understates incidents or service outages", () => {

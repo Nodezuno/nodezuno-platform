@@ -361,46 +361,6 @@ resource "aws_cloudwatch_metric_alarm" "payment_manual_review" {
   }
 }
 
-resource "aws_cloudwatch_metric_alarm" "notification_terminal_failures" {
-  alarm_name          = "${local.name_prefix}-notification-terminal-failures"
-  alarm_description   = "At least one notification has reached terminal failure."
-  namespace           = "Nodezuno/Operations"
-  metric_name         = "NotificationFailedCount"
-  statistic           = "Maximum"
-  period              = 300
-  evaluation_periods  = 1
-  datapoints_to_alarm = 1
-  comparison_operator = "GreaterThanThreshold"
-  threshold           = 0
-  treat_missing_data  = "breaching"
-  alarm_actions       = [aws_sns_topic.operations.arn]
-  ok_actions          = [aws_sns_topic.operations.arn]
-
-  dimensions = {
-    InstanceId = aws_instance.web.id
-  }
-}
-
-resource "aws_cloudwatch_metric_alarm" "notification_unresolved_age" {
-  alarm_name          = "${local.name_prefix}-notification-unresolved-age"
-  alarm_description   = "A pending, processing, or provider-accepted notification has remained unresolved for more than 15 minutes."
-  namespace           = "Nodezuno/Operations"
-  metric_name         = "NotificationOldestUnresolvedAgeSeconds"
-  statistic           = "Maximum"
-  period              = 300
-  evaluation_periods  = 2
-  datapoints_to_alarm = 2
-  comparison_operator = "GreaterThanThreshold"
-  threshold           = 900
-  treat_missing_data  = "breaching"
-  alarm_actions       = [aws_sns_topic.operations.arn]
-  ok_actions          = [aws_sns_topic.operations.arn]
-
-  dimensions = {
-    InstanceId = aws_instance.web.id
-  }
-}
-
 resource "aws_cloudwatch_metric_alarm" "edge_5xx" {
   alarm_name          = "${local.name_prefix}-edge-5xx"
   alarm_description   = "The public edge returned one or more 5xx responses within five minutes."
@@ -460,8 +420,6 @@ resource "aws_cloudwatch_dashboard" "operations" {
             ["Nodezuno/Operations", "PaymentPendingClaims", "InstanceId", aws_instance.web.id],
             ["Nodezuno/Operations", "PaymentOldestClaimAgeSeconds", "InstanceId", aws_instance.web.id],
             ["Nodezuno/Operations", "PaymentManualReviewCount", "InstanceId", aws_instance.web.id],
-            ["Nodezuno/Operations", "NotificationFailedCount", "InstanceId", aws_instance.web.id],
-            ["Nodezuno/Operations", "NotificationOldestUnresolvedAgeSeconds", "InstanceId", aws_instance.web.id],
             ["Nodezuno/Operations", "Edge5xxCount"],
           ]
         }

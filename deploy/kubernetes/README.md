@@ -6,7 +6,7 @@ applied to EKS at the launch stage.
 
 The examples intentionally do not bind an AWS IAM role or another provider
 workload identity. The payment CronJob is a portability scaffold only, and no
-notification-worker schedule, encrypted StorageClass, off-cluster backup,
+encrypted StorageClass, off-cluster backup,
 alerting, or secret-manager integration is supplied here. Do not expose this
 profile to public traffic or enable payments.
 

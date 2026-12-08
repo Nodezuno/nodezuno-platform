@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { createEngagement, createProject } from "../lib/server/engagements/index.ts";
-import { completeEngagementArtifact, downloadAdminEngagementArtifact, downloadEngagementArtifact, listAdminEngagementArtifacts, listEngagementArtifacts, MAX_ENGAGEMENT_ARTIFACT_BYTES, prepareEngagementArtifact, uploadEngagementArtifact } from "../lib/server/engagement-artifacts/index.ts";
+import { attestArtifactScan, completeEngagementArtifact, downloadAdminEngagementArtifact, downloadArtifactForScan, downloadEngagementArtifact, listAdminEngagementArtifacts, listEngagementArtifacts, MAX_ENGAGEMENT_ARTIFACT_BYTES, prepareEngagementArtifact, revokeEngagementArtifact, uploadEngagementArtifact } from "../lib/server/engagement-artifacts/index.ts";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
 
@@ -47,22 +47,67 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     assert.equal((await listEngagementArtifacts(engagement.id, owner)).length, 0);
     const verified = await completeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
     assert.equal(verified.state, "available");
+    assert.equal(verified.scanStatus, "pending");
     assert.equal((await listEngagementArtifacts(engagement.id, owner)).length, 1);
     await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: "other-account", bucket }), (error) => error?.status === 404);
+    await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket }), (error) => error?.status === 423 && error?.code === "artifact_quarantined");
+    await assert.rejects(downloadAdminEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorEmail: "reviewer@nodezuno.com", bucket }), (error) => error?.status === 423);
+    const scanInput = await downloadArtifactForScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", bucket });
+    assert.equal(scanInput.headers.get("content-type"), "application/octet-stream");
+    assert.deepEqual(new Uint8Array(await scanInput.arrayBuffer()), CONTENT);
+    const attestation = { result: "clean", engine: "Isolated AV", version: "2026.1", scannedSha256: SHA };
+    await assert.rejects(attestArtifactScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", body: { ...attestation, scannedSha256: "a".repeat(64) }, bucket }), (error) => error?.status === 422 && error?.code === "artifact_scan_hash_mismatch");
+    const scanResult = await attestArtifactScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", body: attestation, bucket });
+    assert.equal(scanResult.scanStatus, "clean");
+    await assert.rejects(db.prepare("UPDATE security_engagement_artifacts SET scan_status = 'pending', scan_engine = NULL, scan_version = NULL, scanned_sha256 = NULL, scanned_at = NULL, scanned_by_hash = NULL WHERE id = ?").bind(prepared.artifact.id).run(), /scan evidence invalid/);
     const response = await downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
     assert.deepEqual(new Uint8Array(await response.arrayBuffer()), CONTENT);
     assert.equal((await listAdminEngagementArtifacts(engagement.id)).length, 1);
+    await assert.rejects(downloadArtifactForScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", bucket }), (error) => error?.status === 409);
     const adminResponse = await downloadAdminEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorEmail: "reviewer@nodezuno.com", bucket });
     assert.equal(adminResponse.status, 200);
-    for (let attempt = 0; attempt < 19; attempt += 1) {
+    const abandoned = await prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: manifest, bucket });
+    const abandonedKey = `engagements/${engagement.id}/${abandoned.artifact.id}`;
+    await bucket.put(abandonedKey, CONTENT, { sha256: new Uint8Array(await sha256Bytes(CONTENT)) });
+    await db.prepare("UPDATE security_engagement_artifacts SET created_at = ? WHERE id = ?")
+      .bind(Date.now() - 31 * 60_000, abandoned.artifact.id).run();
+    await prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: manifest, bucket });
+    const abandonedReclaimedAt = await db.prepare("SELECT storage_reclaimed_at FROM security_engagement_artifacts WHERE id = ?")
+      .bind(abandoned.artifact.id).first("storage_reclaimed_at");
+    assert.equal(typeof abandonedReclaimedAt, "number", "confirmed cleanup releases quota for an expired incomplete upload");
+    assert.equal(await bucket.head(abandonedKey), null);
+    await db.prepare("DELETE FROM rate_limit_windows WHERE scope = 'security_artifact_owner_download'").run();
+    for (let attempt = 0; attempt < 20; attempt += 1) {
       await downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket });
     }
     await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket }), (error) => error?.status === 429 && error?.code === "rate_limit_exceeded");
     const event = await db.prepare("SELECT event_type FROM security_engagement_artifact_events WHERE artifact_id = ? ORDER BY created_at DESC LIMIT 1").bind(prepared.artifact.id).first("event_type");
     assert.equal(event, "admin_downloaded");
     await assert.rejects(db.prepare("UPDATE security_engagement_artifact_events SET event_type = 'tampered' WHERE artifact_id = ?").bind(prepared.artifact.id).run(), /immutable/);
+
+    await assert.rejects(revokeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "other-account", actorType: "owner" }), (error) => error?.status === 404);
+    const revoked = await revokeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: owner, actorType: "owner" });
+    assert.equal(revoked.state, "revoked");
+    assert.equal(bucket.objects.size, 1, "revocation preserves the retained evidence object");
+    const quotaValue = await db.prepare("SELECT storage_reclaimed_at AS storageReclaimedAt FROM security_engagement_artifacts WHERE id = ?").bind(prepared.artifact.id).first("storageReclaimedAt");
+    assert.equal(quotaValue, null, "retained revoked objects remain counted against storage quotas");
+    assert.equal((await listEngagementArtifacts(engagement.id, owner))[0]?.state, "revoked");
+    assert.equal((await listAdminEngagementArtifacts(engagement.id))[0]?.state, "revoked");
+    await db.prepare("DELETE FROM rate_limit_windows WHERE scope = 'security_artifact_owner_download'").run();
+    await assert.rejects(downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: owner, bucket }), (error) => error?.status === 404);
+    await assert.rejects(revokeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: owner, actorType: "owner" }), (error) => error?.status === 409);
+    const revokeEvent = await db.prepare("SELECT event_type FROM security_engagement_artifact_events WHERE artifact_id = ? ORDER BY created_at DESC LIMIT 1").bind(prepared.artifact.id).first("event_type");
+    assert.equal(revokeEvent, "owner_revoked");
+    await db.batch(Array.from({ length: 48 }, (_, index) => db.prepare(`INSERT INTO security_engagement_artifacts
+      (id, engagement_id, uploaded_by_account_id, state, object_key, file_name, content_type, size_bytes, sha256, storage_etag, storage_version_id, created_at, uploaded_at, revoked_at)
+      VALUES (?, ?, ?, 'revoked', ?, ?, 'application/json', 1, ?, ?, ?, ?, ?, ?)`)
+      .bind(crypto.randomUUID(), engagement.id, owner, `retained/${index}`, `retained-${index}.json`, "b".repeat(64), `etag-${index}`, `version-${index}`, now, now, now)));
+    await assert.rejects(db.prepare(`INSERT INTO security_engagement_artifacts
+      (id, engagement_id, uploaded_by_account_id, state, object_key, file_name, content_type, size_bytes, sha256, created_at)
+      VALUES (?, ?, ?, 'revoked', ?, 'over-limit.json', 'application/json', 1, ?, ?)`)
+      .bind(crypto.randomUUID(), engagement.id, owner, "retained/over-limit", "c".repeat(64), now).run(), /quota exceeded/);
   } finally {
     closeSqliteDatabase(pathname);
     for (const [key, value] of Object.entries(previous)) {

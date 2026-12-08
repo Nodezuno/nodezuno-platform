@@ -382,8 +382,7 @@ test("account export route and UI keep origin, rate, and hosted behavior explici
   assert.match(component, /cache: "no-store"/);
   assert.match(component, /URL\.createObjectURL/);
   assert.match(component, /anchor\.download = exportFilename/);
-  assert.match(component, /ChatGPT account stays with ChatGPT/);
-  assert.match(component, /Create a Nodezuno account/);
+  assert.match(component, /Wallet account required/);
   assert.match(component, /session_not_fresh/);
   assert.match(accountPage, /<AccountDataExport/);
   assert.match(accountPage, /href="\/account#data-export"/);

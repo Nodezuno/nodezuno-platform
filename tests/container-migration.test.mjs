@@ -28,6 +28,8 @@ const requiredTables = [
   "status_incidents",
   "status_services",
   "security_watchlists",
+  "security_intelligence_advisories",
+  "security_intelligence_sync_runs",
 ];
 const requiredIndexes = [
   "admin_audit_actor_created_idx",
@@ -43,6 +45,8 @@ const requiredIndexes = [
   "security_watchlists_owner_idempotency_unique",
   "security_watchlists_owner_target_unique",
   "security_watchlists_owner_created_idx",
+  "security_intelligence_advisories_updated_idx",
+  "security_intelligence_sync_runs_status_idx",
 ];
 const environment = {
   CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),

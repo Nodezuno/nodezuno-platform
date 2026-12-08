@@ -144,7 +144,6 @@ the transaction hash and mandatory Telegram username. An operator must use an
 separately approved channel to coordinate a manual check. A submitted hash is
 not proof of payment and never marks an order paid. A fresh admin action records
 the operator's check and note in the order and audit trail. No customer
-notifications are sent.
 
 No payment verifier runs in this Cloudflare profile. The retained automatic
 verifier mode is `ethereum_mainnet`; it requires legal approval and independent
@@ -154,7 +153,7 @@ work. `disabled` is the emergency switch that stops new payment instructions.
 Manual crypto acceptance still requires the owner to confirm the applicable
 legal, tax, and customer-disclosure requirements before taking real payments.
 Contact intake and outbound messages are unavailable. Historical D1 records
-remain preserved. No mail service secret is required or used.
+remain preserved. No outbound communication service is configured.
 
 ## Build and deploy
 
@@ -173,7 +172,10 @@ pnpm run bootstrap:cloudflare -- --confirm-bootstrap
 Before this, enable R2, create the private bucket, back up and apply the
 reviewed D1 migrations, and commit the release source. The bootstrap command
 builds and validates the Worker, then uploads it with no public route and no
-scheduled job. Use Cloudflare's protected secret settings to add the required
+scheduled job. The reviewed production configuration includes one daily
+advisory-feed Cron Trigger; it stays absent from this no-route bootstrap and
+does not run until the production release is explicitly deployed. Use
+Cloudflare's protected secret settings to add the required
 Worker secrets. Configure the wallet administrator allowlist before enabling administrator
 access. The guarded production deploy
 runs only after the account preflight

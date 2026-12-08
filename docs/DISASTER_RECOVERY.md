@@ -87,10 +87,9 @@ Only the incident commander or data steward may approve this procedure.
     counts, recent customer records, and administrative audit history.
 11. Keep both background workers stopped. Compare restored stablecoin
     intents, claims, reconciliation cases, immutable confirmations, order
-    events, administrator audits, and buyer lifecycle outbox intents. Confirm every resolved applied case has
-    exactly one matching confirmation and paid order phase. Historic notification
-    rows are not processed. Do not recreate a receipt or force state by editing
-    SQLite.
+    events, and administrator audits. Confirm every resolved applied case has
+    exactly one matching confirmation and paid order phase. Do not recreate a
+    receipt or force state by editing SQLite.
 12. Run payment preflight, start exactly one payment-worker schedule, and
     confirm a fresh two-provider heartbeat before issuing another instruction.
 13. Test one authorized existing confirmation download and cross-order denial.

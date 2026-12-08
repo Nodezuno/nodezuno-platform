@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { createHmac } from "node:crypto";
 import test from "node:test";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { createSignInMessage } from "@solana/wallet-standard-util";
@@ -370,16 +371,129 @@ test("wallet-only authentication works with EVM and Solana", async () => {
   }
 });
 
-async function authRequest(auth, pathname, body) {
+test("wallet sign-ins require TOTP or a backup code for enrolled accounts", async () => {
+  const database = await createMigratedD1();
+  const previousEnvironment = {
+    NODEZUNO_RUNTIME: process.env.NODEZUNO_RUNTIME,
+    NODEZUNO_LOCAL_PREVIEW: process.env.NODEZUNO_LOCAL_PREVIEW,
+    BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+  };
+  try {
+    process.env.NODEZUNO_RUNTIME = "container";
+    process.env.NODEZUNO_LOCAL_PREVIEW = "true";
+    process.env.BETTER_AUTH_SECRET = authSecret;
+    process.env.BETTER_AUTH_URL = localOrigin;
+
+    const auth = await createNodezunoAuth(
+      new Request(`${localOrigin}/api/auth/session`),
+      database,
+    );
+
+    const evm = privateKeyToAccount(
+      "0x8b3a350cf5c34c9194ca3a545d5b43de0a4f6ce8c53e6b1ad5a2a5fcb4bd53a1",
+    );
+    const evmInitial = await signInEvm(auth, evm);
+    assert.equal(evmInitial.response.status, 200);
+    const evmFactor = await enrollTotp(auth, evmInitial);
+
+    const evmChallenge = await signInEvm(auth, evm);
+    assert.equal(evmChallenge.response.status, 200);
+    assert.equal(evmChallenge.payload.twoFactorRedirect, true);
+    assert.deepEqual(evmChallenge.payload.twoFactorMethods, ["totp", "backup-code"]);
+    assert.match(evmChallenge.cookie, /nodezuno\.two_factor=/);
+    assert.doesNotMatch(evmChallenge.cookie, /nodezuno\.session_token=[^;,\s]+/);
+    assert.equal(
+      await auth.api.getSession({
+        headers: new Headers({ cookie: requestCookie(evmChallenge.cookie) }),
+      }),
+      null,
+    );
+
+    const rejectedCode = await authRequest(
+      auth,
+      "/two-factor/verify-totp",
+      { code: evmFactor.code === "000000" ? "000001" : "000000", trustDevice: false },
+      requestCookie(evmChallenge.cookie),
+    );
+    assert.equal(rejectedCode.response.status, 401);
+
+    const evmCompleted = await authRequest(
+      auth,
+      "/two-factor/verify-totp",
+      { code: createTotpCode(evmFactor.secret), trustDevice: false },
+      requestCookie(evmChallenge.cookie),
+    );
+    assert.equal(evmCompleted.response.status, 200, JSON.stringify(evmCompleted.payload));
+    assert.equal(evmCompleted.payload.user.id, evmInitial.payload.user.id);
+    assert.ok(
+      await auth.api.getSession({
+        headers: new Headers({ cookie: requestCookie(evmCompleted.cookie) }),
+      }),
+    );
+
+    const solanaPrivateKey = Uint8Array.from(
+      { length: 32 },
+      (_, index) => 101 + index,
+    );
+    const solanaPublicKey = ed25519.getPublicKey(solanaPrivateKey);
+    const solanaAddress = bs58.encode(solanaPublicKey);
+    const solanaInitial = await signInSolana(auth, solanaPrivateKey, solanaAddress);
+    assert.equal(solanaInitial.response.status, 200);
+    const solanaFactor = await enrollTotp(auth, solanaInitial, "203.0.113.11");
+
+    const solanaChallenge = await signInSolana(auth, solanaPrivateKey, solanaAddress);
+    assert.equal(solanaChallenge.response.status, 200);
+    assert.equal(solanaChallenge.payload.twoFactorRedirect, true);
+    assert.doesNotMatch(solanaChallenge.cookie, /nodezuno\.session_token=[^;,\s]+/);
+
+    const solanaCompleted = await authRequest(
+      auth,
+      "/two-factor/verify-backup-code",
+      { code: solanaFactor.backupCode, trustDevice: false },
+      requestCookie(solanaChallenge.cookie),
+    );
+    assert.equal(solanaCompleted.response.status, 200);
+    assert.equal(solanaCompleted.payload.user.id, solanaInitial.payload.user.id);
+    assert.ok(
+      await auth.api.getSession({
+        headers: new Headers({ cookie: requestCookie(solanaCompleted.cookie) }),
+      }),
+    );
+
+    const replayedBackup = await authRequest(
+      auth,
+      "/two-factor/verify-backup-code",
+      { code: solanaFactor.backupCode, trustDevice: false },
+      requestCookie(solanaChallenge.cookie),
+    );
+    assert.notEqual(replayedBackup.response.status, 200);
+  } finally {
+    for (const [name, value] of Object.entries(previousEnvironment)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+async function authRequest(
+  auth,
+  pathname,
+  body,
+  cookie = "",
+  clientIp = "203.0.113.10",
+) {
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    Origin: localOrigin,
+    "x-nodezuno-client-ip": clientIp,
+  };
+  if (cookie) headers.Cookie = cookie;
   const response = await auth.handler(
     new Request(`${localOrigin}/api/auth${pathname}`, {
       method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Origin: localOrigin,
-        "x-nodezuno-client-ip": "203.0.113.10",
-      },
+      headers,
       body: JSON.stringify(body),
     }),
   );
@@ -392,14 +506,93 @@ async function authRequest(auth, pathname, body) {
   return {
     response,
     payload,
-    cookie: response.headers.getSetCookie().join("; "),
+    cookie: response.headers
+      .getSetCookie()
+      .map((value) => value.split(";", 1)[0])
+      .join("; "),
   };
+}
+
+async function signInEvm(auth, evm) {
+  const nonce = await authRequest(auth, "/siwe/nonce", {});
+  const issuedAt = new Date();
+  const message = createSiweMessage({
+    address: evm.address,
+    chainId: 1,
+    domain: "localhost:3000",
+    scheme: "http",
+    nonce: nonce.payload.nonce,
+    uri: localOrigin,
+    version: "1",
+    statement:
+      "Sign in to Nodezuno. This request does not create a transaction or cost gas.",
+    issuedAt,
+    expirationTime: new Date(issuedAt.getTime() + 5 * 60 * 1000),
+  });
+  const signature = await evm.signMessage({ message });
+  return authRequest(auth, "/siwe/verify", { message, signature });
+}
+
+async function signInSolana(auth, privateKey, address) {
+  const nonce = await authRequest(auth, "/solana/nonce", { address });
+  const message = createSignInMessage(nonce.payload.input);
+  const signature = ed25519.sign(message, privateKey);
+  return authRequest(auth, "/solana/verify", {
+    address,
+    signedMessage: encodeBase64Url(message),
+    signature: encodeBase64Url(signature),
+    signatureType: "ed25519",
+  });
+}
+
+async function enrollTotp(auth, login, clientIp = "203.0.113.10") {
+  const enabled = await authRequest(
+    auth,
+    "/two-factor/enable",
+    { method: "totp", issuer: "Nodezuno" },
+    requestCookie(login.cookie),
+  );
+  assert.equal(enabled.response.status, 200);
+  assert.equal(enabled.payload.method, "totp");
+  const secret = new URL(enabled.payload.totpURI).searchParams.get("secret");
+  assert.ok(secret);
+  assert.ok(Array.isArray(enabled.payload.backupCodes));
+  const code = createTotpCode(secret);
+  const verified = await authRequest(
+    auth,
+    "/two-factor/verify-totp",
+    { code, trustDevice: false },
+    requestCookie(enabled.cookie || login.cookie),
+    clientIp,
+  );
+  assert.equal(verified.response.status, 200, JSON.stringify(verified.payload));
+  return { code, secret, backupCode: enabled.payload.backupCodes[0] };
+}
+
+function createTotpCode(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const character of secret.toUpperCase().replace(/=+$/, "")) {
+    const index = alphabet.indexOf(character);
+    assert.notEqual(index, -1, "TOTP secret must be valid base32");
+    bits += index.toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(
+    bits.match(/.{8}/g).map((byte) => Number.parseInt(byte, 2)),
+  );
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const value = (digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return String(value).padStart(6, "0");
 }
 
 function requestCookie(setCookie) {
   return setCookie
-    .split(/,\s*(?=[^;,]+=)/)
-    .map((cookie) => cookie.split(";", 1)[0])
+    .split(";")
+    .map((cookie) => cookie.trim())
+    .filter((cookie) => /^(?:__Secure-)?nodezuno[.-][^=]+=/.test(cookie))
     .join("; ");
 }
 

@@ -12,6 +12,7 @@ const allowedHostnames = new Set([
   "eips.ethereum.org",
   "etherscan.io",
   "getfoundry.sh",
+  "github.com",
   "myaccount.google.com",
   "www.etherscan.io",
   "www.getfoundry.sh",

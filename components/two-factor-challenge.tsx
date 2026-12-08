@@ -45,7 +45,7 @@ export function TwoFactorChallenge({ returnTo }: Props) {
         <div className={styles.story}>
           <span className={styles.eyebrow}>ACCOUNT SECURITY</span>
           <h1>Verify it is you.</h1>
-          <p>Your password was accepted. Complete the second factor to open your Nodezuno account.</p>
+          <p>Complete the second factor to continue to your Nodezuno account.</p>
         </div>
         <div className={`${styles.card} auth-card`}>
           <div className="auth-card-heading">

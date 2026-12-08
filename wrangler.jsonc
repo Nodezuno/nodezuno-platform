@@ -13,6 +13,9 @@
   ],
   "compatibility_date": "2026-11-16",
   "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    "crons": ["17 4 * * *"]
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 0.1,

@@ -5,6 +5,7 @@ import { LegalExperience } from "./legal-experience";
 import { StatusExperience } from "./detail-status-experience";
 import { PressKitExperience } from "./press-kit-experience";
 import { EcosystemCapabilityRegister } from "./ecosystem-capability-register";
+import { SecurityIntelligenceExperience } from "./security-intelligence-experience";
 
 export function DetailPage({ page }: { page: DetailPageData }) {
   if (page.path === "company/about") {
@@ -14,6 +15,8 @@ export function DetailPage({ page }: { page: DetailPageData }) {
   let specialized = null;
   if (page.path === "ecosystems") {
     specialized = <EcosystemCapabilityRegister />;
+  } else if (page.path === "platform/intelligence") {
+    specialized = <SecurityIntelligenceExperience />;
   } else if (page.path === "company/press-kit") {
     specialized = <PressKitExperience />;
   } else if (page.path === "status") {

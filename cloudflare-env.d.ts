@@ -85,7 +85,6 @@ declare module "cloudflare:workers" {
     PUBLIC_ORIGIN?: string;
     RATE_LIMIT_SECRET?: string;
     REVIEW_CAPABILITY_SECRET?: string;
-    NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY?: string;
     NODEZUNO_LEGAL_LAUNCH_APPROVED?: string;
     NODEZUNO_PUBLIC_INDEXING?: string;
   };

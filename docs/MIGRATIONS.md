@@ -5,7 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current sequence:** `0000` through `0035`
+**Current repository sequence:** `0000` through `0038`. Production remains on
+`0035` until a separately reviewed release applies `0036` through `0038`.
 
 ## One migration authority
 
@@ -47,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0035` before the first application
+A new database can apply `0000` through `0038` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -137,6 +138,33 @@ historical order and payment tables and evidence.
 `0035_multifactor_authentication.sql` adds authenticator-based multi-factor
 authentication. Review each SQL file and its verification before applying it
 to production.
+
+## Security intelligence migration 0036
+
+`0036_web3_advisory_intelligence.sql` adds a bounded store for normalized,
+GitHub-reviewed advisories affecting a curated set of Web3-related npm
+packages, plus synchronization-run status and coverage metadata. It preserves
+the source URL, source timestamps, retrieval time, and a SHA-256 digest of the
+normalized advisory fields. A source-reviewed classification is not an
+independent confidence assessment. The scheduled Worker and public feed do not
+inspect customer dependency manifests or monitor chain activity. The migration
+is additive and retains existing account, engagement, and financial records.
+
+## Artifact quarantine migration 0037
+
+`0037_artifact_scan_quarantine.sql` adds a pending-by-default scan state and
+operator attestation evidence. Existing artifacts remain quarantined until an
+administrator records a result for the exact stored SHA-256. This migration
+does not install or claim an automated malware scanner. It is additive and
+preserves historical order, payment, and engagement evidence.
+
+## Artifact revocation quota migration 0038
+
+`0038_artifact_revocation_quota.sql` tracks when an abandoned, incomplete
+upload's R2 object has been successfully reclaimed. Revoked, verified evidence
+remains counted against per-engagement file and byte limits while its object is
+retained. Failed cleanup remains counted as stored data. This prevents repeated
+revocation from bypassing quotas without deleting retained evidence.
 
 ## Release verification
 

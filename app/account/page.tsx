@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { identitySignOutPath } from "@/app/chatgpt-auth";
 import { AccountDataExport } from "@/components/account-data-export";
 import { AccountSecurity } from "@/components/account-security";
 import { CustomerWatchlists } from "@/components/customer-watchlists";
@@ -107,12 +106,9 @@ export default async function AccountPage() {
             authMethod={
               user.authMethod === "evm" || user.authMethod === "solana"
                 ? user.authMethod
-                : "chatgpt"
+                : "evm"
             }
             betterAuthManaged={Boolean(user.accountId)}
-            hostSignOutPath={
-              user.accountId ? null : identitySignOutPath("/")
-            }
             identifier={accountIdentifier}
           />
         </div>

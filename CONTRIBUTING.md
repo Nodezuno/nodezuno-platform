@@ -51,5 +51,5 @@ tags.
 
 Explain the customer outcome, security impact, data or migration impact,
 rollback boundary, verification performed, and any external evidence still
-required. Legal, mailbox-delivery, RPC-provider, DNS, certificate, and cloud
-evidence cannot be proven by source code alone and must be called out clearly.
+required. Legal, RPC-provider, DNS, certificate, and cloud evidence cannot be
+proven by source code alone and must be called out clearly.

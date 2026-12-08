@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -204,21 +203,9 @@ export function AccountDataExport({
           </article>
         ) : (
           <article className="security-panel security-panel-wide">
-            <span className="security-panel-label">Hosted identity</span>
-            <h3>Your ChatGPT account stays with ChatGPT.</h3>
-            <p>
-              This visit uses a verified hosted identity, not a Nodezuno-managed
-              account. Nodezuno cannot export ChatGPT profile, credential, or
-              session data. Create a Nodezuno account with a wallet, an
-              EVM wallet, or a Solana wallet to use self-service exports for
-              data stored by Nodezuno.
-            </p>
-            <Link
-              className="button button-outline"
-              href="/signup?return_to=%2Faccount%23data-export"
-            >
-              Create a Nodezuno account
-            </Link>
+            <span className="security-panel-label">Wallet account required</span>
+            <h3>Sign in with your wallet to export account data.</h3>
+            <p>Exports are available for data stored in a Nodezuno wallet account.</p>
           </article>
         )}
       </div>

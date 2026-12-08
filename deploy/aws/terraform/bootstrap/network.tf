@@ -80,7 +80,7 @@ resource "aws_security_group" "web" {
   }
 
   egress {
-    description = "Outbound HTTPS for AWS APIs, OAuth, email, updates, and ACME"
+    description = "Outbound HTTPS for AWS APIs, OAuth, updates, and ACME"
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"

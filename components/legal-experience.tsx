@@ -138,9 +138,8 @@ function PrivacyDocument() {
             <h3>Data collected</h3>
             <p>
               New contact and security request intake is paused. Existing
-              request records retain the contact details and consent data
-              provided when they were submitted. Those historical records are
-              not used for new email delivery.
+              request records retain the details and consent data provided
+              when they were submitted.
             </p>
             <p>
               Wallet account records store a name, internal account identifier,
@@ -205,8 +204,7 @@ function PrivacyDocument() {
               session or verified hosting identity and the administrator
               allowlist form the administrator boundary.
               Wallet sign-in is the only application-managed account method.
-              No outbound notification provider receives account or request data. No
-              advertising network or application analytics tracker is
+              No advertising network or application analytics tracker is
               configured in this repository.
             </p>
             <p>

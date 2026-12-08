@@ -6,12 +6,17 @@ retired RPC, node, explorer, gRPC, or developer-workspace products.
 
 ## Service boundaries
 
-- Public informational pages run through the Cloudflare Worker. No request intake is available.
+- Public informational pages run through the Cloudflare Worker. Public contact, sales, press, and disclosure forms do not accept submissions. Signed-in accounts can submit scoped engagement requests through the private customer workspace; acceptance and active testing still require separate review and authorization.
 - D1 stores accounts, retained legacy engagement records, payment history,
   status content, and administrative history.
 - Private R2 stores finalized deliverables. The Worker authorizes downloads.
-- No contact collection or outbound messaging is configured. Historical request
-  and message records remain preserved in D1 and are not used by the application.
+- The release candidate includes one daily scheduled Worker invocation for a
+  bounded GitHub-reviewed npm advisory feed. Production has no feed snapshot
+  until migration `0036` and a Worker release containing the Cron Trigger are
+  applied; inspect the feed's freshness and scope before relying on it.
+- No general contact collection or outbound messaging is configured. Historical
+  contact and message records remain preserved in D1 and are not used by the
+  application.
 - Manual Ethereum stablecoin payment handling is disabled by default. When
   explicitly approved and enabled, the customer submits a transaction hash,
   and an operator checks the transfer before recording a decision.
@@ -40,6 +45,7 @@ In Cloudflare, inspect:
 - D1 storage, rows read/written, migration head, and query failures;
 - private R2 object count, storage, operation use, and unexpected growth;
 - scheduled event runs;
+- advisory sync status, source retrieval time, and D1 imported/fetched counts;
 - Worker bindings, custom domain, release version, and secrets configuration.
 
 The presence of a deployment in the dashboard does not prove end-to-end

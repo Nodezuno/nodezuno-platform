@@ -178,16 +178,16 @@ const pages: DetailPageData[] = [
     path: "platform/intelligence",
     eyebrow: "Security intelligence",
     title: "A security platform built with clear evidence and coverage boundaries.",
-    intro: "Nodezuno's existing application provides identity, protected customer requests, administrative workflows, historical payment records, private deliverable handling, and private customer-managed watchlist records. Automated chain monitoring, threat detection, evidence-linked alerts, and intelligence dashboards are in development and are not represented as live customer services.",
+    intro: "Nodezuno provides a provenance-labeled feed of GitHub-reviewed advisories affecting a curated list of Web3-related npm packages, alongside private customer-managed watchlist records. The feed reports its source, successful retrieval time, freshness window, and bounded package coverage. It does not monitor chains, customer dependency manifests, or deployed contracts.",
     kind: "product", accent: "blue", primaryCta: auditCta,
     capabilities: [
       { index: "01", title: "Operational foundation", description: "The current web application includes authentication, account security, protected submissions, administrative access controls, and private deliverable workflows." },
-      { index: "02", title: "Reference watchlists and planned intelligence", description: "Customers can save public identifiers privately for reference. Automated watchlist monitoring, evidence-linked alerts, incident timelines, and configurable monitoring require separate implementation and operational validation." },
-      { index: "03", title: "Provenance and limitations", description: "Future observations must identify source, freshness, confidence, coverage, and known limitations. Missing data is not proof of safety." },
+      { index: "02", title: "Reviewed package advisories", description: "A daily scheduled feed ingests GitHub-reviewed advisories affecting a curated set of Web3-related npm packages. Each record includes its original source, publication and update times, retrieval time, and affected package ranges." },
+      { index: "03", title: "Coverage limits", description: "The feed covers only the listed npm packages and a bounded set of recent source pages. It does not evaluate customer manifests or monitor chains; missing advisories are not evidence of safety." },
     ],
     workflow: [
       { label: "IMPLEMENTED", title: "Application foundation", description: "Existing application controls are documented in the repository and still require production verification." },
-      { label: "PLANNED", title: "Monitoring and analytics", description: "These modules are not available for customer reliance until deployed, tested, staffed, and documented." },
+      { label: "LIMITED FEED", title: "Package advisory intelligence", description: "Scheduled source ingestion is implemented and awaits production migration, deployment, freshness observation, and operational review. Chain monitoring and target-specific alerts remain planned." },
     ],
   },
   {
@@ -269,13 +269,14 @@ const pages: DetailPageData[] = [
   {
     path: "contact/sales",
     eyebrow: "Security engagement request",
-    title: "Secure request intake is paused.",
-    intro: "This website does not collect or store contact details. A protected channel for security engagement requests is not available yet.",
-    kind: "contact", accent: "lime", primaryCta: { label: "Request an Audit", href: "/contact/sales" }, secondaryCta: { label: "Explore security services", href: "/services" },
+    title: "Request a scoped security assessment.",
+    intro: "Sign in with an EVM or Solana wallet to create a private project workspace and submit an assessment request. No public contact form or email address is needed. A request is not an accepted engagement or authorization to test.",
+    kind: "contact", accent: "lime", primaryCta: auditCta, secondaryCta: { label: "Explore security services", href: "/services" },
     capabilities: [
-      { index: "01", title: "Intake status", description: "No request data is collected or stored by this page." },
-      { index: "02", title: "Future requests", description: "A future protected intake channel will set out scope, authorization, confidentiality, and capability requirements." },
+      { index: "01", title: "Private workspace", description: "Describe the project and scope after wallet sign-in. Workspace access is protected by account and organization membership." },
+      { index: "02", title: "Qualification before work", description: "Every request requires separate capability, conflicts, scope, capacity, and written authorization review before an engagement can be accepted or testing can start." },
     ],
+    note: "Never share a seed phrase, private key, password, signature for a transaction, or production credential. Wallet sign-in uses a message challenge and does not send a transaction or spend gas.",
   },
   {
     path: "contact/press",

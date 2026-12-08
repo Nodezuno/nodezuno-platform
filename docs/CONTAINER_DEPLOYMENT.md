@@ -107,11 +107,6 @@ before admitting a new release. A migration or preflight failure prevents that
 release without making a later provider outage restart an otherwise healthy
 website.
 
-## Notification delivery
-
-Outbound notification delivery is disabled. Historic outbox rows are retained
-for data integrity and are not processed.
-
 ## Stablecoin payment worker
 
 The Compose files also define `payment-worker` in the `operations` profile.
@@ -153,7 +148,7 @@ stored evidence must show official Ethereum USDC or USDT received by the
 seller, finality, at least two agreeing providers, and the narrow exact amount
 rule. Arbitrary amounts and ambiguous receipts cannot be applied. The database
 transaction advances the order and records one immutable confirmation, case
-resolution, audit, event, and lifecycle notification together. Do not create a
+resolution, audit, and event together. Do not create a
 second operator container or run SQL to bypass this route. An authorized buyer
 confirmation download is private no-store JSON and is not a tax invoice or
 custody receipt.
@@ -168,8 +163,8 @@ the checksum, size, metadata, exact KMS key, ETag, and S3 version ID before the
 file becomes available.
 
 A review cannot become `completed` until an available final report and
-manifest exist. Completion releases all available deliverables and queues the
-buyer lifecycle notification. An authorized buyer download is a no-store redirect to
+manifest exist. Completion releases all available deliverables. An authorized
+buyer download is a no-store redirect to
 a five-minute presigned GET pinned to the verified S3 object version. The S3
 bucket is not public, and the application must not return its object key or
 storage version in the public order projection.

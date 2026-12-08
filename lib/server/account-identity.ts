@@ -1,9 +1,5 @@
 import type { ParsedUser } from "./http.ts";
 import { createNodezunoAuth } from "./auth.ts";
-import {
-  verifiedUserFromHeaders,
-  verifiedUserFromRequest,
-} from "./identity.ts";
 
 type AuthIdentityDetails = {
   providerId: string | null;
@@ -14,32 +10,13 @@ type AuthIdentityDetails = {
 export async function accountIdentityFromRequest(
   request: Request,
 ): Promise<ParsedUser | null> {
-  const applicationIdentity = await readApplicationIdentity(
-    request.headers,
-    request,
-  );
-  if (applicationIdentity) return applicationIdentity;
-  return hostedAccountIdentity(
-    await verifiedUserFromRequest(request),
-  );
+  return readApplicationIdentity(request.headers, request);
 }
 
 export async function accountIdentityFromHeaders(
   requestHeaders: Headers,
 ): Promise<ParsedUser | null> {
-  const applicationIdentity = await readApplicationIdentity(requestHeaders);
-  if (applicationIdentity) return applicationIdentity;
-  return hostedAccountIdentity(
-    await verifiedUserFromHeaders(requestHeaders),
-  );
-}
-
-function hostedAccountIdentity(user: ParsedUser | null): ParsedUser | null {
-  if (!user) return null;
-  return {
-    ...user,
-    authMethod: "chatgpt",
-  };
+  return readApplicationIdentity(requestHeaders);
 }
 
 async function readApplicationIdentity(
@@ -64,8 +41,6 @@ async function readApplicationIdentity(
       accountId: session.user.id,
       authMethod,
       displayName,
-      email: session.user.email,
-      fullName: null,
       walletAddress,
     };
   } catch (error) {

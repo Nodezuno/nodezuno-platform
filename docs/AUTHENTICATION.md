@@ -6,8 +6,6 @@ Nodezuno currently exposes EVM and Solana wallet authentication through signed
 message challenges. Authentication does not submit a transaction, spend gas, or
 require a seed phrase or private key. Nonces are short-lived and single-use.
 
-The site has no email login or outbound messaging service.
-
 ## Administrator access
 
 Admin pages and API routes require a wallet address listed in
@@ -29,6 +27,11 @@ records.
 - Wallet challenge nonces are bound to the canonical origin, address, and
   expiration and cannot be replayed.
 - Account sessions are stored server-side and can be revoked.
+- Enrolled wallet accounts must complete TOTP or use a one-use backup code
+  after the wallet signature. Wallet account users can enroll an authenticator,
+  verify setup, replace backup codes, and disable the factor from account
+  security. Setup keys and backup codes are shown in the authenticated browser
+  only; no verification message is sent and trusted devices are not enabled.
 - Administrative endpoints require an allowlisted EVM or Solana wallet.
 - Public authentication status must describe wallet sign-in accurately.
 

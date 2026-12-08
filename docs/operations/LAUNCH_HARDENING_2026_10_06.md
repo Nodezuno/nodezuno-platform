@@ -18,8 +18,8 @@ No AWS resources or external publication were created by this work.
 - Kept informational pages focused on their purpose instead of inserting
   repeated order prompts. The shared navigation remains the global entry
   point; pricing has one contextual order action.
-- Simplified account creation and login while preserving email, configured
-  Google, EVM, and Solana authentication controls. Added scoped light-theme
+- Simplified account creation and login while preserving configured EVM and
+  Solana authentication controls. Added scoped light-theme
   form styles, accessible focus states, mobile input sizing, and clearer
   provider-specific error language.
 - Desktop menus close when keyboard focus leaves the header. Existing
@@ -73,7 +73,7 @@ continue to audit the exact locked dependencies.
 
 ## Verification and launch boundary
 
-Automated test suites, browser tests, and real payment/email actions were not
+Automated test suites, browser tests, and real payment actions were not
 run, following the owner's instruction. No payment was submitted and no
 customer or payment state was created for verification. Source review and
 targeted lint were performed.
@@ -105,7 +105,7 @@ clean-source and immutable-image workflow in the production release checklist.
 
 These improvements do not prove production-scale capacity or high availability.
 The budget deployment remains a single-host profile. Keep its legal approval,
-payment-provider quorum, email delivery, administrator identity, domain/TLS,
+payment-provider quorum, administrator identity, domain/TLS,
 private delivery storage, restore evidence, and monitoring launch gates in
 the existing production release checklist. Public indexing and paid checkout
 must not be enabled by bypassing those controls.

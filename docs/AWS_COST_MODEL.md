@@ -10,7 +10,7 @@ optional AWS use against current provider rates before committing spend.
 This estimate was checked for `ap-south-1` on 10 August 2026. It assumes 730
 hours, little traffic, ARM Linux On-Demand compute, and no promotional credits.
 AWS prices vary by region and can change. Taxes, domain registration, support,
-Zoho Mail, and external monitoring are excluded.
+and external monitoring are excluded.
 
 | Item | Approximate monthly cost |
 | --- | ---: |

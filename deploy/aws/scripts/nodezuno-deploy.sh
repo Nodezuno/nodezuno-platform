@@ -209,8 +209,8 @@ aws ecr get-login-password --region "$region" |
 docker pull "$image" >/dev/null
 
 # Migrations, release backups, and the admission worker pass share the SQLite
-# writer boundary with the scheduled notification and payment workers. Wait
-# for an active bounded worker to finish, then keep every scheduled pass out
+# writer boundary with the payment worker. Wait for an active bounded worker
+# to finish, then keep every scheduled pass out
 # until this deployment has either become ready or completed its rollback.
 exec 8>/run/lock/nodezuno-background.lock
 flock --exclusive --wait 180 8 || {
