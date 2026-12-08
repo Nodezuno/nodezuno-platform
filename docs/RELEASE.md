@@ -14,8 +14,10 @@ products.
 3. Confirm the ordered migration files are unchanged unless the release
    includes a separately reviewed database migration.
 4. Wait for the repository's required GitHub Actions checks to succeed.
-5. Confirm the Cloudflare account, zone, D1 database, private R2 bucket,
-   Worker bindings, and platform secrets are the intended production resources.
+5. Confirm the Cloudflare account, active zone, D1 database and migration
+   state, private R2 bucket, Worker bindings, and platform secrets are the
+   intended production resources. Current live account observations are in
+   [CLOUDFLARE_PRODUCTION_RELEASE.md](CLOUDFLARE_PRODUCTION_RELEASE.md).
 6. Keep public indexing and payment instructions disabled until the owner has
    explicitly completed the required launch approvals.
 
