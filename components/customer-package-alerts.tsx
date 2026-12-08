@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 type PackageAlert = {
   ghsaId: string; cveId: string | null; summary: string; severity: string;
-  sourceUrl: string; publishedAt: string; retrievedAt: number;
+  sourceUrl: string; publishedAt: string; sourceUpdatedAt: string; sourceReviewedAt: string | null;
+  recordSha256: string; retrievedAt: number;
   matches: Array<{ name: string; vulnerableVersionRange: string; firstPatchedVersion: string | null; watchlistLabels: string[] }>;
 };
 type AlertFeed = { feedStatus: "never_synced" | "current" | "stale"; retrievedAt: number | null; freshnessWindowHours: number; alerts: PackageAlert[] };
@@ -42,7 +43,7 @@ export function CustomerPackageAlerts({ initialFeed, initiallyUnavailable = fals
         <div><strong>{alert.severity.toUpperCase()} · {alert.ghsaId}</strong><span>{alert.cveId ?? "No CVE assigned"}</span></div>
         <p><a href={alert.sourceUrl} rel="noreferrer">{alert.summary}</a></p>
         <ul>{alert.matches.map((match) => <li key={match.name}>{match.name}: {match.vulnerableVersionRange}{match.firstPatchedVersion ? ` · patched in ${match.firstPatchedVersion}` : " · no patched version listed"}{match.watchlistLabels.length ? ` · watchlist: ${match.watchlistLabels.join(", ")}` : ""}</li>)}</ul>
-        <small>Published {date(alert.publishedAt)} · retrieved {date(alert.retrievedAt)} · source confidence and customer impact not independently assessed</small>
+        <small>Published {date(alert.publishedAt)} · source reviewed {date(alert.sourceReviewedAt)} · source updated {date(alert.sourceUpdatedAt)} · retrieved {date(alert.retrievedAt)} · source record SHA-256 {alert.recordSha256} · source confidence and customer impact not independently assessed</small>
       </article>)}</> : !unavailable ? <p className="account-empty" role="status">Loading private alerts…</p> : null}
   </section>;
 }

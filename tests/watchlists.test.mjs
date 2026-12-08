@@ -71,6 +71,7 @@ test("customer watchlists are owner-scoped, idempotent, bounded, and removable",
     assert.equal(alerts.feedStatus, "current");
     assert.equal(alerts.alerts.length, 1);
     assert.equal(alerts.alerts[0].ghsaId, "GHSA-abcd-1234-efgh");
+    assert.equal(alerts.alerts[0].recordSha256, "a".repeat(64));
     assert.equal(alerts.alerts[0].matches[0].vulnerableVersionRange, "< 2.57.0");
     assert.deepEqual(alerts.alerts[0].matches[0].watchlistLabels, ["Frontend dependencies"]);
     assert.deepEqual((await getCustomerPackageAdvisoryAlerts(stranger)).alerts, []);
