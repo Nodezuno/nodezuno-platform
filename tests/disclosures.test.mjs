@@ -37,23 +37,32 @@ test("wallet-owned disclosure cases are private, idempotent, moderated, and appe
     }
     sqlite.close();
 
-    const created = await createSecurityDisclosure({ accountId: owner, idempotencyKey: "disclosure-request-key-00001", body: report });
+    const unicodeReport = {
+      ...report,
+      title: `${report.title} 🔐`,
+      ecosystem: "EVM / Solidity 🧪",
+      affectedAsset: "https://example.invalid/🔒",
+      summary: `${report.summary} 🛡️`,
+      impact: `${report.impact} 🧯`,
+      reproductionSteps: `${report.reproductionSteps} 🌐`,
+    };
+    const created = await createSecurityDisclosure({ accountId: owner, idempotencyKey: "disclosure-request-key-00001", body: unicodeReport });
     assert.equal(created.replayed, false);
     assert.equal(created.disclosure.state, "submitted");
     assert.deepEqual((await listCustomerDisclosures(owner)).map((item) => item.id), [created.disclosure.id]);
     assert.deepEqual(await listCustomerDisclosures(stranger), []);
 
-    const replay = await createSecurityDisclosure({ accountId: owner, idempotencyKey: "disclosure-request-key-00001", body: report });
+    const replay = await createSecurityDisclosure({ accountId: owner, idempotencyKey: "disclosure-request-key-00001", body: unicodeReport });
     assert.equal(replay.replayed, true);
     assert.equal(replay.disclosure.id, created.disclosure.id);
     await assert.rejects(createSecurityDisclosure({ accountId: owner, idempotencyKey: "disclosure-request-key-00001", body: { ...report, title: "Different report under reused key" } }), (error) => error?.status === 409 && error?.code === "idempotency_conflict");
     await assert.rejects(getCustomerDisclosure(created.disclosure.id, stranger), (error) => error?.status === 404);
     await assert.rejects(createSecurityDisclosure({ accountId: owner, idempotencyKey: "disclosure-request-key-00002", body: { ...report, privateKey: "must-not-be-submitted" } }), (error) => error?.status === 422 && error?.code === "disclosure_invalid");
 
-    await addDisclosureMessage({ id: created.disclosure.id, actorType: "reporter", accountId: owner, body: "This additional note identifies a second affected deployment for the same root cause." });
+    await addDisclosureMessage({ id: created.disclosure.id, actorType: "reporter", accountId: owner, body: "This additional note identifies a second affected deployment for the same root cause 🧪." });
     const adminActor = "wallet:0x1111111111111111111111111111111111111111";
     await transitionSecurityDisclosure({ id: created.disclosure.id, actorHash: adminActor, state: "triage", note: "A reviewer has begun the initial technical assessment." });
-    await transitionSecurityDisclosure({ id: created.disclosure.id, actorHash: adminActor, state: "needs_researcher", note: "Please clarify whether this deployment has the same oracle configuration." });
+    await transitionSecurityDisclosure({ id: created.disclosure.id, actorHash: adminActor, state: "needs_researcher", note: "Please clarify whether this deployment has the same oracle configuration 🔎." });
     const adminHash = await privateHash("security-disclosure-admin", adminActor);
     await addDisclosureMessage({ id: created.disclosure.id, actorType: "admin", actorHash: adminHash, body: "The affected deployment has been added to the private review." });
     const customerView = await getCustomerDisclosure(created.disclosure.id, owner);
@@ -64,6 +73,14 @@ test("wallet-owned disclosure cases are private, idempotent, moderated, and appe
     const after = new DatabaseSync(pathname);
     const messageId = customerView.messages[0].id;
     const eventId = after.prepare("SELECT id FROM security_disclosure_events WHERE disclosure_id = ? LIMIT 1").get(created.disclosure.id).id;
+    const contentColumns = ["title", "ecosystem", "affected_asset", "summary", "impact", "reproduction_steps"];
+    const caseRows = after.prepare("SELECT title, ecosystem, affected_asset, summary, impact, reproduction_steps FROM security_disclosures").all();
+    const messageRows = after.prepare("SELECT body FROM security_disclosure_messages").all();
+    const eventRows = after.prepare("SELECT event_type, detail_json FROM security_disclosure_events").all();
+    const expectedReservedBytes = caseRows.reduce((total, row) => total + 1024 + contentColumns.reduce((bytes, column) => bytes + Buffer.byteLength(row[column], "utf8"), 0), 0)
+      + messageRows.reduce((total, row) => total + 512 + Buffer.byteLength(row.body, "utf8"), 0)
+      + eventRows.reduce((total, row) => total + 256 + Buffer.byteLength(row.event_type, "utf8") + Buffer.byteLength(row.detail_json, "utf8"), 0);
+    assert.equal(after.prepare("SELECT reserved_bytes FROM security_disclosure_storage_usage WHERE id = 1").get().reserved_bytes, expectedReservedBytes);
     assert.throws(() => after.prepare("UPDATE security_disclosure_messages SET body = 'rewritten' WHERE id = ?").run(messageId), /immutable/);
     assert.throws(() => after.prepare("DELETE FROM security_disclosure_events WHERE id = ?").run(eventId), /immutable/);
     after.prepare("UPDATE security_disclosure_storage_usage SET reserved_bytes = 64000000 WHERE id = 1").run();

@@ -205,6 +205,15 @@ the application secret. Report content is text-only; attachments, bounty
 payments, and anonymous public intake are not supported. The migration
 does not alter historical order, agreement, payment, or customer records.
 
+## Disclosure storage budget migration 0043
+
+`0043_disclosure_free_tier_storage_budget.sql` reserves a bounded 64,000,000
+logical bytes for case text, messages, and immutable event details. Text is
+measured as UTF-8 bytes by casting SQLite text values to BLOB before calling
+`length`; per-field validation lengths remain character-based. The reservation
+also includes a fixed metadata allowance per row and is not an exact measure of
+SQLite physical storage.
+
 ## Package advisory watchlists migration 0044
 
 `0044_package_advisory_watchlists.sql` expands the existing customer watchlist

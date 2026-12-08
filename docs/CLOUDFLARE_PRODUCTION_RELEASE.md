@@ -60,8 +60,9 @@ The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
 migration state before release; production remains at `0035` with nine
 migrations pending. Disclosure intake must remain unavailable until migrations
 `0042` and `0043` are deployed with a verified release. Migration `0043` reserves
-no more than 64,000,000 logical bytes for disclosure case text, messages, and
-events; it is a content budget, not an exact measure of SQLite physical storage.
+no more than 64,000,000 logical bytes for UTF-8 disclosure case text, messages,
+and events, including a fixed metadata allowance per row; it is a content
+budget, not an exact measure of SQLite physical storage.
 Migration `0044` permits npm package watchlist subscriptions while preserving
 existing private reference entries.
 Do not deploy this candidate until those exact SQL files are reviewed and a new
