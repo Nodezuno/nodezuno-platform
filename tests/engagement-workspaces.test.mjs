@@ -8,16 +8,24 @@ import {
   adminUpdateEngagement,
   createEngagement,
   createProject,
+  engagementServiceAreas,
   getCustomerEngagement,
   listEngagements,
   listProjects,
 } from "../lib/server/engagements/index.ts";
+import { readFile } from "node:fs/promises";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
 
 const managedEnvironment = [
   "NODEZUNO_RUNTIME", "NODEZUNO_DATABASE_DRIVER", "NODEZUNO_SQLITE_PATH", "RATE_LIMIT_SECRET",
 ];
+
+test("monitoring interest is selectable and remains an engagement request area", async () => {
+  assert.ok(engagementServiceAreas.includes("monitoring"));
+  const workspace = await readFile(new URL("../components/security-workspace.tsx", import.meta.url), "utf8");
+  assert.match(workspace, /value="monitoring">Monitoring interest \(planned; availability not guaranteed\)/);
+});
 
 test("private project and engagement lifecycle enforces quote and authorization gates", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "nodezuno-engagements-"));
