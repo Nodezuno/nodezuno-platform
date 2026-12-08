@@ -587,6 +587,10 @@ test("buyer tracking email reconstructs the private fragment server-side", async
         `${configuration.publicOrigin}/review/${reviewOrderId}` +
         `#access=${capability}`;
       assert.match(sentMessage.text, new RegExp(escapeRegex(trackingUrl)));
+      assert.match(sentMessage.subject, /^Historical order record:/);
+      assert.match(sentMessage.text, /no longer accepts new orders through this former workflow/i);
+      assert.match(sentMessage.text, /Do not initiate a payment from this notification/i);
+      assert.doesNotMatch(sentMessage.text, /blockchain upgrade service-order page|payment details, and next step/i);
       assert.equal(sentMessage.to, "buyer@nodezuno.com");
       assert.doesNotMatch(sealed.json, /access|buyer@|capability/i);
     } finally {
@@ -598,6 +602,49 @@ test("buyer tracking email reconstructs the private fragment server-side", async
         process.env.REVIEW_CAPABILITY_SECRET = previousSecret;
       }
     }
+  });
+});
+
+test("operator email treats a legacy order as historical rather than a new offer", async () => {
+  await withDatabase(async (database) => {
+    const now = Date.UTC(2026, 7, 20, 9, 0, 0);
+    const reviewOrderId = "88888888-8888-4888-8888-888888888888";
+    const outboxId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const reference = "NZ-2026-88888888";
+    database.prepare(`INSERT INTO review_orders (
+      id, reference, status, contact_name, work_email, email_hash, company,
+      team_type, target_chain, audited_baseline, proposed_release,
+      change_summary, affected_contracts, source_path, access_token_hash,
+      idempotency_key, request_hash, ip_hash, consent_version, consented_at,
+      created_at, updated_at, expires_at
+    ) VALUES (?, ?, 'proposal_ready', 'Historical Buyer', 'buyer@example.com', ?, ?,
+      'Protocol engineering team', 'Base', 'accepted baseline', 'accepted release',
+      'Existing historical record retained for legal and financial integrity.', 1,
+      '/review/start', ?, ?, ?, ?, 'historical-test-v1', ?, ?, ?, ?)`)
+      .run(reviewOrderId, reference, "a".repeat(64), "Historical Company", "b".repeat(64),
+        "historical-operator-idempotency", "c".repeat(64), "d".repeat(64), now, now, now, now + 60 * 60 * 1000);
+    const sealed = await sealedNotificationPayload({ reference, reviewOrderId });
+    database.prepare(`INSERT INTO notification_outbox
+      (id, delivery_id, topic, entity_id, state, attempts, template_version,
+       payload_json, payload_hash, available_at, created_at, updated_at)
+      VALUES (?, ?, 'review.application.received.operator', ?, 'pending', 0,
+        'review-application-operator-v1', ?, ?, ?, ?, ?)`)
+      .run(outboxId, outboxId, reviewOrderId, sealed.json, sealed.hash, now, now, now);
+
+    let sentMessage;
+    const result = await processOneOutboxMessage({
+      configuration, database, now,
+      emailSenderImplementation: async (_row, message) => {
+        sentMessage = message;
+        return `<nodezuno-operator-${outboxId.replaceAll("-", "")}@nodezuno.com>`;
+      },
+    });
+    assert.equal(result.state, "accepted");
+    assert.equal(sentMessage.to, "info@nodezuno.com");
+    assert.equal(sentMessage.subject, `Historical order record ${reference}`);
+    assert.match(sentMessage.text, /retained legacy order record/i);
+    assert.match(sentMessage.text, /New orders through this former workflow are disabled/i);
+    assert.doesNotMatch(sentMessage.text, /fixed-price|blockchain upgrade service order|New direct service order/i);
   });
 });
 

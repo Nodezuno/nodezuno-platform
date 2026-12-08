@@ -639,19 +639,19 @@ export async function hydrateOutboxMessage(
       return {
         internalOnly: false,
         to: NODEZUNO_EMAIL_ADDRESS,
-        subject: `New direct service order ${reference}`,
+        subject: `Historical order record ${reference}`,
         text:
-          `A fixed-price blockchain upgrade service order was created. Open the restricted page for its current status.\n\n` +
+          `A retained legacy order record is available for historical support. New orders through this former workflow are disabled. Do not present this record as a current service offer.\n\n` +
           `Reference: ${reference}\nCompany: ${company}\n` +
           `Target chain: ${safeSingleLine(order.targetChain)}\n` +
           `Received: ${new Date(order.createdAt).toISOString()}\n\n` +
-          `Open the restricted service order queue: ${url}`,
+          `Open the restricted historical order queue: ${url}`,
         html:
-          `<p>A fixed-price blockchain upgrade service order was created. Open the restricted page for its current status.</p>` +
+          `<p>A retained legacy order record is available for historical support. New orders through this former workflow are disabled. Do not present this record as a current service offer.</p>` +
           `<p>Reference: <strong>${escapeHtml(reference)}</strong><br>` +
           `Company: ${escapeHtml(company)}<br>Target chain: ${escapeHtml(safeSingleLine(order.targetChain))}<br>` +
           `Received: ${escapeHtml(new Date(order.createdAt).toISOString())}</p>` +
-          `<p><a href="${escapeHtml(url)}">Open the restricted service order queue</a></p>`,
+          `<p><a href="${escapeHtml(url)}">Open the restricted historical order queue</a></p>`,
       };
     }
     if (!isOperationalEmailAddress(order.workEmail)) {
@@ -676,17 +676,17 @@ export async function hydrateOutboxMessage(
     return {
       internalOnly: false,
       to: order.workEmail,
-      subject: `Your service order: ${reference}`,
+      subject: `Historical order record: ${reference}`,
       text:
-        `Hello ${name},\n\nYour private blockchain upgrade service-order page for ${company} is ready. ` +
-        `Reference: ${reference}. Open the secure page for the current order status, scope, service terms, payment details, and next step. If you have already sent a payment, do not send another transfer for the same phase.\n\n` +
-        `Open your private service order: ${trackingUrl}\n\nKeep this link private.\n\n` +
+        `Hello ${name},\n\nYour private record for a previously submitted order for ${company} is available for historical reference. ` +
+        `Reference: ${reference}. The page may show the order status, proposal, payment evidence, and deliverables associated with that record. Nodezuno no longer accepts new orders through this former workflow. Do not initiate a payment from this notification; confirm any existing accepted agreement through independently verified Nodezuno contact details.\n\n` +
+        `Open your private historical order record: ${trackingUrl}\n\nKeep this link private.\n\n` +
         `Nodezuno Web3 Security`,
       html:
         `<p>Hello ${escapeHtml(name)},</p>` +
-        `<p>Your private blockchain upgrade service-order page for ${escapeHtml(company)} is ready. ` +
-        `Reference: <strong>${escapeHtml(reference)}</strong>. Open the secure page for the current order status, scope, service terms, payment details, and next step. If you have already sent a payment, do not send another transfer for the same phase.</p>` +
-        `<p><a href="${escapeHtml(trackingUrl)}">Open your private service order</a></p>` +
+        `<p>Your private record for a previously submitted order for ${escapeHtml(company)} is available for historical reference. ` +
+        `Reference: <strong>${escapeHtml(reference)}</strong>. The page may show the order status, proposal, payment evidence, and deliverables associated with that record. Nodezuno no longer accepts new orders through this former workflow. Do not initiate a payment from this notification; confirm any existing accepted agreement through independently verified Nodezuno contact details.</p>` +
+        `<p><a href="${escapeHtml(trackingUrl)}">Open your private historical order record</a></p>` +
         `<p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`,
     };
   }
