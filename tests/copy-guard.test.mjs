@@ -79,11 +79,4 @@ test("copy-enabled resources expose visible success and failure feedback", async
     assert.match(source, /copy-feedback-error/);
   }
 
-  const paymentPortal = await readFile(
-    path.join(repositoryRoot, "components/review-order-experience.tsx"),
-    "utf8",
-  );
-  assert.match(paymentPortal, /navigator\.clipboard\.writeText/);
-  assert.match(paymentPortal, /aria-live="polite"/);
-  assert.match(paymentPortal, /Historical checkout closed/);
 });

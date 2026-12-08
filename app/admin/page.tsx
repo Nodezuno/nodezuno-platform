@@ -5,7 +5,6 @@ import { AdminDashboard } from "@/components/admin-dashboard";
 import { AdminEngagements } from "@/components/admin-engagements";
 import { AdminFindings } from "@/components/admin-findings";
 import { AdminReports } from "@/components/admin-reports";
-import { AdminReviewOrders } from "@/components/admin-review-orders";
 import { isAdminEmail } from "@/lib/server/admin";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import {
@@ -13,11 +12,6 @@ import {
   listPublicChains,
   listPublicStatus,
 } from "@/lib/server/database";
-import {
-  adminReviewOrder,
-  type AdminReviewOrderView,
-  listAdminReviewOrders,
-} from "@/lib/server/review-commerce";
 import { listAdminEngagements } from "@/lib/server/engagements";
 import { listAdminFindings } from "@/lib/server/findings";
 import { listAdminReports } from "@/lib/server/reports";
@@ -62,7 +56,6 @@ export default async function AdminPage() {
         submissions: Awaited<ReturnType<typeof listAdminSubmissions>>;
         status: Awaited<ReturnType<typeof listPublicStatus>>;
         chains: Awaited<ReturnType<typeof listPublicChains>>;
-        reviewOrders: AdminReviewOrderView[];
         engagements: Awaited<ReturnType<typeof listAdminEngagements>>;
         findings: Awaited<ReturnType<typeof listAdminFindings>>;
         reports: Awaited<ReturnType<typeof listAdminReports>>;
@@ -70,11 +63,10 @@ export default async function AdminPage() {
     | undefined;
 
   try {
-    const [submissions, status, chains, reviewOrderRows, engagements, findings, reports] = await Promise.all([
+    const [submissions, status, chains, engagements, findings, reports] = await Promise.all([
       listAdminSubmissions(),
       listPublicStatus(),
       listPublicChains(),
-      listAdminReviewOrders(),
       listAdminEngagements(),
       listAdminFindings(),
       listAdminReports(),
@@ -83,7 +75,6 @@ export default async function AdminPage() {
       submissions,
       status,
       chains,
-      reviewOrders: await Promise.all(reviewOrderRows.map(adminReviewOrder)),
       engagements,
       findings,
       reports,
@@ -137,7 +128,6 @@ export default async function AdminPage() {
           <AdminEngagements initialEngagements={operations.engagements} />
           <AdminFindings initialFindings={operations.findings} engagements={operations.engagements} />
           <AdminReports initialReports={operations.reports} engagements={operations.engagements} />
-          <AdminReviewOrders initialOrders={operations.reviewOrders} />
         </div>
       </section>
     </main>

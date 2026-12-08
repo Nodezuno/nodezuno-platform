@@ -9,7 +9,6 @@ const files = {
   header: new URL("../components/site-header.tsx", import.meta.url),
   home: new URL("../components/home-page.tsx", import.meta.url),
   login: new URL("../app/login/page.tsx", import.meta.url),
-  reviewOrder: new URL("../components/review-order-experience.tsx", import.meta.url),
   reviewStart: new URL("../app/review/start/page.tsx", import.meta.url),
   reviewRequest: new URL("../lib/client/review-order-request.ts", import.meta.url),
   signup: new URL("../app/signup/page.tsx", import.meta.url),
@@ -54,12 +53,14 @@ test("public conversion presents a scoped cybersecurity engagement", async () =>
   assert.match(siteData, /path: "pricing"/);
 });
 
-test("legacy order and payment creation are closed while private records remain readable", async () => {
-  const [start, portal, orderApi, paymentApi] = await Promise.all([
+test("retired order workflow is read-only while historical financial evidence remains private", async () => {
+  const [start, orderApi, paymentApi, account, admin, mutation] = await Promise.all([
     readFile(files.reviewStart, "utf8"),
-    readFile(files.reviewOrder, "utf8"),
     readFile(new URL("../app/api/v1/review-orders/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/v1/review-orders/[id]/payment-intents/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/account/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../lib/server/review-commerce.ts", import.meta.url), "utf8"),
   ]);
 
   assert.match(start, /permanentRedirect\("\/contact\/sales"\)/);
@@ -69,15 +70,10 @@ test("legacy order and payment creation are closed while private records remain 
     assert.doesNotMatch(source, /createReviewOrder\(|createStablecoinPaymentIntent\(/);
   }
 
-  assert.match(portal, /\/access`/);
-  assert.match(portal, /JSON\.stringify\(\{ accessToken: token \}\)/);
-  assert.match(portal, /window\.history\.replaceState/);
-  assert.doesNotMatch(portal, /Authorization.*accessToken|\?access/);
-  assert.match(portal, /Historical checkout closed/);
-  assert.match(portal, /Do not send funds using old website or order details/);
-  assert.match(portal, /const canPay = false/);
-  assert.match(portal, /transactionHash/);
-  for (const source of [start, portal, orderApi, paymentApi]) {
+  assert.doesNotMatch(account, /listReviewOrdersForAccount|Open service order/);
+  assert.doesNotMatch(admin, /AdminReviewOrders|listAdminReviewOrders/);
+  assert.match(mutation, /legacy_records_read_only/);
+  for (const source of [start, orderApi, paymentApi, account, admin]) {
     assert.doesNotMatch(source, /\u2014/);
   }
 });

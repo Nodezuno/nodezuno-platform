@@ -12,7 +12,6 @@ import {
   listSubmissionsForEmail,
   type SubmissionSummary,
 } from "@/lib/server/database";
-import { listReviewOrdersForAccount } from "@/lib/server/review-commerce";
 import { listEngagements, listProjects } from "@/lib/server/engagements";
 import { listCustomerFindings } from "@/lib/server/findings";
 import { listCustomerReports } from "@/lib/server/reports";
@@ -41,23 +40,6 @@ function submissionKindLabel(submission: SubmissionSummary): string {
   return kindLabels[submission.kind] ?? "Enquiry";
 }
 
-const reviewStatusLabels: Record<string, string> = {
-  qualification_pending: "Legacy record",
-  needs_information: "Information needed",
-  proposal_ready: "Historical terms retained",
-  deposit_pending: "Payment in progress",
-  deposit_paid: "Payment confirmed",
-  scheduled: "Scheduled",
-  in_review: "In review",
-  remediation: "Remediation",
-  balance_due: "Final payment due",
-  paid: "Paid",
-  payment_refunded: "Payment refunded",
-  completed: "Completed",
-  declined: "Not accepted",
-  cancelled: "Cancelled",
-};
-
 function requestDate(value: number): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
     new Date(value),
@@ -73,23 +55,14 @@ export default async function AccountPage() {
   const accountIdentifier =
     contactEmail ?? user.walletAddress ?? "Secure Nodezuno account";
   const providers = await getAuthProviderAvailability();
-  let reviewOrdersUnavailable = false;
   let workspaceUnavailable = false;
   let submissionsUnavailable = false;
-  let reviewOrders: Awaited<
-    ReturnType<typeof listReviewOrdersForAccount>
-  > = [];
   let submissions: SubmissionSummary[] = [];
   let projects: Awaited<ReturnType<typeof listProjects>> = [];
   let engagements: Awaited<ReturnType<typeof listEngagements>> = [];
   let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
   let reportsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerReports>>> = {};
   if (user.accountId) {
-    try {
-      reviewOrders = await listReviewOrdersForAccount(user.accountId);
-    } catch {
-      reviewOrdersUnavailable = true;
-    }
     try {
       [projects, engagements] = await Promise.all([
         listProjects(user.accountId), listEngagements(user.accountId),
@@ -159,7 +132,7 @@ export default async function AccountPage() {
               initialReports={reportsByEngagement}
             />
           </div>
-          {reviewOrdersUnavailable || submissionsUnavailable ? (
+          {submissionsUnavailable ? (
             <div className="account-empty account-partial-warning" role="status">
               <span className="section-kicker">Partial availability</span>
               <h2>Some request records could not be loaded.</h2>
@@ -170,7 +143,7 @@ export default async function AccountPage() {
             </div>
           ) : null}
 
-          {reviewOrdersUnavailable && submissionsUnavailable ? (
+          {submissionsUnavailable ? (
             <div className="account-empty">
               <span className="section-kicker">Temporarily unavailable</span>
               <h2>We could not load your requests.</h2>
@@ -179,10 +152,7 @@ export default async function AccountPage() {
                 same secure system.
               </p>
             </div>
-          ) : !reviewOrdersUnavailable &&
-            !submissionsUnavailable &&
-            reviewOrders.length === 0 &&
-            submissions.length === 0 ? (
+          ) : !submissionsUnavailable && submissions.length === 0 ? (
             <div className="account-empty">
               <span className="section-kicker">No requests yet</span>
               <h2>Discuss a security engagement.</h2>
@@ -193,54 +163,16 @@ export default async function AccountPage() {
                 Request an Audit
               </Link>
             </div>
-          ) : reviewOrders.length > 0 || submissions.length > 0 ? (
+          ) : submissions.length > 0 ? (
             <div className="request-list">
               <div className="request-list-head">
                 <span>
-                  {reviewOrders.length + submissions.length} request
-                  {reviewOrders.length + submissions.length === 1 ? "" : "s"}
+                  {submissions.length} request{submissions.length === 1 ? "" : "s"}
                 </span>
                 <small>
                   Only requests owned by this authenticated account are shown.
                 </small>
               </div>
-              {reviewOrders.map((order) => (
-                <article className="request-card" key={order.id}>
-                  <div>
-                    <span className="section-kicker">
-                      Historical engagement record
-                    </span>
-                    <h2>{order.company}</h2>
-                    <p>
-                      {`Access the preserved private record for ${order.targetChain}. New legacy payment instructions are disabled.`}
-                    </p>
-                    <Link
-                      className="button button-outline"
-                      href={`/review/${encodeURIComponent(order.id)}`}
-                    >
-                      Open service order
-                    </Link>
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>Status</dt>
-                      <dd className={`request-status status-${order.status}`}>
-                        {reviewStatusLabels[order.status] ?? "Status unavailable"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Received</dt>
-                      <dd>{requestDate(order.createdAt)}</dd>
-                    </div>
-                    <div>
-                      <dt>Reference</dt>
-                      <dd>
-                        <code>{order.reference}</code>
-                      </dd>
-                    </div>
-                  </dl>
-                </article>
-              ))}
               {submissions.map((submission) => (
                 <article className="request-card" key={submission.id}>
                   <div>

@@ -1,37 +1,22 @@
 import { accountIdentityFromRequest } from "./account-identity.ts";
-import { privateHash, requestFingerprint, reviewCapabilityHash, sha256Hex, stableStringify } from "./crypto.ts";
+import { reviewCapabilityHash } from "./crypto.ts";
 import { getDatabase } from "./database-binding.ts";
 import {
   deterministicNotificationDeliveryId,
   sealedNotificationPayload,
 } from "./notification-outbox.ts";
 import { HttpProblem } from "./http.ts";
-import {
-  LATE_PAYMENT_CLAIM_GRACE_MS,
-  stablecoinPaymentConfiguration,
-} from "./stablecoin-payment-config.ts";
+import { stablecoinPaymentConfiguration } from "./stablecoin-payment-config.ts";
 import { stablecoinPaymentForOrder } from "./stablecoin-payment-store.ts";
 import {
   listStablecoinPaymentConfirmations,
   listStablecoinReconciliationCases,
 } from "./stablecoin-payment-records.ts";
 import { listReviewDeliverables } from "./review-deliverables.ts";
-import { isRecord, requiredText, type ReviewOrderInput } from "./reviews/input.ts";
-import { isFixedPriceReviewTarget } from "../review-targets.ts";
-export { validateReviewOrderPayload } from "./reviews/input.ts";
-import { reviewPolicy } from "../review-policy.ts";
+import { requiredText } from "./reviews/input.ts";
 
-export const REVIEW_TOTAL_AMOUNT = reviewPolicy.totalAmountMinor;
-export const REVIEW_PAYMENT_AMOUNT = reviewPolicy.depositAmountMinor;
-export const REVIEW_CURRENCY = reviewPolicy.currency;
 export const REVIEW_ORDER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const REVIEW_RETENTION_MS = 2 * 365 * 24 * 60 * 60 * 1000;
 const ACCESS_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
-const DIRECT_CHECKOUT_EXPIRY_MS = reviewPolicy.orderValidityDays * 24 * 60 * 60 * 1000;
-const DIRECT_CHECKOUT_TITLE = reviewPolicy.name;
-const DIRECT_CHECKOUT_REVIEWER = "Sanjay Sudagani";
-const DIRECT_CHECKOUT_EXCLUSIONS =
-  "New protocol design or a full protocol audit, more than one target network, more than one release, custody, deployment, live key access, incident response, formal verification, and work outside the submitted frozen release boundary.";
 
 export type ReviewOrderStatus =
   | "qualification_pending"
@@ -118,128 +103,6 @@ const ORDER_SELECT = `
   FROM review_orders`;
 
 
-export async function createReviewOrder(options: {
-  input: ReviewOrderInput;
-  request: Request;
-  idempotencyKey: string;
-  requestHash: string;
-  emailHash: string;
-}): Promise<{ order: ReviewOrderRow; accessToken: string; replayed: boolean }> {
-  const db = await getDatabase();
-  const accessToken = await reviewCapabilityHash(
-    "review-order-capability",
-    `${options.idempotencyKey}\u0000${options.requestHash}`,
-  );
-  const accessTokenHash = await reviewCapabilityHash("review-order-access", accessToken);
-  const existing = await db.prepare(`${ORDER_SELECT} WHERE idempotency_key = ? LIMIT 1`)
-    .bind(options.idempotencyKey).first<ReviewOrderRow>();
-  if (existing) {
-    if (existing.requestHash !== options.requestHash) {
-      throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different details.");
-    }
-    if (!constantTimeEqual(existing.accessTokenHash, accessTokenHash)) {
-      throw new HttpProblem(409, "review_access_already_issued", "This application was already received. Use its original private tracking link.");
-    }
-    return { order: existing, accessToken, replayed: true };
-  }
-  const [fingerprint, identity] = await Promise.all([
-    requestFingerprint(options.request),
-    accountIdentityFromRequest(options.request),
-  ]);
-  const id = crypto.randomUUID();
-  const now = Date.now();
-  const reference = `NZ-${new Date(now).getUTCFullYear()}-${id.replaceAll("-", "").slice(0, 8).toUpperCase()}`;
-  const status: ReviewOrderStatus = "proposal_ready";
-  const input = options.input;
-  const proposalVersion = 1;
-  const proposalExpiresAt = now + DIRECT_CHECKOUT_EXPIRY_MS;
-  const proposalScope = directCheckoutScope(input);
-  const [operatorOutboxId, buyerOutboxId, reviewPayload] = await Promise.all([
-    deterministicNotificationDeliveryId(
-      "review.application.received.operator",
-      options.idempotencyKey,
-      options.requestHash,
-    ),
-    deterministicNotificationDeliveryId(
-      "review.application.received.buyer",
-      options.idempotencyKey,
-      options.requestHash,
-    ),
-    sealedNotificationPayload({ reference, reviewOrderId: id }),
-  ]);
-  await db.batch([
-    db.prepare(`INSERT OR IGNORE INTO review_orders (
-      id, reference, status, contact_name, work_email, email_hash, company,
-      website, team_type, target_chain, audited_baseline, proposed_release,
-      change_summary, affected_contracts, changed_lines, artifact_ready_date,
-      target_release_date, public_links, source_path, total_amount,
-      deposit_amount, balance_amount, currency, proposal_version,
-      proposal_title, proposal_scope, proposal_exclusions, proposal_reviewer,
-      proposal_issued_at, proposal_expires_at, next_action,
-      submitted_by_account_id, access_token_hash, idempotency_key, request_hash,
-      ip_hash, user_agent_hash, consent_version, consented_at, created_at,
-      updated_at, expires_at
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(
-      id, reference, status, input.contactName, input.workEmail, options.emailHash,
-      input.company, input.website, input.teamType, input.targetChain,
-      input.auditedBaseline, input.proposedRelease, input.changeSummary,
-      input.affectedContracts, input.changedLines, input.artifactReadyDate,
-      input.targetReleaseDate, input.publicLinks, input.sourcePath,
-      REVIEW_TOTAL_AMOUNT, REVIEW_PAYMENT_AMOUNT, reviewPolicy.balanceAmountMinor,
-      REVIEW_CURRENCY, proposalVersion,
-      DIRECT_CHECKOUT_TITLE, proposalScope, DIRECT_CHECKOUT_EXCLUSIONS,
-      DIRECT_CHECKOUT_REVIEWER, now, proposalExpiresAt,
-      "Accept the fixed service order and terms, choose USDC or USDT on Ethereum Mainnet, then complete the scheduling deposit.",
-      identity?.accountId ?? null, accessTokenHash, options.idempotencyKey,
-      options.requestHash, fingerprint.ipHash, fingerprint.userAgentHash,
-      "review-direct-checkout-2026-09", now, now, now, now + REVIEW_RETENTION_MS,
-    ),
-    db.prepare(`INSERT OR IGNORE INTO review_order_events
-      (id, review_order_id, event_type, actor_type, actor_email, detail_json, created_at)
-      SELECT ?, ?, 'order.checkout_created', 'buyer', NULL, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ?)`).bind(
-        crypto.randomUUID(), id, JSON.stringify({ directCheckout: true, proposalVersion }), now, id,
-      ),
-    db.prepare(`INSERT OR IGNORE INTO notification_outbox
-      (id, delivery_id, topic, entity_id, state, attempts, template_version,
-       payload_json, payload_hash, available_at, created_at, updated_at)
-      SELECT ?, ?, 'review.application.received.operator', ?, 'pending', 0,
-             'review-application-operator-v1', ?, ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ?)`).bind(
-        operatorOutboxId, operatorOutboxId, id, reviewPayload.json,
-        reviewPayload.hash, now, now, now, id,
-      ),
-    db.prepare(`INSERT OR IGNORE INTO notification_outbox
-      (id, delivery_id, topic, entity_id, state, attempts, template_version,
-       payload_json, payload_hash, available_at, created_at, updated_at)
-      SELECT ?, ?, 'review.application.received.buyer', ?, 'pending', 0,
-             'review-application-buyer-v1', ?, ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ?)`).bind(
-        buyerOutboxId, buyerOutboxId, id, reviewPayload.json,
-        reviewPayload.hash, now, now, now, id,
-      ),
-  ]);
-  const order = await db.prepare(`${ORDER_SELECT} WHERE idempotency_key = ? LIMIT 1`)
-    .bind(options.idempotencyKey).first<ReviewOrderRow>();
-  if (!order) throw new HttpProblem(503, "review_order_unavailable", "The application could not be read after storage.");
-  if (order.requestHash !== options.requestHash) {
-    throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different details.");
-  }
-  if (!constantTimeEqual(order.accessTokenHash, accessTokenHash)) {
-    throw new HttpProblem(409, "review_access_already_issued", "This application was already received. Use its original private tracking link.");
-  }
-  return { order, accessToken, replayed: order.id !== id };
-}
-
-function directCheckoutScope(input: ReviewOrderInput): string {
-  // Historical snapshot generation only. Legacy order creation is closed to callers.
-  return [
-    `One historical frozen upgrade to the previously audited or reviewed protocol identified in this order on ${input.targetChain}.`,
-    `The archived service record covers the submitted release boundary of up to ${input.affectedContracts} affected contracts, programs, or modules and ${input.changedLines} materially changed protocol code lines.`,
-    "Its archived deliverables included an evidence-backed review report, a human-signed Proceed, Remediate, or Hold recommendation, and one consolidated fix review.",
-  ].join(" ");
-}
-
 export async function authorizeReviewOrder(request: Request, id: string): Promise<ReviewOrderRow> {
   const db = await getDatabase();
   const order = await findReviewOrderById(id, db);
@@ -294,8 +157,7 @@ export async function publicReviewOrder(order: ReviewOrderRow) {
     listStablecoinPaymentConfirmations(order.id),
     listReviewDeliverables(order.id),
   ]);
-  const fixedPriceCommerceEligible = isFixedPriceReviewTarget(order.targetChain);
-  const proposal = order.proposalVersion === null || (!fixedPriceCommerceEligible && !stablecoinPayment) ? null : {
+  const proposal = order.proposalVersion === null || !stablecoinPayment ? null : {
     version: order.proposalVersion,
     status: order.proposalAcceptedAt ? "accepted" : "issued",
     title: order.proposalTitle,
@@ -316,7 +178,6 @@ export async function publicReviewOrder(order: ReviewOrderRow) {
     status: order.status,
     company: order.company,
     targetChain: order.targetChain,
-    fixedPriceCommerceEligible,
     createdAt: iso(order.createdAt),
     updatedAt: iso(order.updatedAt),
     nextAction: order.nextAction,
@@ -337,28 +198,6 @@ function visiblePaymentPhase(status: ReviewOrderStatus): "deposit" | "balance" |
 }
 
 export type ReviewOrderView = Awaited<ReturnType<typeof publicReviewOrder>>;
-
-export async function findReviewOrderReplay(options: {
-  idempotencyKey: string;
-  requestHash: string;
-}): Promise<{ order: ReviewOrderRow; accessToken: string } | null> {
-  const db = await getDatabase();
-  const order = await db.prepare(`${ORDER_SELECT} WHERE idempotency_key = ? LIMIT 1`)
-    .bind(options.idempotencyKey).first<ReviewOrderRow>();
-  if (!order) return null;
-  if (order.requestHash !== options.requestHash) {
-    throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different details.");
-  }
-  const accessToken = await reviewCapabilityHash(
-    "review-order-capability",
-    `${options.idempotencyKey}\u0000${options.requestHash}`,
-  );
-  const accessTokenHash = await reviewCapabilityHash("review-order-access", accessToken);
-  if (!constantTimeEqual(order.accessTokenHash, accessTokenHash)) {
-    throw new HttpProblem(409, "review_access_already_issued", "This application was already received. Use its original private tracking link.");
-  }
-  return { order, accessToken };
-}
 
 export async function adminReviewOrder(order: ReviewOrderRow) {
   const [publicOrder, deliverables, paymentReconciliations] = await Promise.all([
@@ -404,269 +243,75 @@ export async function listReviewOrdersForAccount(accountId: string, limit = 50):
   return result.results ?? [];
 }
 
-export async function adminUpdateReviewOrder(options: {
-  id: string;
-  actorEmail: string;
-  body: unknown;
-}): Promise<ReviewOrderRow> {
-  if (!isRecord(options.body) || typeof options.body.action !== "string") {
-    throw new HttpProblem(422, "validation_failed", "Choose a supported review action.");
-  }
+export async function adminUpdateReviewOrder(options: { id: string; actorEmail: string; body: unknown }): Promise<ReviewOrderRow> {
+  if (!options.body || typeof options.body !== "object" || Array.isArray(options.body)) throw new HttpProblem(422, "validation_failed", "Send a valid historical payment decision.");
+  const body = options.body as Record<string, unknown>;
+  if (body.action !== "confirm_payment_manually") throw new HttpProblem(410, "legacy_records_read_only", "Historical order records are read-only. Manage current cybersecurity engagements in the engagement workspace.");
+  if (Object.keys(body).some((key) => !["action", "note"].includes(key))) throw new HttpProblem(422, "validation_failed", "Remove unsupported historical payment decision fields.");
   const db = await getDatabase();
   const order = await findReviewOrderById(options.id, db);
-  if (!order) throw new HttpProblem(404, "review_order_not_found", "The review request was not found.");
+  if (!order) throw new HttpProblem(404, "review_order_not_found", "The historical order record was not found.");
+  const config = await stablecoinPaymentConfiguration();
+  if (config.mode !== "manual_ethereum") throw new HttpProblem(409, "manual_payment_confirmation_unavailable", "Manual payment confirmation is not enabled for this deployment.");
+  const phase = order.status === "deposit_pending" ? "deposit" : order.status === "balance_due" ? "balance" : null;
+  if (!phase) throw new HttpProblem(409, "review_transition_invalid", "Only an existing pending payment can be manually confirmed.");
+  const claim = await db.prepare(`SELECT c.id, c.transaction_hash AS transactionHash
+    FROM review_stablecoin_payment_claims c
+    JOIN review_stablecoin_payment_intents i ON i.id = c.payment_intent_id
+    WHERE i.review_order_id = ? AND i.phase = ? AND i.state = 'manual_review'
+      AND c.state = 'manual_review' AND c.failure_code IS NULL AND c.attempt_count = 0
+      AND c.observed_sender IS NULL AND c.observed_token_contract IS NULL
+      AND c.observed_recipient_address IS NULL AND c.observed_amount_atomic IS NULL
+    ORDER BY c.created_at DESC LIMIT 1`).bind(order.id, phase).first<{ id: string; transactionHash: string }>();
+  if (!claim) throw new HttpProblem(409, "manual_payment_claim_missing", "No customer-submitted historical transaction is awaiting manual confirmation.");
+  const fields: Record<string, string> = {};
+  const note = requiredText(body.note, "note", 12, 4000, fields);
+  if (fields.note) throw new HttpProblem(422, "validation_failed", fields.note);
   const now = Date.now();
-  const action = options.body.action;
-  if (action === "issue_proposal") {
-    throw new HttpProblem(410, "legacy_commerce_closed", "Legacy commercial proposals are closed. Create a new cybersecurity engagement through the current request process.");
-  }
-  const allowedKeys = action === "confirm_payment_manually"
-      ? new Set(["action", "note", "nextAction"])
-    : new Set(["action", "nextAction"]);
-  if (Object.keys(options.body).some((key) => !allowedKeys.has(key))) {
-    throw new HttpProblem(422, "validation_failed", "Remove unsupported review action fields.");
-  }
-  let status: ReviewOrderStatus;
-  let nextAction = optionalAdminText(options.body.nextAction, 1000);
-  const statements: D1PreparedStatement[] = [];
-  let releaseDeliverables = false;
-  const proposalVersionAfter = order.proposalVersion;
-  let manualPaymentAudit: {
-    claimId: string;
-    transactionHash: string;
-    note: string;
-    phase: "deposit" | "balance";
-  } | null = null;
-  if (action === "confirm_payment_manually") {
-    const paymentConfiguration = await stablecoinPaymentConfiguration();
-    if (paymentConfiguration.mode !== "manual_ethereum") {
-      throw new HttpProblem(409, "manual_payment_confirmation_unavailable", "Manual payment confirmation is available only in the manual-payment deployment mode.");
-    }
-    const phase = order.status === "deposit_pending"
-      ? "deposit"
-      : order.status === "balance_due"
-        ? "balance"
-        : null;
-    if (!phase) {
-      throw new HttpProblem(409, "review_transition_invalid", "Only a pending deposit or balance can be manually confirmed.");
-    }
-    const claim = await db.prepare(`SELECT c.id, c.transaction_hash AS transactionHash
-      FROM review_stablecoin_payment_claims c
-      JOIN review_stablecoin_payment_intents i ON i.id = c.payment_intent_id
-      WHERE i.review_order_id = ? AND i.phase = ?
-        AND i.state = 'manual_review' AND c.state = 'manual_review'
-        AND c.failure_code IS NULL AND c.attempt_count = 0
-        AND c.observed_sender IS NULL AND c.observed_token_contract IS NULL
-        AND c.observed_recipient_address IS NULL AND c.observed_amount_atomic IS NULL
-      ORDER BY c.created_at DESC LIMIT 1`).bind(order.id, phase)
-      .first<{ id: string; transactionHash: string }>();
-    if (!claim) {
-      throw new HttpProblem(409, "manual_payment_claim_missing", "No customer-submitted transaction is waiting for manual confirmation.");
-    }
-    const note = adminText(options.body.note, "note", 12, 4000);
-    status = phase === "deposit" ? "deposit_paid" : "paid";
-    nextAction ??= phase === "deposit"
-      ? "Nodezuno manually checked the submitted transaction. Confirm the schedule and contact the customer before starting work."
-      : "Nodezuno manually checked the final balance. Complete and deliver the agreed review work.";
-    statements.push(db.prepare(`UPDATE review_orders SET status = ?, next_action = ?, updated_at = ?
+  const status: ReviewOrderStatus = phase === "deposit" ? "deposit_paid" : "paid";
+  const nextAction = phase === "deposit"
+    ? "Nodezuno manually checked the submitted transaction under the historical accepted agreement."
+    : "Nodezuno manually checked the final payment under the historical accepted agreement.";
+  const manualPaymentAudit = { claimId: claim.id, transactionHash: claim.transactionHash, note, phase };
+  const [deliveryId, payload] = await Promise.all([
+    deterministicNotificationDeliveryId("review.lifecycle.buyer", order.id, "payment_manually_confirmed", String(order.updatedAt), String(order.proposalVersion ?? 0)),
+    sealedNotificationPayload({ action: "payment_manually_confirmed", message: nextAction, reference: order.reference, reviewOrderId: order.id }),
+  ]);
+  const results = await db.batch([
+    db.prepare(`UPDATE review_orders SET status = ?, next_action = ?, updated_at = ?
       WHERE id = ? AND status = ? AND EXISTS (
         SELECT 1 FROM review_stablecoin_payment_claims c
         JOIN review_stablecoin_payment_intents i ON i.id = c.payment_intent_id
         WHERE c.id = ? AND c.state = 'manual_review' AND i.state = 'manual_review'
           AND i.review_order_id = review_orders.id AND i.phase = ?
           AND c.failure_code IS NULL AND c.attempt_count = 0
-      )`).bind(status, nextAction, now, order.id, order.status, claim.id, phase));
-    manualPaymentAudit = {
-      claimId: claim.id,
-      transactionHash: claim.transactionHash,
-      note,
-      phase,
-    };
-  } else {
-    const transitions: Record<string, { from: ReviewOrderStatus[]; to: ReviewOrderStatus; fallback: string }> = {
-      request_information: { from: ["qualification_pending", "needs_information"], to: "needs_information", fallback: "Provide the requested non-confidential clarification." },
-      decline: { from: ["qualification_pending", "needs_information", "proposal_ready"], to: "declined", fallback: "No payment is due." },
-      schedule: { from: ["deposit_paid"], to: "scheduled", fallback: "Prepare the frozen artifacts for the confirmed review window." },
-      begin_review: { from: ["scheduled"], to: "in_review", fallback: "Monitor the agreed review communication channel." },
-      remediation: { from: ["in_review"], to: "remediation", fallback: "Address the bounded finding and freeze the correction." },
-      request_balance: { from: ["in_review", "remediation"], to: "balance_due", fallback: "Complete the final contractual balance through the portal." },
-      complete: { from: ["paid"], to: "completed", fallback: "Download and preserve the released report and evidence manifest from this private page." },
-      cancel: { from: ["qualification_pending", "needs_information", "proposal_ready", "deposit_pending", "deposit_paid", "scheduled", "in_review", "remediation", "balance_due", "payment_refunded"], to: "cancelled", fallback: "Contact Nodezuno if a written obligation remains." },
-    };
-    const transition = transitions[action];
-    if (!transition || !transition.from.includes(order.status)) throw new HttpProblem(409, "review_transition_invalid", "This review action is not valid from the current state.");
-    if (action === "request_balance" && !isFixedPriceReviewTarget(order.targetChain)) {
-      throw new HttpProblem(
-        409,
-        "fixed_price_payment_unavailable",
-        "This target is not in the supported fixed-price review catalog. Resolve the target classification before requesting payment.",
-      );
-    }
-    if (action === "complete") {
-      const deliverableKinds = await db.prepare(`SELECT kind
-        FROM review_deliverables
-        WHERE review_order_id = ? AND state = 'available'
-          AND kind IN ('final_report','manifest')`).bind(order.id).all<{ kind: string }>();
-      const kinds = new Set(deliverableKinds.results.map((item) => item.kind));
-      if (!kinds.has("final_report") || !kinds.has("manifest")) {
-        throw new HttpProblem(
-          409,
-          "deliverables_incomplete",
-          "Upload and verify both the final report and evidence manifest before release.",
-        );
-      }
-      releaseDeliverables = true;
-    }
-    if (action === "cancel") {
-      await db.prepare(`UPDATE review_stablecoin_payment_intents
-        SET state = 'expired', updated_at = ?
-        WHERE review_order_id = ? AND state = 'awaiting_transfer'
-          AND expires_at + ? <= ?`).bind(
-            now, order.id, LATE_PAYMENT_CLAIM_GRACE_MS, now,
-          ).run();
-      const claimableInstruction = await db.prepare(`SELECT id, expires_at AS expiresAt
-        FROM review_stablecoin_payment_intents
-        WHERE review_order_id = ? AND state = 'awaiting_transfer'
-        ORDER BY expires_at DESC LIMIT 1`).bind(order.id).first<{
-          id: string;
-          expiresAt: number;
-        }>();
-      if (claimableInstruction) {
-        throw new HttpProblem(
-          409,
-          "payment_instruction_open",
-          `This Ethereum payment instruction remains claimable until ${new Date(
-            claimableInstruction.expiresAt + LATE_PAYMENT_CLAIM_GRACE_MS,
-          ).toISOString()}. Wait until that deadline and check the treasury before cancelling.`,
-        );
-      }
-      const stablecoinSettlement = await db.prepare(`SELECT id, state
-        FROM review_stablecoin_payment_intents
-        WHERE review_order_id = ?
-          AND state IN ('submitted','confirming','verified','manual_review')
-        ORDER BY created_at DESC LIMIT 1`).bind(order.id).first<{ id: string; state: string }>();
-      if (stablecoinSettlement) {
-        throw new HttpProblem(
-          409,
-          "payment_settlement_open",
-          "This order has submitted or verified Ethereum payment evidence. Reconcile it before cancelling the order.",
-        );
-      }
-    }
-    status = transition.to;
-    nextAction ??= transition.fallback;
-    statements.push(
-      action === "cancel"
-        ? db.prepare(`UPDATE review_orders SET status = ?, next_action = ?, updated_at = ?
-            WHERE id = ? AND status = ?
-              AND NOT EXISTS (SELECT 1 FROM review_stablecoin_payment_intents
-                WHERE review_order_id = ? AND state IN ('awaiting_transfer','submitted','confirming','verified','manual_review'))`).bind(
-              status, nextAction, now, order.id, order.status, order.id,
-            )
-        : db.prepare(`UPDATE review_orders SET status = ?, next_action = ?, updated_at = ?
-            WHERE id = ? AND status = ?`).bind(status, nextAction, now, order.id, order.status),
-    );
-    if (releaseDeliverables) {
-      statements.push(
-        db.prepare(`UPDATE review_deliverables
-          SET state = 'released', released_at = ?
-          WHERE review_order_id = ? AND state = 'available'
-            AND EXISTS (SELECT 1 FROM review_orders
-              WHERE id = ? AND status = 'completed' AND updated_at = ?)`).bind(
-                now, order.id, order.id, now,
-              ),
-      );
-    }
-  }
-  statements.push(
+      )`).bind(status, nextAction, now, order.id, order.status, claim.id, phase),
     db.prepare(`INSERT INTO review_order_events
       (id, review_order_id, event_type, actor_type, actor_email, detail_json, created_at)
-      SELECT ?, ?, ?, 'admin', ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders
-        WHERE id = ? AND status = ? AND updated_at = ? AND proposal_version IS ?)`).bind(
-        crypto.randomUUID(), order.id, `admin.${action}`, options.actorEmail,
-        JSON.stringify({ from: order.status, to: status, ...(manualPaymentAudit ? { manualPaymentAudit } : {}) }), now,
-        order.id, status, now, proposalVersionAfter,
+      SELECT ?, ?, 'admin.confirm_payment_manually', 'admin', ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ? AND status = ? AND updated_at = ?)`).bind(
+        crypto.randomUUID(), order.id, options.actorEmail, JSON.stringify({ from: order.status, to: status, manualPaymentAudit }), now, order.id, status, now,
       ),
     db.prepare(`INSERT INTO admin_audit_events
       (id, actor_email, action, entity_type, entity_id, before_json, after_json, created_at)
-      SELECT ?, ?, 'review_order.update', 'review_order', ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders
-        WHERE id = ? AND status = ? AND updated_at = ? AND proposal_version IS ?)`).bind(
+      SELECT ?, ?, 'historical_payment.manual_confirmation', 'review_order', ?, ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ? AND status = ? AND updated_at = ?)`).bind(
         crypto.randomUUID(), options.actorEmail, order.id,
-        JSON.stringify({ status: order.status, proposalVersion: order.proposalVersion }),
-        JSON.stringify({ status, action, ...(manualPaymentAudit ? { manualPaymentAudit } : {}) }), now,
-        order.id, status, now, proposalVersionAfter,
+        JSON.stringify({ status: order.status }), JSON.stringify({ status, manualPaymentAudit }), now, order.id, status, now,
       ),
-  );
-  const lifecycleAction = action === "confirm_payment_manually"
-    ? "payment_manually_confirmed"
-    : action;
-  const lifecycleMessage = manualPaymentAudit
-    ? `Sanjay manually checked the submitted Ethereum transaction and recorded the ${manualPaymentAudit.phase} payment against your service order. Automatic payment verification was not used.`
-    : nextAction;
-  const lifecycleDeliveryId = await deterministicNotificationDeliveryId(
-    "review.lifecycle.buyer",
-    order.id,
-    lifecycleAction,
-    String(order.updatedAt),
-    String(proposalVersionAfter ?? 0),
-  );
-  const lifecyclePayload = await sealedNotificationPayload({
-    action: lifecycleAction,
-    message: lifecycleMessage,
-    reference: order.reference,
-    reviewOrderId: order.id,
-  });
-  statements.push(
     db.prepare(`INSERT OR IGNORE INTO notification_outbox
       (id, delivery_id, topic, entity_id, state, attempts, template_version,
        payload_json, payload_hash, available_at, created_at, updated_at)
       SELECT ?, ?, 'review.lifecycle.buyer', ?, 'pending', 0,
              'review-lifecycle-buyer-v1', ?, ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders
-        WHERE id = ? AND status = ? AND updated_at = ? AND proposal_version IS ?)`).bind(
-          lifecycleDeliveryId,
-          lifecycleDeliveryId,
-          order.id,
-          lifecyclePayload.json,
-          lifecyclePayload.hash,
-          now,
-          now,
-          now,
-          order.id,
-          status,
-          now,
-          proposalVersionAfter,
-        ),
-  );
-  const results = await db.batch(statements);
-  if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
-    if (action === "cancel") {
-      const stablecoinSettlement = await db.prepare(`SELECT id FROM review_stablecoin_payment_intents
-        WHERE review_order_id = ? AND state IN ('awaiting_transfer','submitted','confirming','verified','manual_review')
-        LIMIT 1`).bind(order.id).first<{ id: string }>();
-      if (stablecoinSettlement) {
-        throw new HttpProblem(
-          409,
-          "payment_settlement_open",
-          "This order has submitted or verified Ethereum payment evidence. Reconcile it before cancelling the order.",
-        );
-      }
-    }
-    throw new HttpProblem(409, "review_transition_conflict", "The review changed while this action was being applied. Reload it before retrying.");
-  }
+      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ? AND status = ? AND updated_at = ?)`).bind(
+        deliveryId, deliveryId, order.id, payload.json, payload.hash, now, now, now, order.id, status, now,
+      ),
+  ]);
+  if (Number(results[0]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "review_transition_conflict", "The historical payment record changed. Reload it before retrying.");
   const updated = await findReviewOrderById(order.id, db);
-  if (!updated) throw new HttpProblem(503, "review_order_unavailable", "The updated review request could not be read.");
+  if (!updated) throw new HttpProblem(503, "review_order_unavailable", "The historical payment record could not be reloaded.");
   return updated;
-}
-
-export function reviewCreateRequestHash(input: ReviewOrderInput): Promise<string> {
-  return sha256Hex(stableStringify(input as unknown as Record<string, unknown>));
-}
-
-export async function reviewEmailHash(email: string): Promise<string> {
-  return privateHash("review-email", email);
 }
 
 async function findReviewOrderById(id: string, db: D1Database): Promise<ReviewOrderRow | null> {
@@ -691,9 +336,3 @@ function constantTimeEqual(left: string, right: string): boolean {
   if (left.length !== right.length) return false; let mismatch = 0; for (let i = 0; i < left.length; i += 1) mismatch |= left.charCodeAt(i) ^ right.charCodeAt(i); return mismatch === 0;
 }
 function iso(value: number | null): string | null { return value === null ? null : new Date(value).toISOString(); }
-function adminText(value: unknown, field: string, min: number, max: number): string {
-  const fields: Record<string, string> = {}; const text = requiredText(value, field, min, max, fields); if (fields[field]) throw new HttpProblem(422, "validation_failed", fields[field]); return text;
-}
-function optionalAdminText(value: unknown, max: number): string | null {
-  if (value === undefined || value === null || value === "") return null; if (typeof value !== "string" || value.trim().length > max) throw new HttpProblem(422, "validation_failed", "The next action is invalid."); return value.trim();
-}

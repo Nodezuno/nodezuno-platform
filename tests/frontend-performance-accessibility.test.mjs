@@ -76,11 +76,11 @@ test("public client entries receive the focused catalog from server components",
 
   for (const entryName of [
     "components/site-header.tsx",
-    "components/review-order-experience.tsx",
   ]) {
     assert.ok(manifest[entryName], `${entryName} should remain a client entry`);
     assert.doesNotMatch(JSON.stringify(manifest[entryName]), /site-data/);
   }
+  assert.equal(manifest["components/review-order-experience.tsx"], undefined);
   assert.equal(manifest["components/review-start-experience.tsx"], undefined);
 });
 
