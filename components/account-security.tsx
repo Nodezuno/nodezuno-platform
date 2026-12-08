@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AccountTwoFactor } from "@/components/account-two-factor";
 import {
   type FormEvent,
   type RefObject,
@@ -441,6 +442,8 @@ export function AccountSecurity({
       id="security"
     >
       <SecurityHeading authMethod={authMethod} identifier={identifier} />
+
+      <AccountTwoFactor />
 
       {notice ? (
         <div

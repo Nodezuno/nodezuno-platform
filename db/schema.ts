@@ -17,6 +17,9 @@ export const authUsers = sqliteTable(
     emailVerified: integer("email_verified", { mode: "boolean" })
       .notNull()
       .default(false),
+    twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
+      .notNull()
+      .default(false),
     image: text("image"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
@@ -815,6 +818,24 @@ export const authVerifications = sqliteTable(
     index("auth_verifications_identifier_idx").on(table.identifier),
     index("auth_verifications_expiry_idx").on(table.expiresAt),
   ],
+);
+
+export const authTwoFactors = sqliteTable(
+  "auth_two_factors",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    verified: integer("verified", { mode: "boolean" }).notNull().default(false),
+    failedVerificationCount: integer("failed_verification_count")
+      .notNull()
+      .default(0),
+    lockedUntil: integer("locked_until", { mode: "timestamp" }),
+  },
+  (table) => [index("auth_two_factors_user_idx").on(table.userId)],
 );
 
 export const authRateLimits = sqliteTable(

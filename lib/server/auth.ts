@@ -1,7 +1,7 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { siwe } from "better-auth/plugins";
+import { siwe, twoFactor } from "better-auth/plugins";
 import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { verifyMessage, type Address, type Hex } from "viem";
 import { parseSiweMessage } from "viem/siwe";
@@ -11,6 +11,7 @@ import {
   authAccounts,
   authRateLimits,
   authSessions,
+  authTwoFactors,
   authSolanaWallets,
   authUsers,
   authVerifications,
@@ -47,6 +48,7 @@ const ALLOWED_EVM_CHAIN_IDS = new Set([
 const authSchema = {
   user: authUsers,
   session: authSessions,
+  twoFactor: authTwoFactors,
   account: authAccounts,
   verification: authVerifications,
   rateLimit: authRateLimits,
@@ -328,6 +330,7 @@ export async function createNodezunoAuth(
       },
     },
     plugins: [
+      twoFactor({ issuer: "Nodezuno", allowPasswordless: true }),
       siwe({
         domain: configuration.domain,
         emailDomainName: "evm.wallet.nodezuno.invalid",

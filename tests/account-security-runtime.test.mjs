@@ -251,6 +251,65 @@ test("account security endpoints manage real sessions and passwords", async () =
   }
 });
 
+test("authenticator enrollment is verified and password sign-ins require the second factor", async () => {
+  const database = await createMigratedD1();
+  const names = ["NODEZUNO_RUNTIME", "NODEZUNO_LOCAL_PREVIEW", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "ZOHO_SMTP_PASSWORD", "ZOHO_SMTP_HOST"];
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  try {
+    process.env.NODEZUNO_RUNTIME = "container";
+    process.env.NODEZUNO_LOCAL_PREVIEW = "true";
+    process.env.BETTER_AUTH_SECRET = authSecret;
+    process.env.BETTER_AUTH_URL = localOrigin;
+    for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "ZOHO_SMTP_PASSWORD", "ZOHO_SMTP_HOST"]) delete process.env[name];
+    const auth = await createNodezunoAuth(new Request(`${localOrigin}/api/auth/get-session`), database);
+    const signup = await authRequest(auth, "/sign-up/email", { body: { email: "mfa@example.com", name: "MFA Tester", password: originalPassword } });
+    assert.equal(signup.response.status, 200);
+    let cookie = requestCookie(signup.cookie);
+
+    const enrolled = await authRequest(auth, "/two-factor/enable", { body: { method: "totp", password: originalPassword }, cookie });
+    assert.equal(enrolled.response.status, 200);
+    assert.match(enrolled.payload.totpURI, /^otpauth:\/\/totp\//);
+    assert.ok(enrolled.payload.backupCodes.length >= 8);
+    const secret = new URL(enrolled.payload.totpURI).searchParams.get("secret");
+    assert.ok(secret);
+    const rawSecret = decodeBase32Secret(secret);
+    const setupCode = (await auth.api.generateTOTP({ body: { secret: rawSecret } })).code;
+    assert.match(setupCode, /^\d{6}$/);
+    const confirmed = await authRequest(auth, "/two-factor/verify-totp", { body: { code: setupCode, trustDevice: false }, cookie });
+    assert.equal(confirmed.response.status, 200, JSON.stringify(confirmed.payload));
+    cookie = requestCookie(confirmed.cookie) || cookie;
+    assert.equal((await authRequest(auth, "/get-session", { cookie, method: "GET" })).payload.user.twoFactorEnabled, true);
+
+    await authRequest(auth, "/sign-out", { cookie });
+    const challenge = await authRequest(auth, "/sign-in/email", { body: { email: "mfa@example.com", password: originalPassword } });
+    assert.equal(challenge.response.status, 200);
+    assert.equal(challenge.payload.twoFactorRedirect, true);
+    const pendingCookie = requestCookie(challenge.cookie);
+    assert.ok(pendingCookie);
+    const signInCode = (await auth.api.generateTOTP({ body: { secret: rawSecret } })).code;
+    const verified = await authRequest(auth, "/two-factor/verify-totp", { body: { code: signInCode, trustDevice: false }, cookie: pendingCookie });
+    assert.equal(verified.response.status, 200, JSON.stringify(verified.payload));
+    cookie = requestCookie(verified.cookie);
+    assert.equal((await authRequest(auth, "/get-session", { cookie, method: "GET" })).payload.user.twoFactorEnabled, true);
+    await authRequest(auth, "/sign-out", { cookie });
+    const recoveryChallenge = await authRequest(auth, "/sign-in/email", { body: { email: "mfa@example.com", password: originalPassword } });
+    const recoveryCookie = requestCookie(recoveryChallenge.cookie);
+    const recoveryCode = enrolled.payload.backupCodes[0];
+    const recovered = await authRequest(auth, "/two-factor/verify-backup-code", { body: { code: recoveryCode, trustDevice: false }, cookie: recoveryCookie });
+    assert.equal(recovered.response.status, 200);
+    await authRequest(auth, "/sign-out", { cookie: requestCookie(recovered.cookie) });
+    const replayChallenge = await authRequest(auth, "/sign-in/email", { body: { email: "mfa@example.com", password: originalPassword } });
+    const replay = await authRequest(auth, "/two-factor/verify-backup-code", { body: { code: recoveryCode, trustDevice: false }, cookie: requestCookie(replayChallenge.cookie) });
+    assert.equal(replay.response.status, 401);
+    assert.equal(replay.payload.code, "INVALID_BACKUP_CODE");
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
 test("account deletion requires the account password and removes linked data", async () => {
   const database = await createMigratedD1();
   const names = [
@@ -526,7 +585,7 @@ async function authRequest(
     payload = null;
   }
   return {
-    cookie: response.headers.getSetCookie().join("; "),
+    cookie: response.headers.getSetCookie().join(", "),
     payload,
     response,
   };
@@ -537,6 +596,24 @@ function requestCookie(setCookie) {
     .split(/,\s*(?=[^;,]+=)/)
     .map((cookie) => cookie.split(";", 1)[0])
     .join("; ");
+}
+
+function decodeBase32Secret(value) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const output = [];
+  let buffer = 0;
+  let bits = 0;
+  for (const character of value.toUpperCase().replace(/=+$/, "")) {
+    const digit = alphabet.indexOf(character);
+    if (digit < 0) throw new Error("The authenticator URI contains an invalid Base32 secret.");
+    buffer = (buffer << 5) | digit;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      output.push((buffer >> bits) & 255);
+    }
+  }
+  return new TextDecoder().decode(Uint8Array.from(output));
 }
 
 async function createMigratedD1() {

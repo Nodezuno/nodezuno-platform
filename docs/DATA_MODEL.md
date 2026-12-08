@@ -1,7 +1,7 @@
 # Current application data model
 
 The application stores website accounts, private security project workspaces,
-scoped engagements and their audit events, security engagement inquiries,
+scoped engagements and their audit events, authenticator factors, security engagement inquiries,
 historical fixed-scope orders, payment claims and confirmations, notification
 state, status content, and private deliverable metadata. New fixed-scope order
 creation and payment instructions are closed. The authoritative database change history is
@@ -11,7 +11,7 @@ the ordered SQL sequence in `drizzle/`; never edit an applied migration.
 
 | Domain | Representative tables | Contents |
 | --- | --- | --- |
-| Accounts | `auth_users`, `auth_accounts`, `auth_sessions`, `auth_verifications`, `auth_wallet_addresses`, `auth_solana_wallets`, `auth_rate_limits` | Account profile, provider identity, wallet public addresses, authentication challenges, and sessions |
+| Accounts | `auth_users`, `auth_accounts`, `auth_sessions`, `auth_verifications`, `auth_two_factors`, `auth_wallet_addresses`, `auth_solana_wallets`, `auth_rate_limits` | Account profile, provider identity, wallet public addresses, password-sign-in TOTP state and one-time recovery codes, authentication challenges, and sessions |
 | Contact intake | `submissions`, `submission_events` | Submitted contact details, consent version, workflow status, and administrative history |
 | Organizations and memberships | `security_organizations`, `security_organization_members`, `security_organization_invitations`, `security_organization_events` | Personal/shared workspaces, role-bound memberships, hashed one-use expiring invitation tokens, and immutable membership events |
 | Project workspaces | `security_projects` | Organization-scoped project summaries and owner-account idempotency evidence; migration backfills existing projects to personal workspaces |

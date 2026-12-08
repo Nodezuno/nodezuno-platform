@@ -13,6 +13,7 @@ import { createSignInMessage } from "@solana/wallet-standard-util";
 import type { Address, Hex } from "viem";
 import { createSiweMessage } from "viem/siwe";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   type FormEvent,
   useEffect,
@@ -70,6 +71,7 @@ export function AuthExperience({
   returnTo,
   initialError = "",
 }: AuthExperienceProps) {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -157,12 +159,16 @@ export function AuthExperience({
     try {
       const path =
         mode === "signup" ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
-      await postJson(path, {
+      const response = await postJson<{ twoFactorRedirect?: boolean }>(path, {
         ...(mode === "signup" ? { name: name.trim() } : {}),
         email: email.trim().toLowerCase(),
         password,
         callbackURL: returnTo,
       });
+      if (mode === "login" && response.twoFactorRedirect) {
+        router.push(`/two-factor?return_to=${encodeURIComponent(returnTo)}`);
+        return;
+      }
       window.location.assign(
         mode === "signup" && providers.emailVerification
           ? `/login?error=verify_email&return_to=${encodeURIComponent(returnTo)}`
