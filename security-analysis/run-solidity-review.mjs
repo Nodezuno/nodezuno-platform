@@ -31,6 +31,11 @@ const excludedDirectories = new Set([
   "dist", "node_modules", "out", "vendor", "target", ".venv",
 ]);
 const excludedFilePattern = /^(?:\.env(?:\..*)?|\.npmrc|\.pypirc|id_(?:rsa|ed25519)(?:\..*)?|.*\.(?:pem|key|p12|pfx|keystore|seed|mnemonic))$/i;
+const supportedRuleIds = [
+  "nodezuno.solidity.tx-origin-review",
+  "nodezuno.solidity.delegatecall-review",
+  "nodezuno.solidity.low-level-call-review",
+];
 const rulesPath = path.join(import.meta.dirname, "solidity-review.yml");
 
 function parseArguments(argv) {
@@ -181,7 +186,9 @@ function runDocker({ args, cidFile, timeoutSeconds }) {
       clearTimeout(timer);
       if (timedOut) return reject(new Error("The isolated scan exceeded its time limit."));
       if (outputExceeded) return reject(new Error("The scanner output exceeded its size limit."));
-      if (code !== 0) return reject(new Error("The isolated scanner failed; no report was produced."));
+      if (code !== 0) {
+        return reject(new Error(`The isolated scanner failed with Docker exit code ${code} (${stderrBytes} stderr bytes); no report was produced.`));
+      }
       resolve({ stdout: Buffer.concat(stdout).toString("utf8"), stderrBytes });
     });
   });
@@ -200,11 +207,14 @@ function normalizeFindings(scan) {
     if (!file || path.isAbsolute(file) || file.split(/[\\/]/).includes("..")) {
       throw new Error("The scanner returned an invalid source path.");
     }
+    const rawRuleId = String(result.check_id ?? "");
+    const ruleId = supportedRuleIds.find((candidate) => rawRuleId.endsWith(candidate));
+    if (!ruleId) throw new Error("The scanner returned an unknown rule identifier.");
     const metadata = result.extra?.metadata ?? {};
     const start = result.start ?? {};
     const finding = {
-      id: `NZA-${sha256(`${result.check_id}\0${file}\0${start.line ?? 0}\0${start.col ?? 0}`).slice(0, 16)}`,
-      ruleId: String(result.check_id ?? "unknown"),
+      id: `NZA-${sha256(`${ruleId}\0${file}\0${start.line ?? 0}\0${start.col ?? 0}`).slice(0, 16)}`,
+      ruleId,
       kind: metadata.nodezuno_kind === "manual_review_candidate" ? "manual_review_candidate" : "unclassified_candidate",
       category: typeof metadata.nodezuno_category === "string" ? metadata.nodezuno_category : "unclassified",
       confidence: metadata.nodezuno_confidence === "low" ? "low" : "unclassified",
