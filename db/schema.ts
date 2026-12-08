@@ -271,6 +271,48 @@ export const securityWatchlists = sqliteTable(
   ],
 );
 
+export const securityIntelligenceAdvisories = sqliteTable(
+  "security_intelligence_advisories",
+  {
+    ghsaId: text("ghsa_id").primaryKey(),
+    cveId: text("cve_id"),
+    summary: text("summary").notNull(),
+    severity: text("severity").notNull(),
+    publishedAt: text("published_at").notNull(),
+    sourceUpdatedAt: text("source_updated_at").notNull(),
+    sourceReviewedAt: text("source_reviewed_at"),
+    withdrawnAt: text("withdrawn_at"),
+    packagesJson: text("packages_json").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    recordSha256: text("record_sha256").notNull(),
+    retrievedAt: integer("retrieved_at").notNull(),
+  },
+  (table) => [
+    check("security_intelligence_advisories_severity_check", sql`${table.severity} IN ('unknown','low','medium','high','critical')`),
+    index("security_intelligence_advisories_updated_idx").on(table.sourceUpdatedAt, table.ghsaId),
+  ],
+);
+
+export const securityIntelligenceSyncRuns = sqliteTable(
+  "security_intelligence_sync_runs",
+  {
+    runId: text("run_id").primaryKey(),
+    source: text("source").notNull(),
+    status: text("status").notNull(),
+    scopeJson: text("scope_json").notNull(),
+    fetchedCount: integer("fetched_count").notNull().default(0),
+    importedCount: integer("imported_count").notNull().default(0),
+    startedAt: integer("started_at").notNull(),
+    completedAt: integer("completed_at"),
+    failureCode: text("failure_code"),
+  },
+  (table) => [
+    check("security_intelligence_sync_runs_source_check", sql`${table.source} = 'github-advisory-database'`),
+    check("security_intelligence_sync_runs_status_check", sql`${table.status} IN ('running','complete','failed')`),
+    index("security_intelligence_sync_runs_status_idx").on(table.status, table.startedAt),
+  ],
+);
+
 export const securityEngagements = sqliteTable(
   "security_engagements",
   {

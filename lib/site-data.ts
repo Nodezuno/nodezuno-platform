@@ -178,16 +178,16 @@ const pages: DetailPageData[] = [
     path: "platform/intelligence",
     eyebrow: "Security intelligence",
     title: "A security platform built with clear evidence and coverage boundaries.",
-    intro: "Nodezuno's existing application provides identity, protected customer requests, administrative workflows, historical payment records, private deliverable handling, and private customer-managed watchlist records. Automated chain monitoring, threat detection, evidence-linked alerts, and intelligence dashboards are in development and are not represented as live customer services.",
+    intro: "Nodezuno provides a provenance-labeled feed of GitHub-reviewed advisories affecting a curated list of Web3-related npm packages, alongside private customer-managed watchlist records. The feed reports its source, successful retrieval time, freshness window, and bounded package coverage. It does not monitor chains, customer dependency manifests, or deployed contracts.",
     kind: "product", accent: "blue", primaryCta: auditCta,
     capabilities: [
       { index: "01", title: "Operational foundation", description: "The current web application includes authentication, account security, protected submissions, administrative access controls, and private deliverable workflows." },
-      { index: "02", title: "Reference watchlists and planned intelligence", description: "Customers can save public identifiers privately for reference. Automated watchlist monitoring, evidence-linked alerts, incident timelines, and configurable monitoring require separate implementation and operational validation." },
-      { index: "03", title: "Provenance and limitations", description: "Future observations must identify source, freshness, confidence, coverage, and known limitations. Missing data is not proof of safety." },
+      { index: "02", title: "Reviewed package advisories", description: "A daily scheduled feed ingests GitHub-reviewed advisories affecting a curated set of Web3-related npm packages. Each record includes its original source, publication and update times, retrieval time, and affected package ranges." },
+      { index: "03", title: "Coverage limits", description: "The feed covers only the listed npm packages and a bounded set of recent source pages. It does not evaluate customer manifests or monitor chains; missing advisories are not evidence of safety." },
     ],
     workflow: [
       { label: "IMPLEMENTED", title: "Application foundation", description: "Existing application controls are documented in the repository and still require production verification." },
-      { label: "PLANNED", title: "Monitoring and analytics", description: "These modules are not available for customer reliance until deployed, tested, staffed, and documented." },
+      { label: "LIMITED FEED", title: "Package advisory intelligence", description: "Scheduled source ingestion is implemented and awaits production migration, deployment, freshness observation, and operational review. Chain monitoring and target-specific alerts remain planned." },
     ],
   },
   {

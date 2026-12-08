@@ -1,5 +1,6 @@
 /** Cloudflare Worker entry point for the Nodezuno application. */
 import handler from "vinext/server/app-router-entry";
+import { scheduledThreatIntelligence } from "./threat-intelligence";
 
 interface Env {
   ASSETS: Fetcher;
@@ -26,6 +27,9 @@ const worker = {
       request,
       contentSecurityPolicy,
     );
+  },
+  scheduled(controller: ScheduledController, env: Env): Promise<unknown> {
+    return scheduledThreatIntelligence(controller, env);
   },
 };
 

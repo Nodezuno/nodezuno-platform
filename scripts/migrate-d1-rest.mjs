@@ -23,6 +23,8 @@ const REQUIRED_TABLES = [
   "status_incident_updates",
   "status_incidents",
   "status_services",
+  "security_intelligence_advisories",
+  "security_intelligence_sync_runs",
 ];
 export const BASELINE_SCHEMA_REQUIREMENTS = {
   admin_audit_events: [
@@ -84,6 +86,15 @@ export const BASELINE_SCHEMA_REQUIREMENTS = {
     "visible",
     "updated_at",
   ],
+  security_intelligence_advisories: [
+    "ghsa_id", "cve_id", "summary", "severity", "published_at",
+    "source_updated_at", "source_reviewed_at", "withdrawn_at", "packages_json",
+    "source_url", "record_sha256", "retrieved_at",
+  ],
+  security_intelligence_sync_runs: [
+    "run_id", "source", "status", "scope_json", "fetched_count", "imported_count",
+    "started_at", "completed_at", "failure_code",
+  ],
 };
 const BASELINE_REQUIRED_INDEXES = [
   "admin_audit_actor_created_idx",
@@ -96,6 +107,8 @@ const BASELINE_REQUIRED_INDEXES = [
   "status_incidents_slug_unique",
   "status_incidents_state_started_idx",
   "status_services_visible_sort_idx",
+  "security_intelligence_advisories_updated_idx",
+  "security_intelligence_sync_runs_status_idx",
 ];
 
 export async function migrateD1(options = {}) {
