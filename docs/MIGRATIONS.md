@@ -5,7 +5,7 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current sequence:** `0000` through `0032`
+**Current sequence:** `0000` through `0035`
 
 ## One migration authority
 
@@ -47,7 +47,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0032` before the first application
+A new database can apply `0000` through `0035` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -97,8 +97,12 @@ the following:
    database, verify it, and only then restore the prior application release.
 
 The supported launch path is a fresh Cloudflare D1 database rather than an
-in-place pre-`0024` production upgrade. The production account and database are
-not currently accessible from this environment.
+in-place pre-`0024` production upgrade. The configured Cloudflare production
+database began as a fresh database and received migrations `0000` through
+`0035` on December 8, 2026, after a private encrypted export and an isolated
+36-migration rehearsal. Follow
+[`CLOUDFLARE_PRODUCTION_RELEASE.md`](CLOUDFLARE_PRODUCTION_RELEASE.md) for the
+current backup, review, and release gates.
 
 ## Additive migration 0025
 
@@ -125,6 +129,14 @@ and immutable customer publication consent records. `0032_security_engagement_ar
 adds owner-scoped artifact manifests, private-object identities, quota guards,
 and immutable transfer events. These migrations are additive and preserve all
 historical order and payment tables and evidence.
+
+## Security and identity migrations 0033 through 0035
+
+`0033_security_watchlists.sql` adds customer security watchlists,
+`0034_customer_organizations.sql` adds customer organization support, and
+`0035_multifactor_authentication.sql` adds authenticator-based multi-factor
+authentication. Review each SQL file and its verification before applying it
+to production.
 
 ## Release verification
 

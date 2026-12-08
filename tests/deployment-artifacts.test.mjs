@@ -129,8 +129,12 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(productionConfig, new RegExp(productionDatabaseId));
   assert.match(releaseGuide, new RegExp(productionDatabaseId));
   assert.match(freeTierGuide, new RegExp(productionDatabaseId));
-  assert.match(releaseGuide, /zero applied\s+application migrations; all 34 repository migrations are pending/);
-  assert.match(releaseGuide, /seven-day recovery window/);
+  assert.match(
+    releaseGuide,
+    /D1 contained\s+53 application tables and all 36 repository migrations\s+\(`0000` through\s+`0035`\) in its migration ledger/,
+  );
+  assert.match(releaseGuide, /missing `ZOHO_SMTP_PASSWORD`/);
+  assert.match(releaseGuide, /seven-day\s+recovery window/);
   assert.match(localConfig, /"database_name": "nodezuno-local"/);
   assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
 });
