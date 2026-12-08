@@ -7,14 +7,14 @@ is currently enabled. Do not use this infrastructure for new engagements.
 
 ## What the system does
 
-For historical customer-accepted service orders, the server:
+For historical customer-accepted service orders with an already-issued payment
+instruction, the server:
 
 1. creates an order-bound payment intent;
 2. fixes USDC or USDT, Ethereum chain ID 1, the official token contract, the
    recipient, proposal version, phase, exact atomic amount, and expiry;
-3. shows the exact amount, asset, network, and prominent copyable recipient only
-   in the authorized buyer portal; token contracts stay in verification data,
-   not in a customer copy box;
+3. historically showed the exact amount, asset, network, and copyable recipient
+   in the authorized buyer portal; that portal has been removed;
 4. accepts a full transaction hash and mandatory Telegram username;
 5. queues the claim for Ethereum evidence verification; and
 6. advances the order only after the exact transfer is successful, canonical,
@@ -38,12 +38,11 @@ verification authority.
 | Fixed recipient, token allowlist, RPC parsing | `lib/server/stablecoin-payment-config.ts` |
 | Intent, claim, and public projection | `lib/server/stablecoin-payment-store.ts` |
 | Intent creation, claim validation, RPC verification | `lib/server/stablecoin-payment.ts` |
-| Buyer intent API | `app/api/v1/review-orders/[id]/payment-intents/route.ts` |
-| Buyer claim API | `app/api/v1/review-orders/[id]/payment-intents/[intentId]/claims/route.ts` |
+| Retired buyer intent API | `app/api/v1/review-orders/[id]/payment-intents/route.ts` (returns HTTP 410) |
+| Historical claim API | `app/api/v1/review-orders/[id]/payment-intents/[intentId]/claims/route.ts` |
 | Buyer confirmation API | `app/api/v1/review-orders/[id]/payment-confirmations/[confirmationId]/route.ts` |
 | Administrator reconciliation API | `app/api/v1/admin/review-orders/[id]/payment-reconciliations/[claimId]/route.ts` |
 | Reconciliation and confirmation rules | `lib/server/stablecoin-payment-records.ts` |
-| Buyer portal | `components/review-order-experience.tsx` |
 | Safe buyer payment-mode projection | `lib/server/review-payment-experience.ts` |
 | Persisted provider-quorum heartbeat | `lib/server/stablecoin-payment-health.ts` |
 | One-shot worker | `scripts/process-stablecoin-payments.mjs` |
