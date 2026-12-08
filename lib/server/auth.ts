@@ -1,6 +1,7 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth";
 import { siwe, twoFactor } from "better-auth/plugins";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { verifyMessage, type Address, type Hex } from "viem";
 import { parseSiweMessage } from "viem/siwe";
@@ -212,7 +213,6 @@ export async function createNodezunoAuth(
       twoFactor({ issuer: "Nodezuno", allowPasswordless: true }),
       siwe({
         domain: configuration.domain,
-        emailDomainName: "evm.wallet.nodezuno.invalid",
         anonymous: true,
         getNonce: async () => randomNonce(),
         verifyMessage: async ({
@@ -231,6 +231,28 @@ export async function createNodezunoAuth(
             scheme: configuration.scheme,
           }),
       }),
+      {
+        id: "nodezuno-email-free-auth",
+        hooks: {
+          before: [
+            {
+              matcher: (context) => context.path === "/siwe/verify",
+              handler: createAuthMiddleware(async (context) => {
+                if (
+                  typeof context.body === "object" &&
+                  context.body !== null &&
+                  "email" in context.body
+                ) {
+                  throw APIError.fromStatus("BAD_REQUEST", {
+                    message: "Email identity claims are not accepted.",
+                    code: "EMAIL_IDENTITY_DISABLED",
+                  });
+                }
+              }),
+            },
+          ],
+        },
+      },
       nodezunoSolanaAuth({
         domain: configuration.domain,
         uri: configuration.baseURL,

@@ -57,7 +57,7 @@ test("server-renders the cybersecurity homepage with audit-led navigation", asyn
   assert.match(text, /Request an Audit/);
   assert.match(text, /Monitoring and analysis platform/);
   assert.doesNotMatch(text, /\$\s*7,500|five business days|Proceed, Remediate, or Hold/);
-  assert.match(html, /href="\/contact\/sales"/);
+  assert.doesNotMatch(html, /href="\/(?:contact|company\/contact)(?:[?"/])/);
   assert.match(html, /href="\/services"/);
   assert.match(html, /href="\/research"/);
   assert.match(html, /href="\/status"/);
@@ -94,44 +94,17 @@ test("server-renders the cybersecurity homepage with audit-led navigation", asyn
   assert.equal(response.headers.get("x-frame-options"), "DENY");
 });
 
-test("scope-based quotations and audit enquiries do not create legacy orders", async () => {
-  const [pricingResponse, intakeResponse, companyContactResponse, salesResponse] =
-    await Promise.all([
-      render("/pricing"),
-      render("/review/start"),
-      render("/company/contact"),
-      render("/contact/sales"),
-    ]);
-
-  for (const response of [pricingResponse, companyContactResponse, salesResponse]) {
-    assert.equal(response.status, 200);
-  }
-  assert.equal(intakeResponse.status, 308);
-  assert.equal(
-    new URL(intakeResponse.headers.get("location"), "http://localhost").pathname,
-    "/contact/sales",
-  );
-
-  const [pricing, sales, companyContact] = await Promise.all([
-    pricingResponse.text(),
-    salesResponse.text(),
-    companyContactResponse.text(),
-  ]);
+test("pricing describes the scoped engagement model without legacy promises", async () => {
+  const pricingResponse = await render("/pricing");
+  assert.equal(pricingResponse.status, 200);
+  const pricing = await pricingResponse.text();
   const pricingText = renderedText(pricing);
-  const salesText = renderedText(sales);
 
   assert.match(pricingText, /Scope, deliverables, and fees are agreed per engagement/);
   assert.match(pricingText, /does not publish a universal fixed price or delivery promise/);
   assert.match(pricingText, /written proposal/);
   assert.doesNotMatch(pricingText, /\$7,500|\$3,750|five business days/);
 
-  assert.match(salesText, /Request a scoped security assessment/);
-  assert.match(sales, /href="\/signup\?return_to=%2Faccount%23engagements"/);
-  assert.match(salesText, /A request is not an accepted engagement or authorization to test/);
-  assert.doesNotMatch(salesText, /Secure request intake is paused/);
-  assert.doesNotMatch(sales, /<form\b|name="email"/);
-  assert.match(companyContact, /Secure request intake is paused/);
-  assert.doesNotMatch(companyContact, /fixed service order/);
 });
 
 test("documentation, whitepaper, press kit, and legal policies publish real artifacts", async () => {
@@ -164,7 +137,7 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
   assert.equal(new URL(whitepaperResponse.headers.get("location"), "http://localhost").pathname, "/research");
 
   assert.match(press, /Approved media resources/);
-  assert.match(press, /Secure request intake is paused/);
+  assert.match(press, /Approved facts/);
   assert.match(press, /independent Web3 cybersecurity company/i);
   assert.match(press, /href="\/nodezuno-wordmark\.svg"/);
   assert.match(press, /href="\/sanjay-sudagani-founder\.webp"/);
@@ -180,7 +153,7 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
   assert.match(disclosure, /Submit a private report/);
   assert.match(disclosure, /No bounty or safe harbor/);
 
-  assert.match(status, /Public website and contact availability/);
+  assert.match(status, /Public website availability/);
 
   assert.match(terms, /No new work is accepted through this website/);
   assert.match(terms, /former fixed-price payment flow is closed/);
@@ -272,22 +245,17 @@ test("every canonical page renders and public disclosures direct researchers to 
     );
   }
 
-  const [generalContact, careers, disclosure, press, legacy] = await Promise.all([
-    render("/company/contact").then((response) => response.text()),
+  const [careers, disclosure, press] = await Promise.all([
     render("/company/careers").then((response) => response.text()),
     render("/security/responsible-disclosure").then((response) => response.text()),
-    render("/contact/press").then((response) => response.text()),
-    render("/review/start"),
+    render("/company/press-kit").then((response) => response.text()),
   ]);
-  assert.equal(legacy.status, 308);
-  assert.equal(new URL(legacy.headers.get("location"), "http://localhost").pathname, "/contact/sales");
-  assert.match(generalContact, /Secure request intake is paused/);
   assert.match(careers, /No role is currently posted/);
   assert.match(disclosure, /Report security vulnerabilities confidentially/);
   assert.match(disclosure, /Submit a private report/);
   assert.match(disclosure, /No bounty or safe harbor/);
-  assert.match(press, /Secure request intake is paused/);
-  assert.doesNotMatch(generalContact + disclosure + press, /<form\b|mailto:/i);
+  assert.match(press, /Approved media resources/);
+  assert.doesNotMatch(disclosure + press, /<form\b|mailto:|email/i);
 });
 
 test("legacy console permanently redirects to the review account", async () => {
@@ -338,7 +306,7 @@ test("every rendered internal link resolves and every page anchor exists", async
 
   const retiredStartRoute = await render("/review/start");
   assert.equal(retiredStartRoute.status, 308);
-  assert.equal(new URL(retiredStartRoute.headers.get("location"), "http://localhost").pathname, "/contact/sales");
+  assert.equal(new URL(retiredStartRoute.headers.get("location"), "http://localhost").pathname, "/services");
 
   for (const target of internalTargets) {
     const url = new URL(target, "http://localhost");

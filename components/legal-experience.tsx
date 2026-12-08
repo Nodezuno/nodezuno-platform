@@ -137,7 +137,7 @@ function PrivacyDocument() {
           <div>
             <h3>Data collected</h3>
             <p>
-              New contact and security request intake is paused. Existing
+              Email and general enquiry channels are unavailable. Existing
               request records retain the details and consent data provided
               when they were submitted.
             </p>
