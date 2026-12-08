@@ -55,24 +55,22 @@ recorded, account-wide billable usage is checked in the dashboard, and external
 health/authentication checks can be performed. Do not turn on paid services or
 overages to satisfy any gate.
 
-The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
+The released source added migrations `0036_web3_advisory_intelligence.sql`,
 `0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`,
 `0039_research_publication_workflow.sql`, `0040_r2_free_tier_storage_budget.sql`,
-`0041_r2_free_tier_operation_budget.sql`, and
-`0042_confidential_security_disclosures.sql`, and
+`0041_r2_free_tier_operation_budget.sql`, `0042_confidential_security_disclosures.sql`,
 `0043_disclosure_free_tier_storage_budget.sql`, and
-`0044_package_advisory_watchlists.sql`. Verify the isolated local D1
-migration state before release; production remains at `0035` with nine
-migrations pending. Disclosure intake must remain unavailable until migrations
-`0042` and `0043` are deployed with a verified release. Migration `0043` reserves
+`0044_package_advisory_watchlists.sql`. The isolated upgrade rehearsal passed,
+and production now records all nine migrations through `0044`. Disclosure intake
+remains unavailable until the production application is deployed and all public
+launch gates pass. Migration `0043` reserves
 no more than 64,000,000 logical bytes for UTF-8 disclosure case text, messages,
 and events, including a fixed metadata allowance per row; it is a content
 budget, not an exact measure of SQLite physical storage.
 Migration `0044` permits npm package watchlist subscriptions while preserving
 existing private reference entries.
-Do not deploy this candidate until those exact SQL files are reviewed and a new
-encrypted pre-migration export has been created and verified outside the
-repository.
+For any future migration, review the exact SQL bytes and create a new
+encrypted pre-migration export outside the repository before applying it.
 
 ```sh
 pnpm run preflight:cloudflare
@@ -269,13 +267,13 @@ queries until reset. R2 Standard includes 10 GB-month storage, 1 million Class A
 operations, and 10 million Class B operations per month; usage beyond those
 allowances is billable. Migration `0040` adds a D1 reservation ledger with an
 8,000,000,000-byte cap across Nodezuno-managed evidence and deliverables. It
-counts pending and retained objects until deletion succeeds. It is not live
-until that migration is applied. Migration `0041` adds daily application caps
-of 5,000 Class A and 50,000 Class B operations, below the monthly free
-allowances even across a 31-day month. Both controls are fail-closed in the
-Worker. They do not count activity outside Nodezuno's Worker paths. Keep
-customer uploads disabled until both migrations and an account-wide usage
-review are complete. Never use R2 Infrequent Access. Workers Free Observability stops ingestion
+counts pending and retained objects until deletion succeeds. Migration `0040`
+and the daily application caps in `0041` were applied on December 9, 2026.
+The caps of 5,000 Class A and 50,000 Class B operations are below the monthly
+free allowances even across a 31-day month. Both controls are fail-closed in
+the Worker. They do not count activity outside Nodezuno's Worker paths. Keep
+customer uploads disabled until an account-wide usage review is complete.
+Never use R2 Infrequent Access. Workers Free Observability stops ingestion
 at its 0.5 GB/day free allowance. The Cloudflare billing-usage API was not
 available to this connected credential, so inspect the Cloudflare dashboard for
 account-wide billable usage before each release. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
