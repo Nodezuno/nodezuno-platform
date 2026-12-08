@@ -1,4 +1,1093 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíÛmõÑ:-jZ.¶›­–)Þ³V–×÷'B²7ÂÒg&öÒ&G&—§¦ÆRÖ÷&Ò#°¦–×÷'B°¢6†V6²À¢–æFW‚À¢–çFVvW"À¢7Æ—FUF&ÆRÀ¢FW‡BÀ¢Væ—VT–æFW‚À§Òg&öÒ&G&—§¦ÆRÖ÷&Ò÷7Æ—FRÖ6÷&R#° ¦W‡÷'B6öç7BWF…W6W'2Ò7Æ—FUF&ÆR€¢&WF…÷W6W'2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢æÖS¢FW‡B‚&æÖR"’ææ÷DçVÆÂ‚’À¢VÖ–Ã¢FW‡B‚&VÖ–Â"’ææ÷DçVÆÂ‚’À¢VÖ–ÅfW&–f–VC¢–çFVvW"‚&VÖ–Å÷fW&–f–VB"Â²ÖöFS¢&&ööÆVâ"Ò¢ææ÷DçVÆÂ‚¢æFVfVÇB†fÇ6R’À¢–ÖvS¢FW‡B‚&–ÖvR"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"Â²ÖöFS¢'F–ÖW7F×"Ò’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"Â²ÖöFS¢'F–ÖW7F×"Ò’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢Væ—VT–æFW‚‚&WF…÷W6W'5öVÖ–Å÷Væ—VR"’æöâ‡F&ÆRæVÖ–Â’À¢–æFW‚‚&WF…÷W6W'5ö7&VFVEö–G‚"’æöâ‡F&ÆRæ7&VFVDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7B7V&Ö—76–öç2Ò7Æ—FUF&ÆR€¢'7V&Ö—76–öç2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢¶–æC¢FW‡B‚&¶–æB"’ææ÷DçVÆÂ‚’À¢7FGW3¢FW‡B‚'7FGW2"’ææ÷DçVÆÂ‚’æFVfVÇB‚'&V6V—fVB"’À¢æÖS¢FW‡B‚&æÖR"’ææ÷DçVÆÂ‚’À¢VÖ–Ã¢FW‡B‚&VÖ–Â"’ææ÷DçVÆÂ‚’À¢VÖ–Ä†6ƒ¢FW‡B‚&VÖ–Åö†6‚"’ææ÷DçVÆÂ‚’À¢6ö×ç“¢FW‡B‚&6ö×ç’"’ææ÷DçVÆÂ‚’À¢FVÕG—S¢FW‡B‚'FVÕ÷G—R"’ææ÷DçVÆÂ‚’À¢ÖW76vS¢FW‡B‚&ÖW76vR"’ææ÷DçVÆÂ‚’À¢6÷W&6UFƒ¢FW‡B‚'6÷W&6U÷F‚"’ææ÷DçVÆÂ‚’À¢ÖWFFF§6öã¢FW‡B‚&ÖWFFFö§6öâ"’ææ÷DçVÆÂ‚’æFVfVÇB‚'·Ò"’À¢6öç6VçEfW'6–öã¢FW‡B‚&6öç6VçE÷fW'6–öâ"’ææ÷DçVÆÂ‚’À¢6öç6VçFVDC¢–çFVvW"‚&6öç6VçFVEöB"’ææ÷DçVÆÂ‚’À¢7V&Ö—GFVD'”66÷VçD–C¢FW‡B‚'7V&Ö—GFVEö'•ö66÷VçEö–B"’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÀ¢²öäFVÆWFS¢'6WBçVÆÂ"ÒÀ¢’À¢7V&Ö—GFVD'”VÖ–Ã¢FW‡B‚'7V&Ö—GFVEö'•öVÖ–Â"’À¢–FV×÷FVæ7”¶W“¢FW‡B‚&–FV×÷FVæ7•ö¶W’"’ææ÷DçVÆÂ‚’À¢&WVW7D†6ƒ¢FW‡B‚'&WVW7Eö†6‚"’ææ÷DçVÆÂ‚’À¢—†6ƒ¢FW‡B‚&—ö†6‚"’ææ÷DçVÆÂ‚’À¢W6W$vVçD†6ƒ¢FW‡B‚'W6W%övVçEö†6‚"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢W‡—&W4C¢–çFVvW"‚&W‡—&W5öB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢6†V6²€¢'7V&Ö—76–öç5ö¶–æEö6†V6²"À¢7ÆG·F&ÆRæ¶–æGÒ”â‚w6ÆW2rÂwv÷&·76Uö66W72rÂw7W÷'BrÂw7F'GW÷&öw&ÒrÂw&W72rÂv6&VW%ö–çFW&W7BrÂw6V7W&—G•ö6öçF7BrÂvWfVçEö–çFW&W7Br–À¢’À¢6†V6²€¢'7V&Ö—76–öç5÷7FGW5ö6†V6²"À¢7ÆG·F&ÆRç7FGW7Ò”â‚w&V6V—fVBrÂw&Wf–Wv–ærrÂv6Æ÷6VBrÂw7Òr–À¢’À¢Væ—VT–æFW‚‚'7V&Ö—76–öç5ö¶–æEö–FV×÷FVæ7•÷Væ—VR"’æöâ€¢F&ÆRæ¶–æBÀ¢F&ÆRæ–FV×÷FVæ7”¶W’À¢’À¢–æFW‚‚'7V&Ö—76–öç5÷7FGW5ö7&VFVEö–G‚"’æöâ€¢F&ÆRç7FGW2À¢F&ÆRæ7&VFVDBÀ¢’À¢–æFW‚‚'7V&Ö—76–öç5öVÖ–Åö7&VFVEö–G‚"’æöâ€¢F&ÆRæVÖ–Ä†6‚À¢F&ÆRæ7&VFVDBÀ¢’À¢–æFW‚‚'7V&Ö—76–öç5ö66÷VçEö7&VFVEö–G‚"’æöâ€¢F&ÆRç7V&Ö—GFVD'”66÷VçD–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢–æFW‚‚'7V&Ö—76–öç5öW‡—'•ö–G‚"’æöâ‡F&ÆRæW‡—&W4B’À¢ÒÀ¢“° ¦W‡÷'B6öç7B7V&Ö—76–öäWfVçG2Ò7Æ—FUF&ÆR€¢'7V&Ö—76–öåöWfVçG2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢7V&Ö—76–öä–C¢FW‡B‚'7V&Ö—76–öåö–B"¢ææ÷DçVÆÂ‚¢ç&VfW&Væ6W2‚‚’Óâ7V&Ö—76–öç2æ–BÂ²öäFVÆWFS¢&666FR"Ò’À¢WfVçEG—S¢FW‡B‚&WfVçE÷G—R"’ææ÷DçVÆÂ‚’À¢7F÷$VÖ–Ã¢FW‡B‚&7F÷%öVÖ–Â"’À¢FWF–Ä§6öã¢FW‡B‚&FWF–Åö§6öâ"’ææ÷DçVÆÂ‚’æFVfVÇB‚'·Ò"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢Væ—VT–æFW‚‚'7V&Ö—76–öåöWfVçG5÷&V6V—fVE÷Væ—VR"¢æöâ‡F&ÆRç7V&Ö—76–öä–B¢çv†W&R‡7ÆG·F&ÆRæWfVçEG—WÒÒw&V6V—fVBv’À¢–æFW‚‚'7V&Ö—76–öåöWfVçG5÷7V&Ö—76–öåö7&VFVEö–G‚"’æöâ€¢F&ÆRç7V&Ö—76–öä–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”÷&væ—¦F–öç2Ò7Æ—FUF&ÆR€¢'6V7W&—G•ö÷&væ—¦F–öç2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢æÖS¢FW‡B‚&æÖR"’ææ÷DçVÆÂ‚’À¢¶–æC¢FW‡B‚&¶–æB"’ææ÷DçVÆÂ‚’æFVfVÇB‚'6†&VB"’À¢7&VFVD'”66÷VçD–C¢FW‡B‚&7&VFVEö'•ö66÷VçEö–B"’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÂ²öäFVÆWFS¢'6WBçVÆÂ"ÒÀ¢’À¢–FV×÷FVæ7”¶W“¢FW‡B‚&–FV×÷FVæ7•ö¶W’"’À¢&WVW7D†6ƒ¢FW‡B‚'&WVW7Eö†6‚"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öç5ö¶–æEö6†V6²"Â7ÆG·F&ÆRæ¶–æGÒ”â‚wW'6öæÂrÂw6†&VBr–’À¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öç5öæÖUö6†V6²"Â7ÆÆVæwF‚‚G·F&ÆRææÖWÒ’$UEtTTâ"äBc’À¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öç5ö–FV×÷FVæ7•ö6†V6²"Â7Æ‚G·F&ÆRæ–FV×÷FVæ7”¶W—Ò•2åTÄÂäBG·F&ÆRç&WVW7D†6‡Ò•2åTÄÂ’õ"‚G·F&ÆRæ¶–æGÒÒw6†&VBräBÆVæwF‚‚G·F&ÆRæ–FV×÷FVæ7”¶W—Ò’$UEtTTâbäB#‚äBÆVæwF‚‚G·F&ÆRç&WVW7D†6‡Ò’ÒcBäBG·F&ÆRç&WVW7D†6‡ÒäõBtÄô"r¥µæÖcÓ•Ò¢r–’À¢Væ—VT–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öç5ö7&VFUö–FV×÷FVæ7•÷Væ—VR"’æöâ‡F&ÆRæ7&VFVD'”66÷VçD–BÂF&ÆRæ–FV×÷FVæ7”¶W’’À¢Væ—VT–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öç5÷W'6öæÅö÷væW%÷Væ—VR"’æöâ‡F&ÆRæ7&VFVD'”66÷VçD–B’çv†W&R‡7ÆG·F&ÆRæ¶–æGÒÒwW'6öæÂv’À¢–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öç5ö7&VF÷%ö7&VFVEö–G‚"’æöâ‡F&ÆRæ7&VFVD'”66÷VçD–BÂF&ÆRæ7&VFVDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”÷&væ—¦F–öäÖVÖ&W'2Ò7Æ—FUF&ÆR€¢'6V7W&—G•ö÷&væ—¦F–öåöÖVÖ&W'2"À¢°¢÷&væ—¦F–öä–C¢FW‡B‚&÷&væ—¦F–öåö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G”÷&væ—¦F–öç2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢66÷VçD–C¢FW‡B‚&66÷VçEö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÂ²öäFVÆWFS¢&666FR"ÒÀ¢’À¢&öÆS¢FW‡B‚'&öÆR"’ææ÷DçVÆÂ‚’À¢–çf—FVD'”66÷VçD–C¢FW‡B‚&–çf—FVEö'•ö66÷VçEö–B"’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÂ²öäFVÆWFS¢'6WBçVÆÂ"ÒÀ¢’À¢¦ö–æVDC¢–çFVvW"‚&¦ö–æVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öåöÖVÖ&W'5÷&öÆUö6†V6²"Â7ÆG·F&ÆRç&öÆWÒ”â‚v÷væW"rÂvFÖ–ârÂvÖVÖ&W"r–’À¢Væ—VT–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öåöÖVÖ&W'5ö÷&uö66÷VçE÷Væ—VR"’æöâ‡F&ÆRæ÷&væ—¦F–öä–BÂF&ÆRæ66÷VçD–B’À¢–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öåöÖVÖ&W'5ö66÷VçEö¦ö–æVEö–G‚"’æöâ‡F&ÆRæ66÷VçD–BÂF&ÆRæ¦ö–æVDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”÷&væ—¦F–öä–çf—FF–öç2Ò7Æ—FUF&ÆR€¢'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢÷&væ—¦F–öä–C¢FW‡B‚&÷&væ—¦F–öåö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G”÷&væ—¦F–öç2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢Fö¶Vä†6ƒ¢FW‡B‚'Fö¶Våö†6‚"’ææ÷DçVÆÂ‚’À¢&öÆS¢FW‡B‚'&öÆR"’ææ÷DçVÆÂ‚’æFVfVÇB‚&ÖVÖ&W""’À¢7&VFVD'”66÷VçD–C¢FW‡B‚&7&VFVEö'•ö66÷VçEö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÂ²öäFVÆWFS¢&666FR"ÒÀ¢’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢W‡—&W4C¢–çFVvW"‚&W‡—&W5öB"’ææ÷DçVÆÂ‚’À¢66WFVDC¢–çFVvW"‚&66WFVEöB"’À¢66WFVD'”66÷VçD–C¢FW‡B‚&66WFVEö'•ö66÷VçEö–B"’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÂ²öäFVÆWFS¢'6WBçVÆÂ"ÒÀ¢’À¢&Wfö¶VDC¢–çFVvW"‚'&Wfö¶VEöB"’À¢ÒÀ¢‡F&ÆR’Óâ°¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç5÷Fö¶Våö6†V6²"Â7ÆÆVæwF‚‚G·F&ÆRçFö¶Vä†6‡Ò’ÒcBäBG·F&ÆRçFö¶Vä†6‡ÒäõBtÄô"r¥µæÖcÓ•Ò¢v’À¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç5÷&öÆUö6†V6²"Â7ÆG·F&ÆRç&öÆWÒÒvÖVÖ&W"v’À¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç5öW‡—'•ö6†V6²"Â7ÆG·F&ÆRæW‡—&W4GÒâG·F&ÆRæ7&VFVDGÖ’À¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç5ö66WFæ6Uö6†V6²"Â7Æ‚G·F&ÆRæ66WFVDGÒ•2åTÄÂäBG·F&ÆRæ66WFVD'”66÷VçD–GÒ•2åTÄÂ’õ"‚G·F&ÆRæ66WFVDGÒ•2äõBåTÄÂäBG·F&ÆRæ66WFVD'”66÷VçD–GÒ•2äõBåTÄÂ–’À¢6†V6²‚'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç5÷&Wfö¶VEö6†V6²"Â7ÆG·F&ÆRç&Wfö¶VDGÒ•2åTÄÂõ"G·F&ÆRæ66WFVDGÒ•2åTÄÆ’À¢Væ—VT–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç5÷Fö¶Vå÷Væ—VR"’æöâ‡F&ÆRçFö¶Vä†6‚’À¢–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öåö–çf—FF–öç5ö7F—fUö–G‚"’æöâ‡F&ÆRæ÷&væ—¦F–öä–BÂF&ÆRæW‡—&W4BÂF&ÆRæ66WFVDBÂF&ÆRç&Wfö¶VDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”÷&væ—¦F–öäWfVçG2Ò7Æ—FUF&ÆR€¢'6V7W&—G•ö÷&væ—¦F–öåöWfVçG2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢÷&væ—¦F–öä–C¢FW‡B‚&÷&væ—¦F–öåö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G”÷&væ—¦F–öç2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢7F÷$66÷VçD–C¢FW‡B‚&7F÷%ö66÷VçEö–B"’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÂ²öäFVÆWFS¢'6WBçVÆÂ"ÒÀ¢’À¢WfVçEG—S¢FW‡B‚&WfVçE÷G—R"’ææ÷DçVÆÂ‚’À¢FWF–Ä§6öã¢FW‡B‚&FWF–Åö§6öâ"’ææ÷DçVÆÂ‚’æFVfVÇB‚'·Ò"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢–æFW‚‚'6V7W&—G•ö÷&væ—¦F–öåöWfVçG5ö÷&uö7&VFVEö–G‚"’æöâ‡F&ÆRæ÷&væ—¦F–öä–BÂF&ÆRæ7&VFVDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G•&ö¦V7G2Ò7Æ—FUF&ÆR€¢'6V7W&—G•÷&ö¦V7G2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢÷væW$66÷VçD–C¢FW‡B‚&÷væW%ö66÷VçEö–B"’ææ÷DçVÆÂ‚’À¢÷&væ—¦F–öä–C¢FW‡B‚&÷&væ—¦F–öåö–B"’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G”÷&væ—¦F–öç2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢æÖS¢FW‡B‚&æÖR"’ææ÷DçVÆÂ‚’À¢7VÖÖ'“¢FW‡B‚'7VÖÖ'’"’ææ÷DçVÆÂ‚’À¢7FFS¢FW‡B‚'7FFR"’ææ÷DçVÆÂ‚’æFVfVÇB‚&7F—fR"’À¢–FV×÷FVæ7”¶W“¢FW‡B‚&–FV×÷FVæ7•ö¶W’"’ææ÷DçVÆÂ‚’À¢&WVW7D†6ƒ¢FW‡B‚'&WVW7Eö†6‚"’ææ÷DçVÆÂ‚’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢Væ—VT–æFW‚‚'6V7W&—G•÷&ö¦V7G5ö÷væW%ö–FV×÷FVæ7•÷Væ—VR"’æöâ€¢F&ÆRæ÷væW$66÷VçD–BÀ¢F&ÆRæ–FV×÷FVæ7”¶W’À¢’À¢Væ—VT–æFW‚‚'6V7W&—G•÷&ö¦V7G5ö÷&uö–FV×÷FVæ7•÷Væ—VR"’æöâ€¢F&ÆRæ÷&væ—¦F–öä–BÀ¢F&ÆRæ–FV×÷FVæ7”¶W’À¢’À¢–æFW‚‚'6V7W&—G•÷&ö¦V7G5ö÷&væ—¦F–öåö7&VFVEö–G‚"’æöâ€¢F&ÆRæ÷&væ—¦F–öä–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢–æFW‚‚'6V7W&—G•÷&ö¦V7G5ö÷væW%ö7&VFVEö–G‚"’æöâ€¢F&ÆRæ÷væW$66÷VçD–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢–æFW‚‚'6V7W&—G•÷&ö¦V7G5ö÷væW%ö7&VFVEö–G‚"’æöâ€¢F&ÆRæ÷væW$66÷VçD–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G•vF6†Æ—7G2Ò7Æ—FUF&ÆR€¢'6V7W&—G•÷vF6†Æ—7G2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢÷væW$66÷VçD–C¢FW‡B‚&÷væW%ö66÷VçEö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’ÓâWF…W6W'2æ–BÂ²öäFVÆWFS¢&666FR"ÒÀ¢’À¢Æ&VÃ¢FW‡B‚&Æ&VÂ"’ææ÷DçVÆÂ‚’À¢æWGv÷&³¢FW‡B‚&æWGv÷&²"’ææ÷DçVÆÂ‚’À¢F&vWEG—S¢FW‡B‚'F&vWE÷G—R"’ææ÷DçVÆÂ‚’À¢F&vWEfÇVS¢FW‡B‚'F&vWE÷fÇVR"’ææ÷DçVÆÂ‚’À¢æ÷FW3¢FW‡B‚&æ÷FW2"’ææ÷DçVÆÂ‚’æFVfVÇB‚""’À¢–FV×÷FVæ7”¶W“¢FW‡B‚&–FV×÷FVæ7•ö¶W’"’ææ÷DçVÆÂ‚’À¢&WVW7D†6ƒ¢FW‡B‚'&WVW7Eö†6‚"’ææ÷DçVÆÂ‚’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢6†V6²‚'6V7W&—G•÷vF6†Æ—7G5÷F&vWE÷G—Uö6†V6²"Â7ÆG·F&ÆRçF&vWEG—WÒ”â‚vFG&W72rÂv6öçG&7BrÂvFöÖ–ârÂwG&ç67F–öârÂw&ö¦V7BrÂv÷F†W"r–’À¢Væ—VT–æFW‚‚'6V7W&—G•÷vF6†Æ—7G5ö÷væW%ö–FV×÷FVæ7•÷Væ—VR"’æöâ‡F&ÆRæ÷væW$66÷VçD–BÂF&ÆRæ–FV×÷FVæ7”¶W’’À¢Væ—VT–æFW‚‚'6V7W&—G•÷vF6†Æ—7G5ö÷væW%÷F&vWE÷Væ—VR"’æöâ‡F&ÆRæ÷væW$66÷VçD–BÂF&ÆRææWGv÷&²ÂF&ÆRçF&vWEG—RÂF&ÆRçF&vWEfÇVR’À¢–æFW‚‚'6V7W&—G•÷vF6†Æ—7G5ö÷væW%ö7&VFVEö–G‚"’æöâ‡F&ÆRæ÷væW$66÷VçD–BÂF&ÆRæ7&VFVDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”VævvVÖVçG2Ò7Æ—FUF&ÆR€¢'6V7W&—G•öVævvVÖVçG2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢&ö¦V7D–C¢FW‡B‚'&ö¦V7Eö–B"¢ææ÷DçVÆÂ‚¢ç&VfW&Væ6W2‚‚’Óâ6V7W&—G•&ö¦V7G2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"Ò’À¢7&VFVD'”66÷VçD–C¢FW‡B‚&7&VFVEö'•ö66÷VçEö–B"’ææ÷DçVÆÂ‚’À¢6W'f–6T&V¢FW‡B‚'6W'f–6Uö&V"’ææ÷DçVÆÂ‚’À¢V6÷7—7FVÓ¢FW‡B‚&V6÷7—7FVÒ"’ææ÷DçVÆÂ‚’À¢66÷UFW‡C¢FW‡B‚'66÷U÷FW‡B"’ææ÷DçVÆÂ‚’À¢7FGW3¢FW‡B‚'7FGW2"’ææ÷DçVÆÂ‚’æFVfVÇB‚'&WVW7FVB"’À¢WF†÷&—¦F–öå7FFS¢FW‡B‚&WF†÷&—¦F–öå÷7FFR"¢ææ÷DçVÆÂ‚¢æFVfVÇB‚&7W7FöÖW%öGFW7FVB"’À¢WF†÷&—¦F–öå7FFVÖVçC¢FW‡B‚&WF†÷&—¦F–öå÷7FFVÖVçB"’ææ÷DçVÆÂ‚’À¢WF†÷&—¦F–öäGFW7FVDC¢–çFVvW"‚&WF†÷&—¦F–öåöGFW7FVEöB"’ææ÷DçVÆÂ‚’À¢WF†÷&—¦F–öå&Wf–WvVDC¢–çFVvW"‚&WF†÷&—¦F–öå÷&Wf–WvVEöB"’À¢WF†÷&—¦F–öå&Wf–WvVD'“¢FW‡B‚&WF†÷&—¦F–öå÷&Wf–WvVEö'’"’À¢WF†÷&—¦F–öå&VfW&Væ6S¢FW‡B‚&WF†÷&—¦F–öå÷&VfW&Væ6R"’À¢w&VVÖVçE&Wf–WvVDC¢–çFVvW"‚&w&VVÖVçE÷&Wf–WvVEöB"’À¢w&VVÖVçE&Wf–WvVD'“¢FW‡B‚&w&VVÖVçE÷&Wf–WvVEö'’"’À¢w&VVÖVçE&VfW&Væ6S¢FW‡B‚&w&VVÖVçE÷&VfW&Væ6R"’À¢V÷FT§6öã¢FW‡B‚'V÷FUö§6öâ"’À¢V÷FT†6ƒ¢FW‡B‚'V÷FUö†6‚"’À¢V÷FUfW'6–öã¢–çFVvW"‚'V÷FU÷fW'6–öâ"’ææ÷DçVÆÂ‚’æFVfVÇBƒ’À¢V÷FTW‡—&W4C¢–çFVvW"‚'V÷FUöW‡—&W5öB"’À¢66WFVDC¢–çFVvW"‚&66WFVEöB"’À¢66WFVD'”66÷VçD–C¢FW‡B‚&66WFVEö'•ö66÷VçEö–B"’À¢7F—fU7F'FVDC¢–çFVvW"‚&7F—fU÷7F'FVEöB"’À¢–FV×÷FVæ7”¶W“¢FW‡B‚&–FV×÷FVæ7•ö¶W’"’ææ÷DçVÆÂ‚’À¢&WVW7D†6ƒ¢FW‡B‚'&WVW7Eö†6‚"’ææ÷DçVÆÂ‚’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢Væ—VT–æFW‚‚'6V7W&—G•öVævvVÖVçG5ö7F÷%ö–FV×÷FVæ7•÷Væ—VR"’æöâ€¢F&ÆRæ7&VFVD'”66÷VçD–BÀ¢F&ÆRæ–FV×÷FVæ7”¶W’À¢’À¢–æFW‚‚'6V7W&—G•öVævvVÖVçE÷&ö¦V7Eö7&VFVEö–G‚"’æöâ€¢F&ÆRç&ö¦V7D–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢–æFW‚‚'6V7W&—G•öVævvVÖVçE÷7FGW5÷WFFVEö–G‚"’æöâ€¢F&ÆRç7FGW2À¢F&ÆRçWFFVDBÀ¢’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”VævvVÖVçDWfVçG2Ò7Æ—FUF&ÆR€¢'6V7W&—G•öVævvVÖVçEöWfVçG2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢VævvVÖVçD–C¢FW‡B‚&VævvVÖVçEö–B"¢ææ÷DçVÆÂ‚¢ç&VfW&Væ6W2‚‚’Óâ6V7W&—G”VævvVÖVçG2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"Ò’À¢WfVçEG—S¢FW‡B‚&WfVçE÷G—R"’ææ÷DçVÆÂ‚’À¢7F÷$66÷VçD†6ƒ¢FW‡B‚&7F÷%ö66÷VçEö†6‚"’À¢7F÷$VÖ–Ã¢FW‡B‚&7F÷%öVÖ–Â"’À¢FWF–Ä§6öã¢FW‡B‚&FWF–Åö§6öâ"’ææ÷DçVÆÂ‚’æFVfVÇB‚'·Ò"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢–æFW‚‚'6V7W&—G•öVævvVÖVçEöWfVçG5öVævvVÖVçEö7&VFVEö–G‚"’æöâ€¢F&ÆRæVævvVÖVçD–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”f–æF–æw2Ò7Æ—FUF&ÆR€¢'6V7W&—G•öf–æF–æw2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢VævvVÖVçD–C¢FW‡B‚&VævvVÖVçEö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G”VævvVÖVçG2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢f–æF–æt6öFS¢FW‡B‚&f–æF–æuö6öFR"’ææ÷DçVÆÂ‚’À¢F—FÆS¢FW‡B‚'F—FÆR"’ææ÷DçVÆÂ‚’À¢vV¶æW74–C¢FW‡B‚'vV¶æW75ö–B"’ææ÷DçVÆÂ‚’æFVfVÇB‚""’À¢6FVv÷'“¢FW‡B‚&6FVv÷'’"’ææ÷DçVÆÂ‚’À¢6WfW&—G“¢FW‡B‚'6WfW&—G’"’ææ÷DçVÆÂ‚’À¢6öæf–FVæ6S¢FW‡B‚&6öæf–FVæ6R"’ææ÷DçVÆÂ‚’À¢7VÖÖ'“¢FW‡B‚'7VÖÖ'’"’ææ÷DçVÆÂ‚’À¢–×7C¢FW‡B‚&–×7B"’ææ÷DçVÆÂ‚’À¢&V6öÖÖVæFF–öã¢FW‡B‚'&V6öÖÖVæFF–öâ"’ææ÷DçVÆÂ‚’À¢6WfW&—G•&F–öæÆS¢FW‡B‚'6WfW&—G•÷&F–öæÆR"’ææ÷DçVÆÂ‚’À¢7FFS¢FW‡B‚'7FFR"’ææ÷DçVÆÂ‚’æFVfVÇB‚&G&gB"’À¢7&VFVD'“¢FW‡B‚&7&VFVEö'’"’ææ÷DçVÆÂ‚’À¢6öæf—&ÖVD'“¢FW‡B‚&6öæf—&ÖVEö'’"’À¢Wf–FVæ6U&VfW&Væ6S¢FW‡B‚&Wf–FVæ6U÷&VfW&Væ6R"’À¢&—6µ&Wf–÷W57FFS¢FW‡B‚'&—6µ÷&Wf–÷W5÷7FFR"’À¢&—6´66WFVD'”66÷VçD–C¢FW‡B‚'&—6µö66WFVEö'•ö66÷VçEö–B"’À¢&—6´66WFVDC¢–çFVvW"‚'&—6µö66WFVEöB"’À¢fW'6–öã¢–çFVvW"‚'fW'6–öâ"’ææ÷DçVÆÂ‚’æFVfVÇBƒ’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢6öæf—&ÖVDC¢–çFVvW"‚&6öæf—&ÖVEöB"’À¢ÒÀ¢‡F&ÆR’Óâ°¢Væ—VT–æFW‚‚'6V7W&—G•öf–æF–æw5öVævvVÖVçEö6öFU÷Væ—VR"’æöâ‡F&ÆRæVævvVÖVçD–BÂF&ÆRæf–æF–æt6öFR’À¢–æFW‚‚'6V7W&—G•öf–æF–æw5öVævvVÖVçE÷7FFUö–G‚"’æöâ‡F&ÆRæVævvVÖVçD–BÂF&ÆRç7FFRÂF&ÆRæ7&VFVDB’À¢–æFW‚‚'6V7W&—G•öf–æF–æw5÷7FFU÷WFFVEö–G‚"’æöâ‡F&ÆRç7FFRÂF&ÆRçWFFVDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G”f–æF–ætWfVçG2Ò7Æ—FUF&ÆR€¢'6V7W&—G•öf–æF–æuöWfVçG2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢f–æF–æt–C¢FW‡B‚&f–æF–æuö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G”f–æF–æw2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢WfVçEG—S¢FW‡B‚&WfVçE÷G—R"’ææ÷DçVÆÂ‚’À¢7F÷$66÷VçD†6ƒ¢FW‡B‚&7F÷%ö66÷VçEö†6‚"’À¢7F÷$VÖ–Ã¢FW‡B‚&7F÷%öVÖ–Â"’ææ÷DçVÆÂ‚’À¢FWF–Ä§6öã¢FW‡B‚&FWF–Åö§6öâ"’ææ÷DçVÆÂ‚’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ¶–æFW‚‚'6V7W&—G•öf–æF–æuöWfVçG5öf–æF–æuö7&VFVEö–G‚"’æöâ‡F&ÆRæf–æF–æt–BÂF&ÆRæ7&VFVDB•ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G•&W÷'G2Ò7Æ—FUF&ÆR€¢'6V7W&—G•÷&W÷'G2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢VævvVÖVçD–C¢FW‡B‚&VævvVÖVçEö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G”VævvVÖVçG2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢fW'6–öã¢–çFVvW"‚'fW'6–öâ"’ææ÷DçVÆÂ‚’À¢F—FÆS¢FW‡B‚'F—FÆR"’ææ÷DçVÆÂ‚’À¢&öG”Ö&¶F÷vã¢FW‡B‚&&öG•öÖ&¶F÷vâ"’ææ÷DçVÆÂ‚’À¢6öçFVçD†6ƒ¢FW‡B‚&6öçFVçEö†6‚"’ææ÷DçVÆÂ‚’À¢f–æF–æu6WD†6ƒ¢FW‡B‚&f–æF–æu÷6WEö†6‚"’ææ÷DçVÆÂ‚’À¢7FFS¢FW‡B‚'7FFR"’ææ÷DçVÆÂ‚’æFVfVÇB‚&G&gB"’À¢7&VFVD'“¢FW‡B‚&7&VFVEö'’"’ææ÷DçVÆÂ‚’À¢&÷fVD'“¢FW‡B‚&&÷fVEö'’"’À¢&÷fVDC¢–çFVvW"‚&&÷fVEöB"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢Væ—VT–æFW‚‚'6V7W&—G•÷&W÷'G5öVævvVÖVçE÷fW'6–öå÷Væ—VR"’æöâ‡F&ÆRæVævvVÖVçD–BÂF&ÆRçfW'6–öâ’À¢–æFW‚‚'6V7W&—G•÷&W÷'G5öVævvVÖVçE÷7FFUö–G‚"’æöâ‡F&ÆRæVævvVÖVçD–BÂF&ÆRç7FFRÂF&ÆRçfW'6–öâ’À¢ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G•&W÷'DWfVçG2Ò7Æ—FUF&ÆR€¢'6V7W&—G•÷&W÷'EöWfVçG2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢&W÷'D–C¢FW‡B‚'&W÷'Eö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G•&W÷'G2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢WfVçEG—S¢FW‡B‚&WfVçE÷G—R"’ææ÷DçVÆÂ‚’À¢7F÷$66÷VçD†6ƒ¢FW‡B‚&7F÷%ö66÷VçEö†6‚"’À¢7F÷$VÖ–Ã¢FW‡B‚&7F÷%öVÖ–Â"’ææ÷DçVÆÂ‚’À¢FWF–Ä§6öã¢FW‡B‚&FWF–Åö§6öâ"’ææ÷DçVÆÂ‚’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ¶–æFW‚‚'6V7W&—G•÷&W÷'EöWfVçG5÷&W÷'Eö7&VFVEö–G‚"’æöâ‡F&ÆRç&W÷'D–BÂF&ÆRæ7&VFVDB•ÒÀ¢“° ¦W‡÷'B6öç7B6V7W&—G•&W÷'EV&Æ–6F–öç2Ò7Æ—FUF&ÆR€¢'6V7W&—G•÷&W÷'E÷V&Æ–6F–öç2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢&W÷'D–C¢FW‡B‚'&W÷'Eö–B"’ææ÷DçVÆÂ‚’ç&VfW&Væ6W2€¢‚’Óâ6V7W&—G•&W÷'G2æ–BÂ²öäFVÆWFS¢'&W7G&–7B"ÒÀ¢’À¢6öç6VçFVD'”66÷VçD–C¢FW‡B‚&6öç6VçFVEö'•ö66÷VçEö–B"’ææ÷DçVÆÂ‚’À¢6öç6VçFVDC¢–çFVvW"‚&6öç6VçFVEöB"’ææ÷DçVÆÂ‚’À¢V&Æ—6†VDC¢–çFVvW"‚'V&Æ—6†VEöB"’À¢&Wfö¶VDC¢–çFVvW"‚'&Wfö¶VEöB"’À¢7FFS¢FW‡B‚'7FFR"’ææ÷DçVÆÂ‚’æFVfVÇB‚&6öç6VçFVB"’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢Væ—VT–æFW‚‚'6V7W&—G•÷&W÷'E÷V&Æ–6F–öç5÷&W÷'E÷Væ—VR"’æöâ‡F&ÆRç&W÷'D–B’À¢–æFW‚‚'6V7W&—G•÷&W÷'E÷V&Æ–6F–öç5÷7FFUö–G‚"’æöâ‡F&ÆRç7FFRÂF&ÆRçV&Æ—6†VDB’À¢ÒÀ¢“° ¦W‡÷'B6öç7Bæ÷F–f–6F–öä÷WF&÷‚Ò7Æ—FUF&ÆR€¢&æ÷F–f–6F–öåö÷WF&÷‚"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢FVÆ—fW'”–C¢FW‡B‚&FVÆ—fW'•ö–B"’À¢F÷–3¢FW‡B‚'F÷–2"’ææ÷DçVÆÂ‚’À¢VçF—G”–C¢FW‡B‚&VçF—G•ö–B"’ææ÷DçVÆÂ‚’À¢7FFS¢FW‡B‚'7FFR"’ææ÷DçVÆÂ‚’æFVfVÇB‚'VæF–ær"’À¢GFV×G3¢–çFVvW"‚&GFV×G2"’ææ÷DçVÆÂ‚’æFVfVÇBƒ’À¢FV×ÆFUfW'6–öã¢FW‡B‚'FV×ÆFU÷fW'6–öâ"’À¢–ÆöD§6öã¢FW‡B‚'–ÆöEö§6öâ"’ææ÷DçVÆÂ‚’À¢–ÆöD†6ƒ¢FW‡B‚'–ÆöEö†6‚"’À¢f–Æ&ÆTC¢–çFVvW"‚&f–Æ&ÆUöB"’ææ÷DçVÆÂ‚’À¢ÆV6UFö¶Vã¢FW‡B‚&ÆV6U÷Fö¶Vâ"’À¢ÆV6TW‡—&W4C¢–çFVvW"‚&ÆV6UöW‡—&W5öB"’À¢&÷f–FW#¢FW‡B‚'&÷f–FW""’À¢&÷f–FW$ÖW76vT–C¢FW‡B‚'&÷f–FW%öÖW76vUö–B"’À¢66WFVDC¢–çFVvW"‚&66WFVEöB"’À¢FVÆ—fW&VDC¢–çFVvW"‚&FVÆ—fW&VEöB"’À¢f—'7DGFV×DC¢–çFVvW"‚&f—'7EöGFV×EöB"’À¢Æ7DGFV×DC¢–çFVvW"‚&Æ7EöGFV×EöB"’À¢FW&Ö–æÄf–ÇW&T6öFS¢FW‡B‚'FW&Ö–æÅöf–ÇW&Uö6öFR"’À¢Æ7DW'&÷#¢FW‡B‚&Æ7EöW'&÷""’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢ÒÀ¢‡F&ÆR’Óâ°¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷7FFUö6†V6²"À¢7ÆG·F&ÆRç7FFWÒ”â‚wVæF–ærrÂw&ö6W76–ærrÂv66WFVBrÂvFVÆ—fW&VBrÂvf–ÆVBr–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷F÷–5ö6†V6²"À¢7ÆG·F&ÆRçF÷–7Ò”â‚w7V&Ö—76–öâç&V6V—fVBrÂw&Wf–WræÆ–6F–öâç&V6V—fVBæ÷W&F÷"rÂw&Wf–WræÆ–6F–öâç&V6V—fVBæ'W–W"rÂw&Wf–WræÆ–fV7–6ÆRæ'W–W"rÂvæWw6ÆWGFW"æ6öæf—&ÖF–öâç&WVW7FVBrÂvæWw6ÆWGFW"çVç7V'67&–&Rç&WVW7FVBr–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…öGFV×G5ö6†V6²"À¢7ÆG·F&ÆRæGFV×G7ÒãÒÀ¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷6VÅ÷—%ö6†V6²"À¢7Æ‚‚G·F&ÆRæFVÆ—fW'”–GÒ•2åTÄÂäBG·F&ÆRçFV×ÆFUfW'6–öçÒ•2åTÄÂäBG·F&ÆRç–ÆöD†6‡Ò•2åTÄÂ’õ"‚G·F&ÆRæFVÆ—fW'”–GÒ•2äõBåTÄÂäBG·F&ÆRçFV×ÆFUfW'6–öçÒ•2äõBåTÄÂäBG·F&ÆRç–ÆöD†6‡Ò•2äõBåTÄÂ’–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…öFVÆ—fW'•ö–Eö6†V6²"À¢7ÆG·F&ÆRæFVÆ—fW'”–GÒ•2åTÄÂõ"†ÆVæwF‚‚G·F&ÆRæFVÆ—fW'”–GÒ’Ò3bäB7V'7G"‚G·F&ÆRæFVÆ—fW'”–GÒÂ’Â’ÒrÒräB7V'7G"‚G·F&ÆRæFVÆ—fW'”–GÒÂBÂ’ÒrÒräB7V'7G"‚G·F&ÆRæFVÆ—fW'”–GÒÂRÂ’ÒsBräB7V'7G"‚G·F&ÆRæFVÆ—fW'”–GÒÂ’Â’ÒrÒräB7V'7G"‚G·F&ÆRæFVÆ—fW'”–GÒÂ#Â’tÄô"u³ƒ–%ÒräB7V'7G"‚G·F&ÆRæFVÆ—fW'”–GÒÂ#BÂ’ÒrÒräBG·F&ÆRæFVÆ—fW'”–GÒäõBtÄô"r¥µæÖcÓ’ÕÒ¢r–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷FV×ÆFU÷fW'6–öåö6†V6²"À¢7ÆG·F&ÆRçFV×ÆFUfW'6–öçÒ•2åTÄÂõ"ÆVæwF‚‚G·F&ÆRçFV×ÆFUfW'6–öçÒ’$UEtTTâäBƒÀ¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷–ÆöEö†6…ö6†V6²"À¢7ÆG·F&ÆRç–ÆöD†6‡Ò•2åTÄÂõ"†ÆVæwF‚‚G·F&ÆRç–ÆöD†6‡Ò’ÒcBäBG·F&ÆRç–ÆöD†6‡ÒäõBtÄô"r¥µæÖcÓ•Ò¢r–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷–ÆöE÷6—¦Uö6†V6²"À¢7ÆÆVæwF‚‚G·F&ÆRç–ÆöD§6öçÒ’$UEtTTâ"äBcSS3fÀ¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…öÆV6U÷—%ö6†V6²"À¢7Æ‚G·F&ÆRæÆV6UFö¶VçÒ•2åTÄÂ’Ò‚G·F&ÆRæÆV6TW‡—&W4GÒ•2åTÄÂ–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…öÆV6U÷Fö¶Våö6†V6²"À¢7ÆG·F&ÆRæÆV6UFö¶VçÒ•2åTÄÂõ"†ÆVæwF‚‚G·F&ÆRæÆV6UFö¶VçÒ’ÒcBäBG·F&ÆRæÆV6UFö¶VçÒäõBtÄô"r¥µæÖcÓ•Ò¢r–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷&÷f–FW%ö6†V6²"À¢7ÆG·F&ÆRç&÷f–FW'Ò•2åTÄÂõ"G·F&ÆRç&÷f–FW'Ò”â‚w&W6VæBrÂw¦ö†òrÂv–çFW&æÂr–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷&÷f–FW%÷—%ö6†V6²"À¢7ÆG·F&ÆRç&÷f–FW$ÖW76vT–GÒ•2åTÄÂõ"G·F&ÆRç&÷f–FW'Ò•2äõBåTÄÆÀ¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…ö66WFVEö6†V6²"À¢7ÆG·F&ÆRæ66WFVDGÒ•2åTÄÂõ"G·F&ÆRç&÷f–FW$ÖW76vT–GÒ•2äõBåTÄÆÀ¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…öFVÆ—fW&VEö6†V6²"À¢7ÆG·F&ÆRæFVÆ—fW&VDGÒ•2åTÄÂõ"G·F&ÆRæ66WFVDGÒ•2äõBåTÄÆÀ¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷7FFUöWf–FVæ6Uö6†V6²"À¢7Æ‚G·F&ÆRç7FFWÒÒw&ö6W76–ærrõ"G·F&ÆRæÆV6UFö¶VçÒ•2äõBåTÄÂ’äB‚G·F&ÆRç7FFWÒÒv66WFVBrõ"‚G·F&ÆRæ66WFVDGÒ•2äõBåTÄÂäBG·F&ÆRæFVÆ—fW&VDGÒ•2åTÄÂ’’äB‚G·F&ÆRç7FFWÒÒvFVÆ—fW&VBrõ"‚G·F&ÆRæ66WFVDGÒ•2äõBåTÄÂäBG·F&ÆRæFVÆ—fW&VDGÒ•2äõBåTÄÂ’–À¢’À¢6†V6²€¢&æ÷F–f–6F–öåö÷WF&÷…÷F–ÖW7F×5ö6†V6²"À¢7ÆG·F&ÆRæf–Æ&ÆTGÒãÒäBG·F&ÆRæ7&VFVDGÒãÒäBG·F&ÆRçWFFVDGÒãÒäB‚G·F&ÆRæÆV6TW‡—&W4GÒ•2åTÄÂõ"G·F&ÆRæÆV6TW‡—&W4GÒãÒ’äB‚G·F&ÆRæ66WFVDGÒ•2åTÄÂõ"G·F&ÆRæ66WFVDGÒãÒ’äB‚G·F&ÆRæFVÆ—fW&VDGÒ•2åTÄÂõ"G·F&ÆRæFVÆ—fW&VDGÒãÒ’äB‚G·F&ÆRæf—'7DGFV×DGÒ•2åTÄÂõ"G·F&ÆRæf—'7DGFV×DGÒãÒ’äB‚G·F&ÆRæÆ7DGFV×DGÒ•2åTÄÂõ"G·F&ÆRæÆ7DGFV×DGÒãÒG·F&ÆRæf—'7DGFV×DGÒ–À¢’À¢Væ—VT–æFW‚‚&æ÷F–f–6F–öåö÷WF&÷…öFVÆ—fW'•ö–E÷Væ—VR"’æöâ‡F&ÆRæFVÆ—fW'”–B’À¢Væ—VT–æFW‚‚&æ÷F–f–6F–öåö÷WF&÷…÷&÷f–FW%öÖW76vU÷Væ—VR"¢æöâ‡F&ÆRç&÷f–FW"ÂF&ÆRç&÷f–FW$ÖW76vT–B¢çv†W&R‡7ÆG·F&ÆRç&÷f–FW$ÖW76vT–GÒ•2äõBåTÄÆ’À¢–æFW‚‚&æ÷F–f–6F–öåö÷WF&÷…÷7FFUöf–Æ&ÆUö–G‚"’æöâ€¢F&ÆRç7FFRÀ¢F&ÆRæf–Æ&ÆTBÀ¢’À¢–æFW‚‚&æ÷F–f–6F–öåö÷WF&÷…÷7FFUöÆV6Uö–G‚"’æöâ€¢F&ÆRç7FFRÀ¢F&ÆRæÆV6TW‡—&W4BÀ¢’À¢–æFW‚‚&æ÷F–f–6F–öåö÷WF&÷…÷F÷–5öVçF—G•ö7&VFVEö–G‚"’æöâ€¢F&ÆRçF÷–2À¢F&ÆRæVçF—G”–BÀ¢F&ÆRæ7&VFVDBÀ¢’À¢ÒÀ¢“° ¦W‡÷'B6öç7BæWw6ÆWGFW%7V'67&—F–öç2Ò7Æ—FUF&ÆR€¢&æWw6ÆWGFW%÷7V'67&—F–öç2"À¢°¢–C¢FW‡B‚&–B"’ç&–Ö'”¶W’‚’À¢VÖ–Ã¢FW‡B‚&VÖ–Â"’ææ÷DçVÆÂ‚’À¢VÖ–Ä†6ƒ¢FW‡B‚&VÖ–Åö†6‚"’ææ÷DçVÆÂ‚’À¢æÖS¢FW‡B‚&æÖR"’À¢7FFS¢FW‡B‚'7FFR"’ææ÷DçVÆÂ‚’æFVfVÇB‚'VæF–ær"’À¢6÷W&6UFƒ¢FW‡B‚'6÷W&6U÷F‚"’ææ÷DçVÆÂ‚’À¢6öç6VçEfW'6–öã¢FW‡B‚&6öç6VçE÷fW'6–öâ"’ææ÷DçVÆÂ‚’À¢6öç6VçFVDC¢–çFVvW"‚&6öç6VçFVEöB"’ææ÷DçVÆÂ‚’À¢6öæf—&ÖF–öåFö¶Vä–C¢FW‡B‚&6öæf—&ÖF–öå÷Fö¶Våö–B"’À¢6öæf—&ÖF–öåFö¶Vä†6ƒ¢FW‡B‚&6öæf—&ÖF–öå÷Fö¶Våö†6‚"’À¢6öæf—&ÖF–öå&WVW7FVDC¢–çFVvW"‚&6öæf—&ÖF–öå÷&WVW7FVEöB"’À¢6öæf—&ÖF–öäW‡—&W4C¢–çFVvW"‚&6öæf—&ÖF–öåöW‡—&W5öB"’À¢6öæf—&ÖVDC¢–çFVvW"‚&6öæf—&ÖVEöB"’À¢Vç7V'67&–&UFö¶Vä†6ƒ¢FW‡B‚'Vç7V'67&–&U÷Fö¶Våö†6‚"’ææ÷DçVÆÂ‚’À¢7&VFVDC¢–çFVvW"‚&7&VFVEöB"’ææ÷DçVÆÂ‚’À¢WFFVDC¢–çFVvW"‚'WFFVEöB"’ææ÷DçVÆÂ‚’À¢Vç7V'67&–&VDC¢–çFVvW"‚'Vç7V'67&–&VEöB"’À¢ÒÀ¢‡F&ÆR’Óâ°¢6†V6²€¢&æWw6ÆWGFW%÷7V'67&—F–öç5÷7FFUö6†V6²"À¢7ÆG·F&ÆRç7FFWÒ”â‚wVæF–ærrÂw7V'67&–&VBrÂwVç7V'67&–&VBr–À¢’À¢Væ—VT–æFW‚‚&æWw6ÆWGFW%÷7V'67&—N·×Kh‘éì¶»§q«^u*'`,
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+export const authUsers = sqliteTable(
+  "auth_users",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailVerified: integer("email_verified", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    image: text("image"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("auth_users_email_unique").on(table.email),
+    index("auth_users_created_idx").on(table.createdAt),
+  ],
+);
+
+export const submissions = sqliteTable(
+  "submissions",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    status: text("status").notNull().default("received"),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailHash: text("email_hash").notNull(),
+    company: text("company").notNull(),
+    teamType: text("team_type").notNull(),
+    message: text("message").notNull(),
+    sourcePath: text("source_path").notNull(),
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    consentVersion: text("consent_version").notNull(),
+    consentedAt: integer("consented_at").notNull(),
+    submittedByAccountId: text("submitted_by_account_id").references(
+      () => authUsers.id,
+      { onDelete: "set null" },
+    ),
+    submittedByEmail: text("submitted_by_email"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    userAgentHash: text("user_agent_hash"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [
+    check(
+      "submissions_kind_check",
+      sql`${table.kind} IN ('sales', 'workspace_access', 'support', 'startup_program', 'press', 'career_interest', 'security_contact', 'event_interest')`,
+    ),
+    check(
+      "submissions_status_check",
+      sql`${table.status} IN ('received', 'reviewing', 'closed', 'spam')`,
+    ),
+    uniqueIndex("submissions_kind_idempotency_unique").on(
+      table.kind,
+      table.idempotencyKey,
+    ),
+    index("submissions_status_created_idx").on(
+      table.status,
+      table.createdAt,
+    ),
+    index("submissions_email_created_idx").on(
+      table.emailHash,
+      table.createdAt,
+    ),
+    index("submissions_account_created_idx").on(
+      table.submittedByAccountId,
+      table.createdAt,
+    ),
+    index("submissions_expiry_idx").on(table.expiresAt),
+  ],
+);
+
+export const submissionEvents = sqliteTable(
+  "submission_events",
+  {
+    id: text("id").primaryKey(),
+    submissionId: text("submission_id")
+      .notNull()
+      .references(() => submissions.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    actorEmail: text("actor_email"),
+    detailJson: text("detail_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("submission_events_received_unique")
+      .on(table.submissionId)
+      .where(sql`${table.eventType} = 'received'`),
+    index("submission_events_submission_created_idx").on(
+      table.submissionId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const securityOrganizations = sqliteTable(
+  "security_organizations",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    kind: text("kind").notNull().default("shared"),
+    createdByAccountId: text("created_by_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    idempotencyKey: text("idempotency_key"),
+    requestHash: text("request_hash"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check("security_organizations_kind_check", sql`${table.kind} IN ('personal','shared')`),
+    check("security_organizations_name_check", sql`length(${table.name}) BETWEEN 2 AND 160`),
+    check("security_organizations_idempotency_check", sql`(${table.idempotencyKey} IS NULL AND ${table.requestHash} IS NULL) OR (${table.kind} = 'shared' AND length(${table.idempotencyKey}) BETWEEN 16 AND 128 AND length(${table.requestHash}) = 64 AND ${table.requestHash} NOT GLOB '*[^a-f0-9]*')`),
+    uniqueIndex("security_organizations_create_idempotency_unique").on(table.createdByAccountId, table.idempotencyKey),
+    uniqueIndex("security_organizations_personal_owner_unique").on(table.createdByAccountId).where(sql`${table.kind} = 'personal'`),
+    index("security_organizations_creator_created_idx").on(table.createdByAccountId, table.createdAt),
+  ],
+);
+
+export const securityOrganizationMembers = sqliteTable(
+  "security_organization_members",
+  {
+    organizationId: text("organization_id").notNull().references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    accountId: text("account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    role: text("role").notNull(),
+    invitedByAccountId: text("invited_by_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    joinedAt: integer("joined_at").notNull(),
+  },
+  (table) => [
+    check("security_organization_members_role_check", sql`${table.role} IN ('owner','admin','member')`),
+    uniqueIndex("security_organization_members_org_account_unique").on(table.organizationId, table.accountId),
+    index("security_organization_members_account_joined_idx").on(table.accountId, table.joinedAt),
+  ],
+);
+
+export const securityOrganizationInvitations = sqliteTable(
+  "security_organization_invitations",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    tokenHash: text("token_hash").notNull(),
+    role: text("role").notNull().default("member"),
+    createdByAccountId: text("created_by_account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    acceptedAt: integer("accepted_at"),
+    acceptedByAccountId: text("accepted_by_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    revokedAt: integer("revoked_at"),
+  },
+  (table) => [
+    check("security_organization_invitations_token_check", sql`length(${table.tokenHash}) = 64 AND ${table.tokenHash} NOT GLOB '*[^a-f0-9]*'`),
+    check("security_organization_invitations_role_check", sql`${table.role} = 'member'`),
+    check("security_organization_invitations_expiry_check", sql`${table.expiresAt} > ${table.createdAt}`),
+    check("security_organization_invitations_acceptance_check", sql`(${table.acceptedAt} IS NULL AND ${table.acceptedByAccountId} IS NULL) OR (${table.acceptedAt} IS NOT NULL AND ${table.acceptedByAccountId} IS NOT NULL)`),
+    check("security_organization_invitations_revoked_check", sql`${table.revokedAt} IS NULL OR ${table.acceptedAt} IS NULL`),
+    uniqueIndex("security_organization_invitations_token_unique").on(table.tokenHash),
+    index("security_organization_invitations_active_idx").on(table.organizationId, table.expiresAt, table.acceptedAt, table.revokedAt),
+  ],
+);
+
+export const securityOrganizationEvents = sqliteTable(
+  "security_organization_events",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    actorAccountId: text("actor_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    eventType: text("event_type").notNull(),
+    detailJson: text("detail_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("security_organization_events_org_created_idx").on(table.organizationId, table.createdAt),
+  ],
+);
+
+export const securityProjects = sqliteTable(
+  "security_projects",
+  {
+    id: text("id").primaryKey(),
+    ownerAccountId: text("owner_account_id").notNull(),
+    organizationId: text("organization_id").references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    name: text("name").notNull(),
+    summary: text("summary").notNull(),
+    state: text("state").notNull().default("active"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_projects_owner_idempotency_unique").on(
+      table.ownerAccountId,
+      table.idempotencyKey,
+    ),
+    uniqueIndex("security_projects_org_idempotency_unique").on(
+      table.organizationId,
+      table.idempotencyKey,
+    ),
+    index("security_projects_organization_created_idx").on(
+      table.organizationId,
+      table.createdAt,
+    ),
+    index("security_projects_owner_created_idx").on(
+      table.ownerAccountId,
+      table.createdAt,
+    ),
+    index("security_projects_owner_created_idx").on(
+      table.ownerAccountId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const securityWatchlists = sqliteTable(
+  "security_watchlists",
+  {
+    id: text("id").primaryKey(),
+    ownerAccountId: text("owner_account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    label: text("label").notNull(),
+    network: text("network").notNull(),
+    targetType: text("target_type").notNull(),
+    targetValue: text("target_value").notNull(),
+    notes: text("notes").notNull().default(""),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    check("security_watchlists_target_type_check", sql`${table.targetType} IN ('address','contract','domain','transaction','project','other')`),
+    uniqueIndex("security_watchlists_owner_idempotency_unique").on(table.ownerAccountId, table.idempotencyKey),
+    uniqueIndex("security_watchlists_owner_target_unique").on(table.ownerAccountId, table.network, table.targetType, table.targetValue),
+    index("security_watchlists_owner_created_idx").on(table.ownerAccountId, table.createdAt),
+  ],
+);
+
+export const securityEngagements = sqliteTable(
+  "security_engagements",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => securityProjects.id, { onDelete: "restrict" }),
+    createdByAccountId: text("created_by_account_id").notNull(),
+    serviceArea: text("service_area").notNull(),
+    ecosystem: text("ecosystem").notNull(),
+    scopeText: text("scope_text").notNull(),
+    status: text("status").notNull().default("requested"),
+    authorizationState: text("authorization_state")
+      .notNull()
+      .default("customer_attested"),
+    authorizationStatement: text("authorization_statement").notNull(),
+    authorizationAttestedAt: integer("authorization_attested_at").notNull(),
+    authorizationReviewedAt: integer("authorization_reviewed_at"),
+    authorizationReviewedBy: text("authorization_reviewed_by"),
+    authorizationReference: text("authorization_reference"),
+    agreementReviewedAt: integer("agreement_reviewed_at"),
+    agreementReviewedBy: text("agreement_reviewed_by"),
+    agreementReference: text("agreement_reference"),
+    quoteJson: text("quote_json"),
+    quoteHash: text("quote_hash"),
+    quoteVersion: integer("quote_version").notNull().default(0),
+    quoteExpiresAt: integer("quote_expires_at"),
+    acceptedAt: integer("accepted_at"),
+    acceptedByAccountId: text("accepted_by_account_id"),
+    activeStartedAt: integer("active_started_at"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_engagements_actor_idempotency_unique").on(
+      table.createdByAccountId,
+      table.idempotencyKey,
+    ),
+    index("security_engagement_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+    index("security_engagement_status_updated_idx").on(
+      table.status,
+      table.updatedAt,
+    ),
+  ],
+);
+
+export const securityEngagementEvents = sqliteTable(
+  "security_engagement_events",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id")
+      .notNull()
+      .references(() => securityEngagements.id, { onDelete: "restrict" }),
+    eventType: text("event_type").notNull(),
+    actorAccountHash: text("actor_account_hash"),
+    actorEmail: text("actor_email"),
+    detailJson: text("detail_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("security_engagement_events_engagement_created_idx").on(
+      table.engagementId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const securityFindings = sqliteTable(
+  "security_findings",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id").notNull().references(
+      () => securityEngagements.id, { onDelete: "restrict" },
+    ),
+    findingCode: text("finding_code").notNull(),
+    title: text("title").notNull(),
+    weaknessId: text("weakness_id").notNull().default(""),
+    category: text("category").notNull(),
+    severity: text("severity").notNull(),
+    confidence: text("confidence").notNull(),
+    summary: text("summary").notNull(),
+    impact: text("impact").notNull(),
+    recommendation: text("recommendation").notNull(),
+    severityRationale: text("severity_rationale").notNull(),
+    state: text("state").notNull().default("draft"),
+    createdBy: text("created_by").notNull(),
+    confirmedBy: text("confirmed_by"),
+    evidenceReference: text("evidence_reference"),
+    riskPreviousState: text("risk_previous_state"),
+    riskAcceptedByAccountId: text("risk_accepted_by_account_id"),
+    riskAcceptedAt: integer("risk_accepted_at"),
+    version: integer("version").notNull().default(1),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    confirmedAt: integer("confirmed_at"),
+  },
+  (table) => [
+    uniqueIndex("security_findings_engagement_code_unique").on(table.engagementId, table.findingCode),
+    index("security_findings_engagement_state_idx").on(table.engagementId, table.state, table.createdAt),
+    index("security_findings_state_updated_idx").on(table.state, table.updatedAt),
+  ],
+);
+
+export const securityFindingEvents = sqliteTable(
+  "security_finding_events",
+  {
+    id: text("id").primaryKey(),
+    findingId: text("finding_id").notNull().references(
+      () => securityFindings.id, { onDelete: "restrict" },
+    ),
+    eventType: text("event_type").notNull(),
+    actorAccountHash: text("actor_account_hash"),
+    actorEmail: text("actor_email").notNull(),
+    detailJson: text("detail_json").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("security_finding_events_finding_created_idx").on(table.findingId, table.createdAt)],
+);
+
+export const securityReports = sqliteTable(
+  "security_reports",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id").notNull().references(
+      () => securityEngagements.id, { onDelete: "restrict" },
+    ),
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    bodyMarkdown: text("body_markdown").notNull(),
+    contentHash: text("content_hash").notNull(),
+    findingSetHash: text("finding_set_hash").notNull(),
+    state: text("state").notNull().default("draft"),
+    createdBy: text("created_by").notNull(),
+    approvedBy: text("approved_by"),
+    approvedAt: integer("approved_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_reports_engagement_version_unique").on(table.engagementId, table.version),
+    index("security_reports_engagement_state_idx").on(table.engagementId, table.state, table.version),
+  ],
+);
+
+export const securityReportEvents = sqliteTable(
+  "security_report_events",
+  {
+    id: text("id").primaryKey(),
+    reportId: text("report_id").notNull().references(
+      () => securityReports.id, { onDelete: "restrict" },
+    ),
+    eventType: text("event_type").notNull(),
+    actorAccountHash: text("actor_account_hash"),
+    actorEmail: text("actor_email").notNull(),
+    detailJson: text("detail_json").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("security_report_events_report_created_idx").on(table.reportId, table.createdAt)],
+);
+
+export const securityReportPublications = sqliteTable(
+  "security_report_publications",
+  {
+    id: text("id").primaryKey(),
+    reportId: text("report_id").notNull().references(
+      () => securityReports.id, { onDelete: "restrict" },
+    ),
+    consentedByAccountId: text("consented_by_account_id").notNull(),
+    consentedAt: integer("consented_at").notNull(),
+    publishedAt: integer("published_at"),
+    revokedAt: integer("revoked_at"),
+    state: text("state").notNull().default("consented"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_report_publications_report_unique").on(table.reportId),
+    index("security_report_publications_state_idx").on(table.state, table.publishedAt),
+  ],
+);
+
+export const notificationOutbox = sqliteTable(
+  "notification_outbox",
+  {
+    id: text("id").primaryKey(),
+    deliveryId: text("delivery_id"),
+    topic: text("topic").notNull(),
+    entityId: text("entity_id").notNull(),
+    state: text("state").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    templateVersion: text("template_version"),
+    payloadJson: text("payload_json").notNull(),
+    payloadHash: text("payload_hash"),
+    availableAt: integer("available_at").notNull(),
+    leaseToken: text("lease_token"),
+    leaseExpiresAt: integer("lease_expires_at"),
+    provider: text("provider"),
+    providerMessageId: text("provider_message_id"),
+    acceptedAt: integer("accepted_at"),
+    deliveredAt: integer("delivered_at"),
+    firstAttemptAt: integer("first_attempt_at"),
+    lastAttemptAt: integer("last_attempt_at"),
+    terminalFailureCode: text("terminal_failure_code"),
+    lastError: text("last_error"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check(
+      "notification_outbox_state_check",
+      sql`${table.state} IN ('pending', 'processing', 'accepted', 'delivered', 'failed')`,
+    ),
+    check(
+      "notification_outbox_topic_check",
+      sql`${table.topic} IN ('submission.received', 'review.application.received.operator', 'review.application.received.buyer', 'review.lifecycle.buyer', 'newsletter.confirmation.requested', 'newsletter.unsubscribe.requested')`,
+    ),
+    check(
+      "notification_outbox_attempts_check",
+      sql`${table.attempts} >= 0`,
+    ),
+    check(
+      "notification_outbox_seal_pair_check",
+      sql`((${table.deliveryId} IS NULL AND ${table.templateVersion} IS NULL AND ${table.payloadHash} IS NULL) OR (${table.deliveryId} IS NOT NULL AND ${table.templateVersion} IS NOT NULL AND ${table.payloadHash} IS NOT NULL))`,
+    ),
+    check(
+      "notification_outbox_delivery_id_check",
+      sql`${table.deliveryId} IS NULL OR (length(${table.deliveryId}) = 36 AND substr(${table.deliveryId}, 9, 1) = '-' AND substr(${table.deliveryId}, 14, 1) = '-' AND substr(${table.deliveryId}, 15, 1) = '4' AND substr(${table.deliveryId}, 19, 1) = '-' AND substr(${table.deliveryId}, 20, 1) GLOB '[89ab]' AND substr(${table.deliveryId}, 24, 1) = '-' AND ${table.deliveryId} NOT GLOB '*[^a-f0-9-]*')`,
+    ),
+    check(
+      "notification_outbox_template_version_check",
+      sql`${table.templateVersion} IS NULL OR length(${table.templateVersion}) BETWEEN 1 AND 80`,
+    ),
+    check(
+      "notification_outbox_payload_hash_check",
+      sql`${table.payloadHash} IS NULL OR (length(${table.payloadHash}) = 64 AND ${table.payloadHash} NOT GLOB '*[^a-f0-9]*')`,
+    ),
+    check(
+      "notification_outbox_payload_size_check",
+      sql`length(${table.payloadJson}) BETWEEN 2 AND 65536`,
+    ),
+    check(
+      "notification_outbox_lease_pair_check",
+      sql`(${table.leaseToken} IS NULL) = (${table.leaseExpiresAt} IS NULL)`,
+    ),
+    check(
+      "notification_outbox_lease_token_check",
+      sql`${table.leaseToken} IS NULL OR (length(${table.leaseToken}) = 64 AND ${table.leaseToken} NOT GLOB '*[^a-f0-9]*')`,
+    ),
+    check(
+      "notification_outbox_provider_check",
+      sql`${table.provider} IS NULL OR ${table.provider} IN ('resend', 'zoho', 'internal')`,
+    ),
+    check(
+      "notification_outbox_provider_pair_check",
+      sql`${table.providerMessageId} IS NULL OR ${table.provider} IS NOT NULL`,
+    ),
+    check(
+      "notification_outbox_accepted_check",
+      sql`${table.acceptedAt} IS NULL OR ${table.providerMessageId} IS NOT NULL`,
+    ),
+    check(
+      "notification_outbox_delivered_check",
+      sql`${table.deliveredAt} IS NULL OR ${table.acceptedAt} IS NOT NULL`,
+    ),
+    check(
+      "notification_outbox_state_evidence_check",
+      sql`(${table.state} != 'processing' OR ${table.leaseToken} IS NOT NULL) AND (${table.state} != 'accepted' OR (${table.acceptedAt} IS NOT NULL AND ${table.deliveredAt} IS NULL)) AND (${table.state} != 'delivered' OR (${table.acceptedAt} IS NOT NULL AND ${table.deliveredAt} IS NOT NULL))`,
+    ),
+    check(
+      "notification_outbox_timestamps_check",
+      sql`${table.availableAt} >= 0 AND ${table.createdAt} >= 0 AND ${table.updatedAt} >= 0 AND (${table.leaseExpiresAt} IS NULL OR ${table.leaseExpiresAt} >= 0) AND (${table.acceptedAt} IS NULL OR ${table.acceptedAt} >= 0) AND (${table.deliveredAt} IS NULL OR ${table.deliveredAt} >= 0) AND (${table.firstAttemptAt} IS NULL OR ${table.firstAttemptAt} >= 0) AND (${table.lastAttemptAt} IS NULL OR ${table.lastAttemptAt} >= ${table.firstAttemptAt})`,
+    ),
+    uniqueIndex("notification_outbox_delivery_id_unique").on(table.deliveryId),
+    uniqueIndex("notification_outbox_provider_message_unique")
+      .on(table.provider, table.providerMessageId)
+      .where(sql`${table.providerMessageId} IS NOT NULL`),
+    index("notification_outbox_state_available_idx").on(
+      table.state,
+      table.availableAt,
+    ),
+    index("notification_outbox_state_lease_idx").on(
+      table.state,
+      table.leaseExpiresAt,
+    ),
+    index("notification_outbox_topic_entity_created_idx").on(
+      table.topic,
+      table.entityId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const newsletterSubscriptions = sqliteTable(
+  "newsletter_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull(),
+    emailHash: text("email_hash").notNull(),
+    name: text("name"),
+    state: text("state").notNull().default("pending"),
+    sourcePath: text("source_path").notNull(),
+    consentVersion: text("consent_version").notNull(),
+    consentedAt: integer("consented_at").notNull(),
+    confirmationTokenId: text("confirmation_token_id"),
+    confirmationTokenHash: text("confirmation_token_hash"),
+    confirmationRequestedAt: integer("confirmation_requested_at"),
+    confirmationExpiresAt: integer("confirmation_expires_at"),
+    confirmedAt: integer("confirmed_at"),
+    unsubscribeTokenHash: text("unsubscribe_token_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    unsubscribedAt: integer("unsubscribed_at"),
+  },
+  (table) => [
+    check(
+      "newsletter_subscriptions_state_check",
+      sql`${table.state} IN ('pending', 'subscribed', 'unsubscribed')`,
+    ),
+    uniqueIndex("newsletter_subscriptions_email_unique").on(table.email),
+    uniqueIndex("newsletter_subscriptions_confirmation_token_unique")
+      .on(table.confirmationTokenId)
+      .where(sql`${table.confirmationTokenId} IS NOT NULL`),
+    index("newsletter_subscriptions_state_created_idx").on(
+      table.state,
+      table.createdAt,
+    ),
+    index("newsletter_subscriptions_confirmation_expiry_idx").on(
+      table.state,
+      table.confirmationExpiresAt,
+    ),
+  ],
+);
+
+export const rateLimitWindows = sqliteTable(
+  "rate_limit_windows",
+  {
+    id: text("id").primaryKey(),
+    scope: text("scope").notNull(),
+    subjectHash: text("subject_hash").notNull(),
+    windowStart: integer("window_start").notNull(),
+    count: integer("count").notNull().default(1),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("rate_limit_scope_subject_window_unique").on(
+      table.scope,
+      table.subjectHash,
+      table.windowStart,
+    ),
+    index("rate_limit_expiry_idx").on(table.expiresAt),
+  ],
+);
+
+export const statusServices = sqliteTable(
+  "status_services",
+  {
+    slug: text("slug").primaryKey(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    state: text("state").notNull().default("preview"),
+    sortOrder: integer("sort_order").notNull(),
+    visible: integer("visible", { mode: "boolean" }).notNull().default(true),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check(
+      "status_services_state_check",
+      sql`${table.state} IN ('preview', 'operational', 'degraded', 'partial_outage', 'major_outage', 'maintenance')`,
+    ),
+    index("status_services_visible_sort_idx").on(
+      table.visible,
+      table.sortOrder,
+    ),
+  ],
+);
+
+export const statusIncidents = sqliteTable(
+  "status_incidents",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    severity: text("severity").notNull(),
+    state: text("state").notNull(),
+    impact: text("impact").notNull(),
+    startedAt: integer("started_at").notNull(),
+    resolvedAt: integer("resolved_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check(
+      "status_incidents_severity_check",
+      sql`${table.severity} IN ('none', 'minor', 'major', 'critical')`,
+    ),
+    check(
+      "status_incidents_state_check",
+      sql`${table.state} IN ('investigating', 'identified', 'monitoring', 'resolved')`,
+    ),
+    uniqueIndex("status_incidents_slug_unique").on(table.slug),
+    index("status_incidents_state_started_idx").on(
+      table.state,
+      table.startedAt,
+    ),
+  ],
+);
+
+export const statusIncidentUpdates = sqliteTable(
+  "status_incident_updates",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id")
+      .notNull()
+      .references(() => statusIncidents.id, { onDelete: "cascade" }),
+    state: text("state").notNull(),
+    message: text("message").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("status_incident_updates_incident_created_idx").on(
+      table.incidentId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const chains = sqliteTable(
+  "chains",
+  {
+    slug: text("slug").primaryKey(),
+    name: text("name").notNull(),
+    family: text("family").notNull(),
+    finalityModel: text("finality_model").notNull(),
+    supportStage: text("support_stage").notNull().default("planned"),
+    capabilitiesJson: text("capabilities_json").notNull().default("[]"),
+    tone: text("tone").notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    visible: integer("visible", { mode: "boolean" }).notNull().default(true),
+    verifiedAt: integer("verified_at"),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check(
+      "chains_support_stage_check",
+      sql`${table.supportStage} IN ('planned', 'preview', 'full', 'data_only')`,
+    ),
+    uniqueIndex("chains_name_unique").on(table.name),
+    index("chains_visible_sort_idx").on(table.visible, table.sortOrder),
+  ],
+);
+
+export const adminAuditEvents = sqliteTable(
+  "admin_audit_events",
+  {
+    id: text("id").primaryKey(),
+    actorEmail: text("actor_email").notNull(),
+    action: text("action").notNull(),
+    entityType: text("entity_type").notNull(),
+    entityId: text("entity_id").notNull(),
+    beforeJson: text("before_json"),
+    afterJson: text("after_json"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("admin_audit_actor_created_idx").on(
+      table.actorEmail,
+      table.createdAt,
+    ),
+    index("admin_audit_entity_created_idx").on(
+      table.entityType,
+      table.entityId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const authSessions = sqliteTable(
+  "auth_sessions",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+    token: text("token").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("auth_sessions_token_unique").on(table.token),
+    index("auth_sessions_user_idx").on(table.userId),
+    index("auth_sessions_expiry_idx").on(table.expiresAt),
+  ],
+);
+
+export const authAccounts = sqliteTable(
+  "auth_accounts",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", {
+      mode: "timestamp",
+    }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", {
+      mode: "timestamp",
+    }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("auth_accounts_provider_account_unique").on(
+      table.providerId,
+      table.accountId,
+    ),
+    index("auth_accounts_user_idx").on(table.userId),
+  ],
+);
+
+export const authVerifications = sqliteTable(
+  "auth_verifications",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("auth_verifications_identifier_idx").on(table.identifier),
+    index("auth_verifications_expiry_idx").on(table.expiresAt),
+  ],
+);
+
+export const authRateLimits = sqliteTable(
+  "auth_rate_limits",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull(),
+    count: integer("count").notNull(),
+    lastRequest: integer("last_request").notNull(),
+  },
+  (table) => [
+    uniqueIndex("auth_rate_limits_key_unique").on(table.key),
+    index("auth_rate_limits_last_request_idx").on(table.lastRequest),
+  ],
+);
+
+export const authWalletAddresses = sqliteTable(
+  "auth_wallet_addresses",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    address: text("address").notNull(),
+    chainId: integer("chain_id").notNull(),
+    isPrimary: integer("is_primary", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("auth_wallet_addresses_address_chain_unique").on(
+      table.address,
+      table.chainId,
+    ),
+    index("auth_wallet_addresses_user_idx").on(table.userId),
+  ],
+);
+
+export const authSolanaWallets = sqliteTable(
+  "auth_solana_wallets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    address: text("address").notNull(),
+    isPrimary: integer("is_primary", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("auth_solana_wallets_address_unique").on(table.address),
+    index("auth_solana_wallets_user_idx").on(table.userId),
+  ],
+);
+
+
+export const reviewOrders = sqliteTable(
+  "review_orders",
+  {
+    id: text("id").primaryKey(),
+    reference: text("reference").notNull(),
+    status: text("status").notNull().default("qualification_pending"),
+    contactName: text("contact_name").notNull(),
+    workEmail: text("work_email").notNull(),
+    emailHash: text("email_hash").notNull(),
+    company: text("company").notNull(),
+    website: text("website"),
+    teamType: text("team_type").notNull(),
+    targetChain: text("target_chain").notNull(),
+    auditedBaseline: text("audited_baseline").notNull(),
+    proposedRelease: text("proposed_release").notNull(),
+    changeSummary: text("change_summary").notNull(),
+    affectedContracts: integer("affected_contracts").notNull(),
+    changedLines: integer("changed_lines"),
+    artifactReadyDate: text("artifact_ready_date"),
+    targetReleaseDate: text("target_release_date"),
+    publicLinks: text("public_links"),
+    sourcePath: text("source_path").notNull(),
+    totalAmount: integer("total_amount").notNull().default(750000),
+    depositAmount: integer("deposit_amount").notNull().default(375000),
+    balanceAmount: integer("balance_amount").notNull().default(375000),
+    currency: text("currency").notNull().default("usd"),
+    proposalVersion: integer("proposal_version"),
+    proposalTitle: text("proposal_title"),
+    proposalScope: text("proposal_scope"),
+    proposalExclusions: text("proposal_exclusions"),
+    proposalReviewer: text("proposal_reviewer"),
+    proposalIssuedAt: integer("proposal_issued_at"),
+    proposalExpiresAt: integer("proposal_expires_at"),
+    proposalAcceptedAt: integer("proposal_accepted_at"),
+    nextAction: text("next_action"),
+    telegramUsername: text("telegram_username"),
+    submittedByAccountId: text("submitted_by_account_id").references(
+      () => authUsers.id,
+      { onDelete: "set null" },
+    ),
+    accessTokenHash: text("access_token_hash").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    userAgentHash: text("user_agent_hash"),
+    consentVersion: text("consent_version").notNull(),
+    consentedAt: integer("consented_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("review_orders_reference_unique").on(table.reference),
+    uniqueIndex("review_orders_idempotency_unique").on(table.idempotencyKey),
+    index("review_orders_status_created_idx").on(table.status, table.createdAt),
+    index("review_orders_account_created_idx").on(table.submittedByAccountId, table.createdAt),
+    index("review_orders_email_created_idx").on(table.emailHash, table.createdAt),
+    index("review_orders_expiry_idx").on(table.expiresAt),
+  ],
+);
+
+export const reviewOrderEvents = sqliteTable(
+  "review_order_events",
+  {
+    id: text("id").primaryKey(),
+    reviewOrderId: text("review_order_id").notNull().references(
+      () => reviewOrders.id,
+      { onDelete: "cascade" },
+    ),
+    eventType: text("event_type").notNull(),
+    actorType: text("actor_type").notNull(),
+    actorEmail: text("actor_email"),
+    detailJson: text("detail_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("review_order_events_order_created_idx").on(table.reviewOrderId, table.createdAt),
+  ],
+);
+
+export const reviewStablecoinPaymentIntents = sqliteTable(
+  "review_stablecoin_payment_intents",
+  {
+    id: text("id").primaryKey(),
+    reviewOrderId: text("review_order_id").notNull().references(
+      () => reviewOrders.id,
+      { onDelete: "cascade" },
+    ),
+    phase: text("phase").notNull(),
+    state: text("state").notNull().default("awaiting_transfer"),
+    asset: text("asset").notNull(),
+    chainId: integer("chain_id").notNull().default(1),
+    network: text("network").notNull().default("ethereum"),
+    tokenContract: text("token_contract").notNull(),
+    tokenDecimals: integer("token_decimals").notNull().default(6),
+    recipientAddress: text("recipient_address").notNull(),
+    obligationAmount: integer("obligation_amount").notNull(),
+    obligationCurrency: text("obligation_currency").notNull().default("usd"),
+    tokenAmountAtomic: text("token_amount_atomic").notNull(),
+    tokenAmountDisplay: text("token_amount_display").notNull(),
+    referenceUnits: integer("reference_units").notNull(),
+    proposalVersion: integer("proposal_version").notNull(),
+    termsAcceptedAt: integer("terms_accepted_at").notNull(),
+    confirmationsRequired: integer("confirmations_required").notNull().default(12),
+    termsVersion: text("terms_version").notNull().default("nodezuno-service-terms-2026-09-02"),
+    termsHash: text("terms_hash").notNull().default("0000000000000000000000000000000000000000000000000000000000000000"),
+    creationIdempotencyHash: text("creation_idempotency_hash"),
+    creationRequestHash: text("creation_request_hash"),
+    expiresAt: integer("expires_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    verifiedAt: integer("verified_at"),
+    cancelledAt: integer("cancelled_at"),
+  },
+  (table) => [
+    check(
+      "review_stablecoin_intents_phase_check",
+      sql`${table.phase} IN ('deposit', 'balance')`,
+    ),
+    check(
+      "review_stablecoin_intents_state_check",
+      sql`${table.state} IN ('awaiting_transfer', 'submitted', 'confirming', 'verified', 'manual_review', 'expired', 'cancelled', 'refunded')`,
+    ),
+    check(
+      "review_stablecoin_intents_asset_check",
+      sql`${table.asset} IN ('USDC', 'USDT')`,
+    ),
+    check(
+      "review_stablecoin_intents_chain_check",
+      sql`${table.chainId} = 1 AND ${table.network} = 'ethereum'`,
+    ),
+    check(
+      "review_stablecoin_intents_token_check",
+      sql`${table.tokenDecimals} = 6 AND ((${table.asset} = 'USDC' AND ${table.tokenContract} = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') OR (${table.asset} = 'USDT' AND ${table.tokenContract} = '0xdAC17F958D2ee523a2206206994597C13D831ec7'))`,
+    ),
+    check(
+      "review_stablecoin_intents_recipient_check",
+      sql`${table.recipientAddress} = '0x07218C8E2B01fbff950Af65A0f36D3305520aC3b'`,
+    ),
+    check(
+      "review_stablecoin_intents_amount_check",
+      sql`${table.obligationAmount} = 375000 AND ${table.obligationCurrency} = 'usd' AND ${table.tokenAmountAtomic} NOT GLOB '*[^0-9]*' AND CAST(${table.tokenAmountAtomic} AS integer) = (${table.obligationAmount} * 10000) + ${table.referenceUnits} AND ${table.tokenAmountDisplay} = printf('%d.%06d', CAST(${table.tokenAmountAtomic} AS integer) / 1000000, CAST(${table.tokenAmountAtomic} AS integer) % 1000000) AND ${table.referenceUnits} BETWEEN 1 AND 9999`,
+    ),
+    check(
+      "review_stablecoin_intents_policy_check",
+      sql`${table.confirmationsRequired} BETWEEN 6 AND 64 AND length(${table.termsVersion}) BETWEEN 8 AND 80 AND length(${table.termsHash}) = 64 AND (${table.creationIdempotencyHash} IS NULL OR length(${table.creationIdempotencyHash}) = 64) AND (${table.creationRequestHash} IS NULL OR length(${table.creationRequestHash}) = 64)`,
+    ),
+    uniqueIndex("review_stablecoin_intents_asset_amount_unique").on(
+      table.asset,
+      table.tokenAmountAtomic,
+    ),
+    uniqueIndex("review_stablecoin_intents_creation_idempotency_unique")
+      .on(table.creationIdempotencyHash)
+      .where(sql`${table.creationIdempotencyHash} IS NOT NULL`),
+    uniqueIndex("review_stablecoin_intents_active_phase_unique")
+      .on(table.reviewOrderId, table.phase)
+      .where(sql`${table.state} IN ('awaiting_transfer', 'submitted', 'confirming', 'manual_review')`),
+    index("review_stablecoin_intents_order_created_idx").on(
+      table.reviewOrderId,
+      table.createdAt,
+    ),
+    index("review_stablecoin_intents_state_expiry_idx").on(
+      table.state,
+      table.expiresAt,
+    ),
+  ],
+);
+
+export const reviewStablecoinPaymentClaims = sqliteTable(
+  "review_stablecoin_payment_claims",
+  {
+    id: text("id").primaryKey(),
+    paymentIntentId: text("payment_intent_id").notNull().references(
+      () => reviewStablecoinPaymentIntents.id,
+      { onDelete: "cascade" },
+    ),
+    transactionHash: text("transaction_hash").notNull(),
+    telegramUsername: text("telegram_username").notNull(),
+    state: text("state").notNull().default("submitted"),
+    failureCode: text("failure_code"),
+    observedSender: text("observed_sender"),
+    observedTokenContract: text("observed_token_contract"),
+    observedRecipientAddress: text("observed_recipient_address"),
+    observedAmountAtomic: text("observed_amount_atomic"),
+    blockNumber: text("block_number"),
+    blockHash: text("block_hash"),
+    logIndex: text("log_index"),
+    blockTimestamp: integer("block_timestamp"),
+    confirmations: integer("confirmations").notNull().default(0),
+    evidenceHash: text("evidence_hash"),
+    rpcAgreementCount: integer("rpc_agreement_count").notNull().default(0),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    nextCheckAt: integer("next_check_at").notNull(),
+    lastCheckedAt: integer("last_checked_at"),
+    leaseToken: text("lease_token"),
+    leaseExpiresAt: integer("lease_expires_at"),
+    submittedAt: integer("submitted_at").notNull(),
+    verifiedAt: integer("verified_at"),
+    rejectedAt: integer("rejected_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check(
+      "review_stablecoin_claims_state_check",
+      sql`${table.state} IN ('submitted', 'checking', 'confirming', 'verified', 'rejected', 'manual_review')`,
+    ),
+    check(
+      "review_stablecoin_claims_tx_hash_check",
+      sql`length(${table.transactionHash}) = 66 AND substr(${table.transactionHash}, 1, 2) = '0x' AND substr(${table.transactionHash}, 3) NOT GLOB '*[^a-f0-9]*'`,
+    ),
+    check(
+      "review_stablecoin_claims_telegram_check",
+      sql`length(${table.telegramUsername}) BETWEEN 6 AND 33 AND substr(${table.telegramUsername}, 1, 1) = '@' AND substr(${table.telegramUsername}, 2, 1) GLOB '[a-z]' AND substr(${table.telegramUsername}, 2) NOT GLOB '*[^a-z0-9_]*'`,
     ),
     check(
       "review_stablecoin_claims_nonnegative_check",
