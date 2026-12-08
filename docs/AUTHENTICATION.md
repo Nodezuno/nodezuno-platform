@@ -28,8 +28,10 @@ records.
   expiration and cannot be replayed.
 - Account sessions are stored server-side and can be revoked.
 - Enrolled wallet accounts must complete TOTP or use a one-use backup code
-  after the wallet signature. The account page does not yet provide factor
-  enrollment or backup-code management.
+  after the wallet signature. Wallet account users can enroll an authenticator,
+  verify setup, replace backup codes, and disable the factor from account
+  security. Setup keys and backup codes are shown in the authenticated browser
+  only; no verification message is sent and trusted devices are not enabled.
 - Administrative endpoints require an allowlisted EVM or Solana wallet.
 - Public authentication status must describe wallet sign-in accurately.
 

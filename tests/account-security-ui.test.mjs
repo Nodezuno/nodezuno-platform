@@ -46,6 +46,23 @@ test("security controls call supported Better Auth routes", async () => {
   assert.doesNotMatch(source, /\u2014/);
 });
 
+test("wallet account security exposes local TOTP setup and recovery controls", async () => {
+  const source = await readFile("components/account-security.tsx", "utf8");
+  for (const route of [
+    "/api/auth/two-factor/enable",
+    "/api/auth/two-factor/verify-totp",
+    "/api/auth/two-factor/generate-backup-codes",
+    "/api/auth/two-factor/disable",
+  ]) {
+    assert.match(source, new RegExp(route.replaceAll("/", "\\/")));
+  }
+  assert.match(source, /Authenticator setup key/);
+  assert.match(source, /Save these one-use backup codes/);
+  assert.match(source, /trustDevice: false/);
+  assert.match(source, /does not send verification codes/);
+  assert.match(source, /Previous codes no longer work/);
+});
+
 test("account deletion confirmation page explains retained order records", async () => {
   const page = await readFile("app/account/deleted/page.tsx", "utf8");
   assert.match(page, /Your Nodezuno sign-in is removed/);
