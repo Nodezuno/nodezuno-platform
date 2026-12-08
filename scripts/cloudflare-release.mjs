@@ -147,7 +147,7 @@ function readOnlyCloudflarePreflight({ bootstrap = false } = {}) {
   );
   const bucketList = wrangler(["r2", "bucket", "list"]);
   if (bucketList.status !== 0) {
-    failures.push(`Cloudflare R2 is unavailable for this account. Enable R2 and create the private ${bucket.bucket_name} bucket before deployment.`);
+    failures.push(`Could not read the Cloudflare R2 bucket inventory. Verify Wrangler authentication, R2 account access, and the configured private ${bucket.bucket_name} bucket.`);
   } else if (!new RegExp(`(^|[^A-Za-z0-9_-])${escapeRegExp(bucket.bucket_name)}([^A-Za-z0-9_-]|$)`, "m").test(bucketList.stdout)) {
     failures.push(`The configured private R2 bucket ${bucket.bucket_name} does not exist in the authenticated account.`);
   }
