@@ -36,7 +36,7 @@
 | Responsible disclosure intake | Implemented high-level contact path | The initial form avoids sensitive technical details. No funded bug bounty or safe-harbor program is claimed active. |
 | Original research and publications | Planned | No vulnerability discoveries, CVEs, papers, or customer results are claimed until attributable material is published. |
 | AI-assisted analysis | Planned; human authority required | No provider integration or restricted-model approval is assumed. AI cannot confirm findings, assign final severity, authorize transactions, publish disclosures, or approve reports. |
-| Multichain expertise registry | Planned | Ecosystem names in marketing are not proof of operational expertise. Future status must identify validated, implemented, experimental, planned, and blocked coverage. |
+| Multichain security capability register | Implemented as a public maturity register; coverage is planned | `/ecosystems` separates validated expertise, implemented tooling, experimental support, and planned coverage. Its 18 ecosystem entries are all marked planned because no ecosystem-specific expertise or security adapter is currently evidenced. This register is separate from the network service-readiness catalog. Language lists are candidates to validate, not supported toolchains. |
 
 ## Engagement lifecycle
 
@@ -62,6 +62,17 @@ Applicable references may include maintained OWASP material, NIST publications, 
 - Preserve historical customer, legal, and financial records and applied migrations. They do not define the new service catalog or pricing model.
 - Production signing, customer asset movement, and automatic vulnerability publication are prohibited.
 - Log only necessary operational evidence and redact secrets and sensitive data.
+
+## Ecosystem capability maturity
+
+The [public ecosystem register](/ecosystems) identifies areas for future research
+and qualification. It currently records no published validated expertise, no
+implemented ecosystem-specific analysis tooling, and no experimental adapter.
+All listed ecosystems are planned coverage. Each request still requires an
+engagement-specific assessment of current language versions, tool maintenance,
+licensing, reproducibility, reviewer expertise, authorization, and scope. The
+existing network service-readiness catalog describes product endpoints and is
+not evidence of cybersecurity capability.
 
 ## Analysis platform architecture goals
 

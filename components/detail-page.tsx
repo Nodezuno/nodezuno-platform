@@ -6,6 +6,7 @@ import { StatusExperience } from "./detail-status-experience";
 import { ContactExperience, type SubmissionFormVariant } from "./detail-contact-experience";
 import { NewsletterExperience } from "./detail-newsletter-experience";
 import { PressKitExperience } from "./press-kit-experience";
+import { EcosystemCapabilityRegister } from "./ecosystem-capability-register";
 
 const formVariantByPath: Partial<Record<string, SubmissionFormVariant>> = {
   "company/contact": "general",
@@ -24,7 +25,9 @@ export function DetailPage({ page }: { page: DetailPageData }) {
   }
 
   let specialized = null;
-  if (page.path === "company/press-kit") {
+  if (page.path === "ecosystems") {
+    specialized = <EcosystemCapabilityRegister />;
+  } else if (page.path === "company/press-kit") {
     specialized = <PressKitExperience />;
   } else if (page.path === "community/newsletter") {
     specialized = <NewsletterExperience />;
@@ -37,7 +40,7 @@ export function DetailPage({ page }: { page: DetailPageData }) {
   }
 
   return (
-    <InformationPage page={page} showOverview={true}>
+    <InformationPage page={page} showOverview={page.path !== "ecosystems"}>
       {specialized}
     </InformationPage>
   );

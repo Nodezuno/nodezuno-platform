@@ -1,4 +1,5 @@
 import { legacyPublicAliases } from "./public-navigation.ts";
+import { securityCapabilityRegistry, securityCapabilityMaturityLabels } from "./security-capability-registry.ts";
 
 export type NavItem = {
   title: string;
@@ -45,6 +46,7 @@ export const navigation: NavGroup[] = [
     label: "Security",
     items: [
       { title: "Security services", description: "Explore Web3 assessment and engineering capabilities.", href: "/services" },
+      { title: "Ecosystem coverage", description: "Review capability maturity and planned ecosystem coverage.", href: "/ecosystems" },
       { title: "Security intelligence", description: "Review implemented platform foundation and planned capabilities.", href: "/platform/intelligence" },
       { title: "Research", description: "Browse attributable research and security advisories when published.", href: "/research" },
       { title: "Responsible disclosure", description: "Report a suspected Nodezuno vulnerability safely.", href: "/security/responsible-disclosure" },
@@ -404,6 +406,46 @@ const pages: DetailPageData[] = [
 ];
 
 const pageMap = new Map(pages.map((page) => [page.path, page]));
+
+const plannedEcosystemPages: DetailPageData[] = [
+  {
+    path: "ecosystems",
+    eyebrow: "Ecosystem capability register",
+    title: "Coverage is a plan until evidence proves capability.",
+    intro: "This register separates validated expertise, implemented security tooling, experimental work, and planned coverage. Ecosystem names and language areas identify subjects for future qualification, not services Nodezuno currently claims to deliver.",
+    kind: "resource", accent: "aqua", primaryCta: auditCta,
+    capabilities: [
+      { index: "01", title: "Validated expertise: none published", description: "No ecosystem-specific expertise has been independently evidenced and published in this register. Every engagement requires a separate capability, reviewer, and scope check." },
+      { index: "02", title: "Implemented security tooling: none registered", description: "The application does not yet implement ecosystem-specific analysis adapters or an isolated security analysis engine." },
+      { index: "03", title: "Experimental support: none registered", description: "No experimental adapter or analysis workflow is available for customer use." },
+      { index: "04", title: "Planned coverage", description: "The ecosystem pages below describe planned research and assessment areas. Language and toolchain details must be revalidated for each engagement." },
+    ],
+    workflow: securityCapabilityRegistry.map((ecosystem) => ({
+      label: securityCapabilityMaturityLabels[ecosystem.maturity].toUpperCase(),
+      title: ecosystem.name,
+      description: `${ecosystem.family}. ${ecosystem.focus} Toolchain scope: ${ecosystem.languageScope}`,
+    })),
+    note: "A planned entry is not a claim of operational expertise, analysis support, availability, or security assurance. No target is tested without explicit written authorization.",
+  },
+  ...securityCapabilityRegistry.map((ecosystem) => ({
+    path: `ecosystems/${ecosystem.slug}`,
+    eyebrow: `${ecosystem.name} security coverage`,
+    title: `${ecosystem.name} security coverage is planned.`,
+    intro: `Nodezuno has not validated or published ecosystem-specific expertise for ${ecosystem.name}. This page records a future coverage area and does not represent an available audit service.`,
+    kind: "resource" as const,
+    accent: "aqua" as const,
+    primaryCta: auditCta,
+    secondaryCta: { label: "View ecosystem register", href: "/ecosystems" },
+    capabilities: [
+      { index: "01", title: "Status: planned coverage", description: `${ecosystem.family} systems are not currently listed as validated Nodezuno expertise or implemented security tooling.` },
+      { index: "02", title: "Potential review scope", description: ecosystem.focus },
+      { index: "03", title: "Toolchain and feasibility", description: `Potential languages and toolchains to evaluate include ${ecosystem.languageScope}. Versions, methods, expertise, authorization, and reviewer availability must be validated before any engagement is accepted.` },
+    ],
+    note: "Do not send private keys, seed phrases, credentials, or confidential source code in an initial enquiry. A request does not authorize active testing.",
+  })),
+];
+
+for (const page of plannedEcosystemPages) pageMap.set(page.path, page);
 
 export function getPageData(path: string): DetailPageData | undefined {
   const normalized = path.replace(/^\/+|\/+$/g, "");
