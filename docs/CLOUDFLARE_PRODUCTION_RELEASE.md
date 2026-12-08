@@ -32,6 +32,17 @@ through `0044`, has 64 application tables, and measures 1,335,296 bytes. D1
 Time Travel reports a current bookmark with the seven-day recovery window. The
 latest read-only migration check reports `0044_package_advisory_watchlists.sql`.
 
+The Cloudflare dashboard billing view checked on December 9 showed the account
+on Workers Free, `nodezuno.com` on Free Plan, an active R2 subscription labeled
+`R2 Paid` renewing January 8, 2027, and `$0.00` billable usage for the displayed
+December 8 cycle. Cloudflare requires an R2 subscription to use the service but
+includes free monthly Standard storage and operation allowances; usage beyond
+those allowances is billed. The bucket has zero objects and zero bytes. The
+dashboard's beta spend policies show Free tier for Workers and Durable Objects,
+but no R2 hard cap. Keep uploads disabled until the current account-wide R2
+usage and a reliable spending limit are reviewed. Do not cancel the R2
+subscription without confirming how that would affect the existing bucket.
+
 The guarded no-route bootstrap uploaded release commit
 `01a74f269732da1893caa0f1e0073db9e1782dc1` as Worker version
 `ccbef392-3b52-4620-a55d-082dfd135967` on December 9, 2026. Wrangler reported
@@ -274,9 +285,14 @@ free allowances even across a 31-day month. Both controls are fail-closed in
 the Worker. They do not count activity outside Nodezuno's Worker paths. Keep
 customer uploads disabled until an account-wide usage review is complete.
 Never use R2 Infrequent Access. Workers Free Observability stops ingestion
-at its 0.5 GB/day free allowance. The Cloudflare billing-usage API was not
-available to this connected credential, so inspect the Cloudflare dashboard for
-account-wide billable usage before each release. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
+at its 0.5 GB/day free allowance; it is disabled in this production Worker.
+The billing-usage API was denied to the connected credential. The Cloudflare
+dashboard showed `$0.00` for the December 8, 2026 observed cycle on December 9,
+but this is only a point-in-time reading. R2's subscription remains active
+because Cloudflare requires it to use R2; the included free allowance is not a
+flat-rate paid plan, and R2 overages remain billable. The dashboard's beta
+spend policy does not list R2. Review current account-wide usage and any
+available spend cap before enabling uploads or before each release. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
 
 Before launch, record who receives operational alerts and how that person will
 respond to a failed login flow, Worker CPU exhaustion, database quota, suspected data exposure, bad deployment, or payment dispute.
