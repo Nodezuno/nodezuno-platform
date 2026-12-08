@@ -1,5 +1,5 @@
-Warning: truncated output (original token count: 7924)
-Total output lines: 821
+Warning: truncated output (original token count: 7974)
+Total output lines: 824
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -118,12 +118,13 @@ test("Cloudflare releases require explicit production workflow gates", async () 
 });
 
 test("active release docs and deployment samples use current company policy", async () => {
-  const [paymentState, containerGuide, awsArchitecture, awsCost, terraformExample, envFiles] =
+  const [paymentState, containerGuide, awsArchitecture, awsCost, changelog, terraformExample, envFiles] =
     await Promise.all([
       source("docs/payments/STATE_MACHINE.md"),
       source("docs/CONTAINER_DEPLOYMENT.md"),
       source("docs/AWS_ARCHITECTURE.md"),
       source("docs/AWS_COST_MODEL.md"),
+      source("CHANGELOG.md"),
       source("deploy/aws/terraform/bootstrap/terraform.tfvars.example"),
       Promise.all([
         source(".env.example"),
@@ -136,8 +137,106 @@ test("active release docs and deployment samples use current company policy", as
   assert.match(containerGuide, /canonical production profile/);
   assert.match(awsArchitecture, /not the canonical production plan/);
   assert.match(awsCost, /not a current Nodezuno/);
+  assert.match(changelog, /Web3 cybersecurity direction/);
+  assert.doesNotMatch(changelog, /\$7,500|\$3,750|fixed-scope service orders|five business days/i);
   assert.match(terraformExample, /Product\s*=\s*"web3-cybersecurity"/);
-  assert.ok(envF…4924 tokens truncated…;
+  assert.ok(envFiles.every((content) => !content.includes("docs/AWS_DEPLOYMENT.md")));
+});
+
+test("native build permissions stay version scoped and match the lockfile", async () => {
+  const workspace = await source("pnpm-workspace.yaml");
+  const lockfile = await source("pnpm-lock.yaml");
+  const approvedWorkerdVersions = [
+    ...workspace.matchAll(/^\s{2}"workerd@([^"]+)": true$/gm),
+  ].map((match) => match[1]);
+  const lockedWorkerdVersions = [
+    ...new Set(
+      [...lockfile.matchAll(/^  workerd@([^:]+):$/gm)].map(
+        (match) => match[1],
+      ),
+    ),
+  ];
+
+  assert.doesNotMatch(workspace, /^\s{2}workerd:/m);
+  assert.deepEqual(approvedWorkerdVersions, lockedWorkerdVersions);
+  assert.ok(
+    approvedWorkerdVersions.every((version) =>
+      /^\d+\.\d+\.\d+$/.test(version),
+    ),
+  );
+});
+
+test("local Mac releases include every scheduled worker artifact", async () => {
+  const [
+    deployment,
+    installer,
+    workerRunner,
+    workerPlist,
+    paymentWorkerRunner,
+    paymentWorkerPlist,
+    common,
+    start,
+    status,
+    stop,
+  ] = await Promise.all([
+    source("deploy/local-mac/deploy.sh"),
+    source("deploy/local-mac/install.sh"),
+    source("deploy/local-mac/run-email-worker.sh"),
+    source("deploy/local-mac/com.nodezuno.email-worker.plist.template"),
+    source("deploy/local-mac/run-payment-worker.sh"),
+    source("deploy/local-mac/com.nodezuno.payment-worker.plist.template"),
+    source("deploy/local-mac/_common.sh"),
+    source("deploy/local-mac/start.sh"),
+    source("deploy/local-mac/status.sh"),
+    source("deploy/local-mac/stop.sh"),
+  ]);
+
+  assert.match(deployment, /preflight-review-application\.mjs/);
+  assert.doesNotMatch(deployment, /preflight-node-attachments|rpc-node-preflight|ethereum-rpc\.ts/);
+  assert.match(deployment, /process-notifica…3974 tokens truncated…      deployment.indexOf("write_email_environment()"),
+      deployment.indexOf("write_payment_environment()"),
+    ),
+    /RESEND|AUTH_EMAIL_FROM|NODEZUNO_REVIEW_EMAIL/,
+  );
+  assert.doesNotMatch(
+    deployment.slice(
+      deployment.indexOf("write_payment_environment()"),
+      deployment.indexOf("write_runtime()"),
+    ),
+    /BETTER_AUTH_URL|PUBLIC_ORIGIN/,
+  );
+  assert.match(deployment, /\.env\.email-worker/);
+  assert.match(deployment, /\.env\.payment-worker/);
+  assert.match(activator, /previous_email_secret/);
+  assert.match(activator, /previous_payment_secret/);
+  assert.match(compose, /profiles:\s*\n\s*- operations/);
+  assert.match(activator, /nodezuno-email-worker\.timer/);
+  assert.match(activator, /nodezuno-payment-worker\.timer/);
+  assert.match(activator, /OnUnitActiveSec=1min/);
+  assert.match(activator, /flock --exclusive --nonblock/);
+  const paymentWorker = compose.slice(
+    compose.indexOf("  payment-worker:"),
+    compose.indexOf("  caddy:"),
+  );
+  assert.match(paymentWorker, /profiles:\s*\n\s*- operations/);
+  assert.match(
+    paymentWorker,
+    /preflight-deployment-topology\.mjs payment-worker/,
+  );
+  assert.match(paymentWorker, /process-stablecoin-payments\.mjs --once/);
+  assert.match(paymentWorker, /\/opt\/nodezuno\/data:\/var\/lib\/nodezuno/);
+  assert.match(paymentWorker, /read_only:\s*true/);
+  assert.match(paymentWorker, /cap_drop:\s*\n\s*- ALL/);
+  assert.doesNotMatch(paymentWorker, /network_mode:\s*none/);
+  assert.match(emailWorker, /nodezuno-email-egress/);
+  assert.match(paymentWorker, /nodezuno-payment-egress/);
+  assert.match(compose, /nodezuno-web-egress:[\s\S]*gw_priority:\s*1/);
+  assert.match(compute, /stage-host-bundle\.sh\.tftpl/);
+  assert.match(compute, /nodezuno-activate-release\.sh/);
+  assert.match(stage, /nodezuno-host-stage\.lock/);
+  assert.match(stage, /mv --no-target-directory/);
+  assert.match(compute, /allowedPattern/);
+  assert.match(identity, /repo:\$\{var\.github_repository\}:ref:refs\/heads\/main/);
   assert.match(
     identity,
     /repo:\$\{var\.github_repository\}:environment:\$\{var\.github_environment\}/,
