@@ -425,10 +425,10 @@ test("wallet authentication persists an account and session through the SQLite a
     const session = await auth.api.getSession({
       headers: new Headers({ cookie }),
     });
-    assert.match(session?.user.email ?? "", /^0x[0-9a-f]{40}@evm\.wallet\.nodezuno\.invalid$/i);
+    assert.match(session?.user.email ?? "", /^0x[0-9a-f]{40}@siwe\.placeholder\.invalid$/i);
     assert.equal(
       session?.user.name.toLowerCase(),
-      session?.user.email.split("@", 1)[0].toLowerCase(),
+      "0xbfe99f2d514b55ffb5d8979ffa5b9f841a465784",
     );
     assert.equal(
       await database

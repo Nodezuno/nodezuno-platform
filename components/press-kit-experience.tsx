@@ -77,8 +77,8 @@ export function PressKitExperience() {
             describe proposed product capabilities as publicly available.
           </p>
         </div>
-        <Link className="button button-solid" href="/contact/press">
-          Contact press <span aria-hidden="true">↗</span>
+        <Link className="button button-solid" href="/company/about">
+          Company overview <span aria-hidden="true">↗</span>
         </Link>
       </div>
 
@@ -89,7 +89,7 @@ export function PressKitExperience() {
         </div>
         <div>
           <small>Stage</small>
-            <strong>Secure request intake is paused</strong>
+            <strong>No enquiry channel</strong>
         </div>
         <div>
           <small>Initial focus</small>
@@ -172,7 +172,7 @@ export function PressKitExperience() {
             <li>Keep clear space equal to the symbol’s outer node radius.</li>
             <li>Use approved files without stretching, recoloring, or effects.</li>
             <li>Do not imply customer, partner, investor, or chain endorsement.</li>
-            <li>Verify legal entity and leadership facts directly with press.</li>
+            <li>Use only company facts that appear in approved Nodezuno materials.</li>
           </ul>
         </div>
       </div>

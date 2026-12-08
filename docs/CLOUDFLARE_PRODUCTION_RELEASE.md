@@ -169,9 +169,10 @@ BETTER_AUTH_SECRET
 REVIEW_CAPABILITY_SECRET
 ```
 
-Contact intake and outbound messaging are unavailable. Historical records
-remain in D1 for legal and data-integrity reasons; the application does not
-collect new contact details or send messages.
+Email and general enquiry channels are unavailable. Authenticated engagement
+requests and vulnerability disclosures stay inside the customer workspace.
+Historical records remain in D1 for legal and data-integrity reasons; the
+application does not collect new general enquiry details or send messages.
 
 Administrator access is wallet-based through
 `NODEZUNO_ADMIN_WALLET_ADDRESSES`; its default is empty, so administration

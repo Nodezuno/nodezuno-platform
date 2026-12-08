@@ -194,7 +194,7 @@ export function nodezunoSolanaAuth(options: {
           }
 
           if (!user) {
-            const syntheticEmail = await syntheticSolanaEmail(
+            const syntheticEmail = await syntheticSolanaIdentifier(
               ctx.body.address,
             );
             user = await ctx.context.adapter.findOne<AuthUser>({
@@ -432,7 +432,7 @@ function compactWalletAddress(address: string): string {
   return `${address.slice(0, 5)}...${address.slice(-5)}`;
 }
 
-async function syntheticSolanaEmail(address: string): Promise<string> {
+async function syntheticSolanaIdentifier(address: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(address),
@@ -442,7 +442,7 @@ async function syntheticSolanaEmail(address: string): Promise<string> {
   )
     .join("")
     .slice(0, 48);
-  return `${localPart}@sol.wallet.nodezuno.invalid`;
+  return `solana-wallet-${localPart}@identity.nodezuno.invalid`;
 }
 
 function unauthorized(message: string) {
