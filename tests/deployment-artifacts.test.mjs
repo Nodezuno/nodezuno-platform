@@ -141,6 +141,9 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /Contact intake and outbound messaging are unavailable/);
   assert.match(releaseGuide, /seven-day\s+recovery window/);
   assert.match(releaseGuide, /Public routing remains BLOCKED/);
+  assert.match(releaseGuide, /active R2 subscription labeled\s+`R2 Paid`/);
+  assert.match(releaseGuide, /`\$0\.00` billable usage/);
+  assert.match(releaseGuide, /dashboard's beta\s+spend policy does not list R2/);
   assert.match(freeTierGuide, /through migration `0044`, applied on December 9, 2026/);
   assert.doesNotMatch(freeTierGuide, /Migrations `0036` through `0044` are pending/);
   assert.match(capabilityGuide, /production migration applied; public launch validation pending/);
