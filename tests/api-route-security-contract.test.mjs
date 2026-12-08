@@ -15,6 +15,7 @@ import {
 const routeRoot = new URL("../app/api/v1/", import.meta.url);
 const routesOwnedByIndependentSecurityWaves = new Set([
   "account/export",
+  "[...path]",
 ]);
 
 function contract(methods, auth, options = {}) {
@@ -201,6 +202,20 @@ test("the audited v1 route inventory stays complete", async () => {
     )
     .sort();
   assert.deepEqual(discovered, [...routeContracts.keys()].sort());
+});
+
+test("unregistered v1 API paths fail closed with a no-store JSON 404", async () => {
+  const source = await readFile(
+    new URL("../app/api/v1/[...path]/route.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /status:\s*404/);
+  assert.match(source, /code:\s*"api_route_not_found"/);
+  assert.match(source, /requestIdFor\(request\)/);
+  assert.match(source, /export function GET\(request: Request\)/);
+  assert.match(source, /export function POST\(request: Request\)/);
+  assert.match(source, /export function DELETE\(request: Request\)/);
+  assert.match(source, /export function OPTIONS\(request: Request\)/);
 });
 
 test("every audited v1 route keeps its authentication and response contract", async () => {
