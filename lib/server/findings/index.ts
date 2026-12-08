@@ -256,7 +256,7 @@ export async function decideFindingRisk(options: { engagementId: string; finding
   if (!idPattern.test(options.engagementId) || !idPattern.test(options.findingId) || typeof options.accepted !== "boolean") throw new HttpProblem(422, "validation_failed", "Provide the engagement, finding, and explicit risk decision.");
   const note = text(options.note, "risk decision rationale", 12, 2000);
   const db = await getDatabase();
-  const row = await db.prepare(`${findingSelect} JOIN security_organization_members m ON m.organization_id = p.organization_id WHERE f.id = ? AND f.engagement_id = ? AND m.account_id = ? LIMIT 1`)
+  const row = await db.prepare(`${findingSelect} JOIN security_organization_members m ON m.organization_id = p.organization_id WHERE f.id = ? AND f.engagement_id = ? AND m.account_id = ? AND m.role IN ('owner','admin') LIMIT 1`)
     .bind(options.findingId, options.engagementId, options.accountId).first<FindingView>();
   if (!row) throw new HttpProblem(404, "finding_not_found", "The private finding was not found.");
   if (row.state !== "risk_pending" || !row.riskPreviousState) throw new HttpProblem(409, "risk_decision_not_pending", "This finding is not awaiting a customer risk decision.");
@@ -267,7 +267,7 @@ export async function decideFindingRisk(options: { engagementId: string; finding
       risk_accepted_by_account_id = ?, risk_accepted_at = ?, updated_at = ?, version = version + 1
       WHERE id = ? AND engagement_id = ? AND state = 'risk_pending' AND version = ?
         AND EXISTS (SELECT 1 FROM security_projects p JOIN security_organization_members m ON m.organization_id = p.organization_id WHERE p.id = (
-          SELECT project_id FROM security_engagements WHERE id = ?) AND m.account_id = ?)`)
+          SELECT project_id FROM security_engagements WHERE id = ?) AND m.account_id = ? AND m.role IN ('owner','admin'))`)
       .bind(nextState, options.accepted ? options.accountId : null, options.accepted ? now : null, now, options.findingId, options.engagementId, row.version, options.engagementId, options.accountId),
     db.prepare(`INSERT INTO security_finding_events (id, finding_id, event_type, actor_account_hash, actor_email, detail_json, created_at)
       SELECT ?, ?, ?, ?, 'customer', ?, ? WHERE EXISTS (

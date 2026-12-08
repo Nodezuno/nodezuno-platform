@@ -5,6 +5,12 @@ import { EngagementArtifactPanel } from "@/components/engagement-artifact-panel"
 
 type Project = { id: string; name: string; summary: string; state: string; engagementCount?: number };
 type Organization = { id: string; name: string; kind: "personal" | "shared"; role: "owner" | "admin" | "member"; memberCount: number };
+type OrganizationAccess = {
+  members: { accountId: string; displayName: string; role: "owner" | "admin" | "member"; joinedAt: number }[];
+  invitations: { id: string; role: string; createdByName: string; createdAt: number; expiresAt: number }[];
+  canManage: boolean;
+  actorAccountId: string;
+};
 type Quote = { scope: string; exclusions: string; terms: string; deliverables: string[]; schedule: string; amountMinor: number; currency: "USD"; milestones: { label: string; amountMinor: number }[] };
 type Engagement = {
   id: string; projectId: string; projectName: string; serviceArea: string;
@@ -51,6 +57,7 @@ export function SecurityWorkspace({
   const [now] = useState(() => Date.now());
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [inviteTokens, setInviteTokens] = useState<Record<string, string>>({});
+  const [organizationAccess, setOrganizationAccess] = useState<Record<string, OrganizationAccess>>({});
 
   async function createOrganization(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,11 +77,38 @@ export function SecurityWorkspace({
     setBusy(true); setNotice(null);
     try {
       const response = await fetch(`/api/v1/organizations/${organization.id}/invitations`, { method: "POST" });
-      const body = await response.json() as { data?: { invitation?: { token: string; expiresAt: number } }; title?: string; detail?: string };
+      const body = await response.json() as { data?: { invitation?: { id: string; token: string; expiresAt: number } }; title?: string; detail?: string };
       if (!response.ok || !body.data?.invitation) throw new Error(body.title ?? body.detail ?? "The invitation could not be created.");
       setInviteTokens((items) => ({ ...items, [organization.id]: body.data!.invitation!.token }));
+      await loadOrganizationAccess(organization);
       setNotice({ error: false, text: `One use invite token expires ${new Date(body.data.invitation.expiresAt).toLocaleString()}. Copy it to the teammate securely.` });
     } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "The invitation could not be created." }); }
+    finally { setBusy(false); }
+  }
+
+  async function loadOrganizationAccess(organization: Organization) {
+    const response = await fetch(`/api/v1/organizations/${organization.id}/members`, { cache: "no-store" });
+    const body = await response.json() as { data?: OrganizationAccess; title?: string; detail?: string };
+    if (!response.ok || !body.data) throw new Error(body.title ?? body.detail ?? "Organization access could not be loaded.");
+    setOrganizationAccess((current) => ({ ...current, [organization.id]: body.data! }));
+  }
+
+  async function manageOrganization(organization: Organization) {
+    setBusy(true); setNotice(null);
+    try { await loadOrganizationAccess(organization); }
+    catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "Organization access could not be loaded." }); }
+    finally { setBusy(false); }
+  }
+
+  async function updateOrganizationAccess(organization: Organization, method: "PATCH" | "DELETE", value: Record<string, string>, path = "members") {
+    setBusy(true); setNotice(null);
+    try {
+      const response = await fetch(`/api/v1/organizations/${organization.id}/${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) });
+      const body = await response.json() as { title?: string; detail?: string };
+      if (!response.ok) throw new Error(body.title ?? body.detail ?? "Organization access could not be updated.");
+      await loadOrganizationAccess(organization);
+      setNotice({ error: false, text: method === "PATCH" ? "Organization role updated." : path === "members" ? "Organization access removed." : "Pending invitation revoked." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "Organization access could not be updated." }); }
     finally { setBusy(false); }
   }
 
@@ -204,9 +238,26 @@ export function SecurityWorkspace({
         <div className="security-engagement-list">{organizations.map((organization) => <article className="security-engagement-card" key={organization.id}>
           <h4>{organization.name} <span>{organization.role}</span></h4>
           <p>{organization.memberCount} member{organization.memberCount === 1 ? "" : "s"} · {organization.kind === "personal" ? "Personal workspace" : "Shared workspace"}</p>
-          {organization.kind === "shared" && ["owner", "admin"].includes(organization.role) ? <div>
-            <button className="button button-outline" disabled={busy} onClick={() => createInvitation(organization)} type="button">Create one use invite</button>
-            {inviteTokens[organization.id] ? <label><span>Copy this invite token and share it securely</span><textarea readOnly rows={2} value={inviteTokens[organization.id]} /></label> : null}
+          {organization.kind === "shared" ? <div>
+            <button className="button button-outline" disabled={busy} onClick={() => manageOrganization(organization)} type="button">Manage members and invitations</button>
+            {organizationAccess[organization.id] ? <div className="security-engagement-list">
+              <h5>Members</h5>
+              {organization.role !== "owner" ? <button className="button button-outline" disabled={busy} onClick={() => { if (window.confirm(`Leave ${organization.name}? You will immediately lose access to its projects and records.`)) void updateOrganizationAccess(organization, "DELETE", { accountId: organizationAccess[organization.id].actorAccountId }); }} type="button">Leave organization</button> : null}
+              {organizationAccess[organization.id].members.map((member) => <div className="security-engagement-card" key={member.accountId}>
+                <p><strong>{member.displayName}</strong> · {member.role}</p>
+                {organization.role === "owner" && member.role !== "owner" ? <button className="button button-outline" disabled={busy} onClick={() => updateOrganizationAccess(organization, "PATCH", { accountId: member.accountId, role: member.role === "admin" ? "member" : "admin" })} type="button">{member.role === "admin" ? "Make member" : "Make admin"}</button> : null}
+                {(organization.role === "owner" && member.role !== "owner" || organization.role === "admin" && member.role === "member") ? <button className="button button-outline" disabled={busy} onClick={() => { if (window.confirm(`Remove ${member.displayName} from ${organization.name}? They will immediately lose access to its projects and records.`)) void updateOrganizationAccess(organization, "DELETE", { accountId: member.accountId }); }} type="button">Remove member</button> : null}
+              </div>)}
+              {organizationAccess[organization.id].canManage ? <>
+                <h5>Pending invitations</h5>
+                {organizationAccess[organization.id].invitations.length === 0 ? <p>No active invitations.</p> : organizationAccess[organization.id].invitations.map((invitation) => <div className="security-engagement-card" key={invitation.id}>
+                  <p>Member invite created by {invitation.createdByName}; expires {new Date(invitation.expiresAt).toLocaleString()}.</p>
+                  <button className="button button-outline" disabled={busy} onClick={() => void updateOrganizationAccess(organization, "DELETE", { invitationId: invitation.id }, "invitations")} type="button">Revoke invitation</button>
+                </div>)}
+                <button className="button button-outline" disabled={busy} onClick={() => createInvitation(organization)} type="button">Create one use invite</button>
+                {inviteTokens[organization.id] ? <label><span>Copy this new invite token and share it securely. It is shown only once.</span><textarea readOnly rows={2} value={inviteTokens[organization.id]} /></label> : null}
+              </> : null}
+            </div> : null}
           </div> : null}
         </article>)}</div>
         <div className="security-workspace-grid">

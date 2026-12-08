@@ -13,7 +13,7 @@ import {
   listEngagements,
   listProjects,
 } from "../lib/server/engagements/index.ts";
-import { acceptOrganizationInvitation, createOrganization, createOrganizationInvitation, listOrganizations } from "../lib/server/organizations/index.ts";
+import { acceptOrganizationInvitation, changeOrganizationMemberRole, createOrganization, createOrganizationInvitation, listOrganizationAccess, listOrganizations, removeOrganizationMember, revokeOrganizationInvitation } from "../lib/server/organizations/index.ts";
 import { readFile } from "node:fs/promises";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
@@ -219,6 +219,7 @@ test("organization invitations share project access only after one use acceptanc
       VALUES (?, ?, ?, 1, ?, ?)`).bind(id, id, `${id}@example.test`, Date.now(), Date.now()).run();
     await insertAccount("organization-owner");
     await insertAccount("organization-member");
+    await insertAccount("organization-member-two");
     await insertAccount("organization-stranger");
 
     const created = await createOrganization({ accountId: "organization-owner", key: "organization-create-idempotency-0001", body: { name: "Protocol Security Team" } });
@@ -236,6 +237,28 @@ test("organization invitations share project access only after one use acceptanc
     const memberOrg = (await listOrganizations("organization-member")).find((item) => item.id === organizationId);
     assert.equal(memberOrg?.role, "member");
     assert.equal(memberOrg?.memberCount, 2);
+    let access = await listOrganizationAccess({ accountId: "organization-owner", organizationId });
+    assert.equal(access.members.find((item) => item.accountId === "organization-member")?.role, "member");
+    assert.equal(access.canManage, true);
+    await changeOrganizationMemberRole({ actorAccountId: "organization-owner", organizationId, targetAccountId: "organization-member", role: "admin" });
+    assert.equal((await listOrganizations("organization-member")).find((item) => item.id === organizationId)?.role, "admin");
+    await assert.rejects(changeOrganizationMemberRole({ actorAccountId: "organization-member", organizationId, targetAccountId: "organization-owner", role: "admin" }), (error) => error?.status === 404);
+    const adminInvite = await createOrganizationInvitation({ accountId: "organization-member", organizationId });
+    assert.equal((await listOrganizationAccess({ accountId: "organization-member", organizationId })).invitations.length, 1);
+    await revokeOrganizationInvitation({ actorAccountId: "organization-member", organizationId, invitationId: adminInvite.id });
+    await assert.rejects(acceptOrganizationInvitation({ accountId: "organization-stranger", token: adminInvite.token }), (error) => error?.status === 404);
+    const secondInvite = await createOrganizationInvitation({ accountId: "organization-owner", organizationId });
+    await acceptOrganizationInvitation({ accountId: "organization-member-two", token: secondInvite.token });
+    await changeOrganizationMemberRole({ actorAccountId: "organization-owner", organizationId, targetAccountId: "organization-member-two", role: "admin" });
+    await assert.rejects(removeOrganizationMember({ actorAccountId: "organization-member", organizationId, targetAccountId: "organization-member-two" }), (error) => error?.status === 404);
+    await changeOrganizationMemberRole({ actorAccountId: "organization-owner", organizationId, targetAccountId: "organization-member-two", role: "member" });
+    await removeOrganizationMember({ actorAccountId: "organization-owner", organizationId, targetAccountId: "organization-member-two" });
+    await assert.rejects(getCustomerEngagement(engagement.id, "organization-member-two"), (error) => error?.status === 404);
+    assert.equal((await listOrganizations("organization-member-two")).some((item) => item.id === organizationId), false);
+    await removeOrganizationMember({ actorAccountId: "organization-member", organizationId, targetAccountId: "organization-member" });
+    assert.equal((await listOrganizations("organization-member")).some((item) => item.id === organizationId), false);
+    access = await listOrganizationAccess({ accountId: "organization-owner", organizationId });
+    assert.deepEqual(access.members.map((item) => item.accountId), ["organization-owner"]);
   } finally {
     closeSqliteDatabase(pathname);
     for (const [name, value] of Object.entries(previous)) {

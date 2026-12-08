@@ -69,6 +69,9 @@ CREATE INDEX security_organization_events_org_created_idx
 --> statement-breakpoint
 CREATE TRIGGER security_organization_events_no_update
 BEFORE UPDATE ON security_organization_events
+WHEN NEW.id != OLD.id OR NEW.organization_id != OLD.organization_id OR
+     (NEW.actor_account_id IS NOT OLD.actor_account_id AND NEW.actor_account_id IS NOT NULL) OR
+     NEW.event_type != OLD.event_type OR NEW.detail_json != OLD.detail_json OR NEW.created_at != OLD.created_at
 BEGIN SELECT RAISE(ABORT, 'security organization events are immutable'); END;
 --> statement-breakpoint
 CREATE TRIGGER security_organization_events_no_delete

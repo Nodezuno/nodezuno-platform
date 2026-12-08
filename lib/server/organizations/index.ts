@@ -84,16 +84,117 @@ export async function createOrganizationInvitation(options: { accountId: string;
   const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
   const tokenHash = await sha256Hex(token);
   const now = Date.now();
+  const invitationId = crypto.randomUUID();
   await db.batch([
     db.prepare(`INSERT INTO security_organization_invitations
       (id, organization_id, token_hash, role, created_by_account_id, created_at, expires_at)
       VALUES (?, ?, ?, 'member', ?, ?, ?)`)
-      .bind(crypto.randomUUID(), options.organizationId, tokenHash, options.accountId, now, now + inviteLifetimeMs),
+      .bind(invitationId, options.organizationId, tokenHash, options.accountId, now, now + inviteLifetimeMs),
     db.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
       VALUES (?, ?, ?, 'organization.invitation_created', '{}', ?)`)
       .bind(crypto.randomUUID(), options.organizationId, options.accountId, now),
   ]);
-  return { token, expiresAt: now + inviteLifetimeMs };
+  return { id: invitationId, token, expiresAt: now + inviteLifetimeMs };
+}
+
+function validOrganizationId(value: string) {
+  return /^[0-9a-f-]{36}$/i.test(value);
+}
+
+export async function listOrganizationAccess(options: { accountId: string; organizationId: string }) {
+  if (!validOrganizationId(options.organizationId)) throw new HttpProblem(404, "organization_not_found", "The organization was not found.");
+  const db = await getDatabase();
+  const actor = await db.prepare(`SELECT role FROM security_organization_members WHERE organization_id = ? AND account_id = ?`)
+    .bind(options.organizationId, options.accountId).first<{ role: "owner" | "admin" | "member" }>();
+  if (!actor) throw new HttpProblem(404, "organization_not_found", "The organization was not found.");
+  const [members, invitations] = await Promise.all([
+    db.prepare(`SELECT m.account_id AS accountId, u.name AS displayName, m.role, m.joined_at AS joinedAt
+      FROM security_organization_members m JOIN auth_users u ON u.id = m.account_id
+      WHERE m.organization_id = ? ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.joined_at, u.name`)
+      .bind(options.organizationId).all(),
+    actor.role === "member" ? Promise.resolve({ results: [] }) : db.prepare(`SELECT i.id, i.role,
+        u.name AS createdByName, i.created_at AS createdAt, i.expires_at AS expiresAt
+      FROM security_organization_invitations i JOIN auth_users u ON u.id = i.created_by_account_id
+      WHERE i.organization_id = ? AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > ?
+      ORDER BY i.created_at DESC LIMIT 100`).bind(options.organizationId, Date.now()).all(),
+  ]);
+  return { members: members.results ?? [], invitations: invitations.results ?? [], canManage: actor.role !== "member", role: actor.role, actorAccountId: options.accountId };
+}
+
+export async function changeOrganizationMemberRole(options: { actorAccountId: string; organizationId: string; targetAccountId: unknown; role: unknown }) {
+  if (!validOrganizationId(options.organizationId) || typeof options.targetAccountId !== "string" || options.targetAccountId.length < 1 || options.targetAccountId.length > 160 || !["admin", "member"].includes(String(options.role))) {
+    throw new HttpProblem(422, "validation_failed", "Provide an organization member and a supported role.");
+  }
+  const targetAccountId = options.targetAccountId;
+  const role = options.role as "admin" | "member";
+  if (targetAccountId === options.actorAccountId) throw new HttpProblem(409, "owner_role_fixed", "You cannot change your own organization role.");
+  const db = await getDatabase();
+  const [actor, target] = await Promise.all([
+    db.prepare(`SELECT role FROM security_organization_members WHERE organization_id = ? AND account_id = ?`).bind(options.organizationId, options.actorAccountId).first<{ role: "owner" | "admin" | "member" }>(),
+    db.prepare(`SELECT role FROM security_organization_members WHERE organization_id = ? AND account_id = ?`).bind(options.organizationId, targetAccountId).first<{ role: "owner" | "admin" | "member" }>(),
+  ]);
+  if (!actor || !target || actor.role !== "owner" || target.role === "owner") throw new HttpProblem(404, "organization_member_not_found", "The organization member was not found.");
+  if (target.role === role) return { accountId: targetAccountId, role, changed: false };
+  const now = Date.now();
+  const result = await db.batch([
+    db.prepare(`UPDATE security_organization_members SET role = ?
+      WHERE organization_id = ? AND account_id = ? AND role IN ('admin','member')
+      AND EXISTS (SELECT 1 FROM security_organization_members WHERE organization_id = ? AND account_id = ? AND role = 'owner')`)
+      .bind(role, options.organizationId, targetAccountId, options.organizationId, options.actorAccountId),
+    db.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
+      SELECT ?, ?, ?, 'organization.member_role_changed', ?, ? WHERE EXISTS (
+        SELECT 1 FROM security_organization_members WHERE organization_id = ? AND account_id = ? AND role = ?)`)
+      .bind(crypto.randomUUID(), options.organizationId, options.actorAccountId, JSON.stringify({ accountId: targetAccountId, role }), now, options.organizationId, targetAccountId, role),
+  ]);
+  if (Number(result[0]?.meta?.changes ?? 0) !== 1 || Number(result[1]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "organization_member_update_conflict", "The member role changed while the update was being recorded.");
+  return { accountId: targetAccountId, role, changed: true };
+}
+
+export async function removeOrganizationMember(options: { actorAccountId: string; organizationId: string; targetAccountId: unknown }) {
+  if (!validOrganizationId(options.organizationId) || typeof options.targetAccountId !== "string" || options.targetAccountId.length < 1 || options.targetAccountId.length > 160) throw new HttpProblem(422, "validation_failed", "Provide an organization member to remove.");
+  const targetAccountId = options.targetAccountId;
+  const db = await getDatabase();
+  const [actor, target] = await Promise.all([
+    db.prepare(`SELECT role FROM security_organization_members WHERE organization_id = ? AND account_id = ?`).bind(options.organizationId, options.actorAccountId).first<{ role: "owner" | "admin" | "member" }>(),
+    db.prepare(`SELECT role FROM security_organization_members WHERE organization_id = ? AND account_id = ?`).bind(options.organizationId, targetAccountId).first<{ role: "owner" | "admin" | "member" }>(),
+  ]);
+  if (!actor || !target || target.role === "owner" || (actor.role === "member" && targetAccountId !== options.actorAccountId) ||
+      (actor.role === "admin" && target.role !== "member" && targetAccountId !== options.actorAccountId)) {
+    throw new HttpProblem(404, "organization_member_not_found", "The organization member was not found.");
+  }
+  const now = Date.now();
+  const canRemoveTarget = actor.role === "owner" || (actor.role === "admin" && target.role === "member") || targetAccountId === options.actorAccountId;
+  if (!canRemoveTarget) throw new HttpProblem(404, "organization_member_not_found", "The organization member was not found.");
+  const result = await db.batch([
+    db.prepare(`DELETE FROM security_organization_members WHERE organization_id = ? AND account_id = ? AND role != 'owner'
+      AND EXISTS (SELECT 1 FROM security_organization_members actor WHERE actor.organization_id = ? AND actor.account_id = ?
+        AND (actor.role = 'owner' OR (? = actor.account_id) OR (actor.role = 'admin' AND ? = 'member')))`)
+      .bind(options.organizationId, targetAccountId, options.organizationId, options.actorAccountId, targetAccountId, target.role),
+    db.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
+      SELECT ?, ?, ?, 'organization.member_removed', ?, ? WHERE NOT EXISTS (
+        SELECT 1 FROM security_organization_members WHERE organization_id = ? AND account_id = ?)`)
+      .bind(crypto.randomUUID(), options.organizationId, options.actorAccountId, JSON.stringify({ accountId: targetAccountId }), now, options.organizationId, targetAccountId),
+  ]);
+  if (Number(result[0]?.meta?.changes ?? 0) !== 1 || Number(result[1]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "organization_member_update_conflict", "The member changed while access was being removed.");
+  return { removed: true };
+}
+
+export async function revokeOrganizationInvitation(options: { actorAccountId: string; organizationId: string; invitationId: unknown }) {
+  if (!validOrganizationId(options.organizationId) || typeof options.invitationId !== "string" || !/^[0-9a-f-]{36}$/i.test(options.invitationId)) throw new HttpProblem(404, "invitation_not_found", "The invitation was not found.");
+  const db = await getDatabase();
+  const now = Date.now();
+  const results = await db.batch([
+    db.prepare(`UPDATE security_organization_invitations SET revoked_at = ?
+      WHERE id = ? AND organization_id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?
+      AND EXISTS (SELECT 1 FROM security_organization_members WHERE organization_id = ? AND account_id = ? AND role IN ('owner','admin'))`)
+      .bind(now, options.invitationId, options.organizationId, now, options.organizationId, options.actorAccountId),
+    db.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
+      SELECT ?, ?, ?, 'organization.invitation_revoked', ?, ? WHERE EXISTS (
+        SELECT 1 FROM security_organization_invitations WHERE id = ? AND revoked_at = ?)`)
+      .bind(crypto.randomUUID(), options.organizationId, options.actorAccountId, JSON.stringify({ invitationId: options.invitationId }), now, options.invitationId, now),
+  ]);
+  if (Number(results[0]?.meta?.changes ?? 0) !== 1 || Number(results[1]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(404, "invitation_not_found", "The invitation was not found.");
+  return { revoked: true };
 }
 
 export async function acceptOrganizationInvitation(options: { accountId: string; token: unknown }) {

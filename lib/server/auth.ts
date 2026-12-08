@@ -239,6 +239,24 @@ export async function createNodezunoAuth(
             accountDatabase.prepare(`UPDATE security_projects SET owner_account_id = 'deleted:' || id
               WHERE owner_account_id = ?`)
               .bind(user.id),
+            accountDatabase.prepare(`UPDATE security_organization_members AS successor SET role = 'owner'
+              WHERE EXISTS (
+                SELECT 1 FROM security_organization_members current
+                JOIN security_organizations organization ON organization.id = current.organization_id AND organization.kind = 'shared'
+                WHERE current.account_id = ? AND current.role = 'owner'
+                  AND successor.organization_id = current.organization_id AND successor.account_id != current.account_id
+                  AND successor.account_id = (
+                    SELECT candidate.account_id FROM security_organization_members candidate
+                    WHERE candidate.organization_id = current.organization_id AND candidate.account_id != current.account_id
+                    ORDER BY CASE candidate.role WHEN 'admin' THEN 0 ELSE 1 END, candidate.joined_at, candidate.account_id LIMIT 1
+                  )
+              )`).bind(user.id),
+            accountDatabase.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
+              SELECT ?, current.organization_id, ?, 'organization.owner_transferred', '{"reason":"owner_account_deleted"}', ?
+              FROM security_organization_members current JOIN security_organizations organization ON organization.id = current.organization_id AND organization.kind = 'shared'
+              WHERE current.account_id = ? AND current.role = 'owner'
+                AND EXISTS (SELECT 1 FROM security_organization_members successor WHERE successor.organization_id = current.organization_id AND successor.role = 'owner' AND successor.account_id != current.account_id)`)
+              .bind(crypto.randomUUID(), user.id, Date.now(), user.id),
             accountDatabase.prepare(`UPDATE security_organization_events SET actor_account_id = NULL WHERE actor_account_id = ?`).bind(user.id),
             accountDatabase.prepare(`UPDATE security_organizations SET created_by_account_id = NULL WHERE created_by_account_id = ?`).bind(user.id),
             accountDatabase.prepare(`UPDATE security_organization_invitations SET accepted_at = NULL, accepted_by_account_id = NULL, revoked_at = ? WHERE accepted_by_account_id = ?`).bind(Date.now(), user.id),

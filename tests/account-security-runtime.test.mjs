@@ -370,10 +370,16 @@ test("account deletion requires the account password and removes linked data", a
     const engagementId = "b2222222-2222-4222-8222-222222222222";
     const findingId = "c3333333-3333-4333-8333-333333333333";
     const retainedAt = Date.now();
+    await database.prepare(`INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at)
+      VALUES ('deletion-successor', 'Deletion successor', 'successor@example.test', 1, ?, ?)`).bind(retainedAt, retainedAt).run();
     await database.prepare(`INSERT INTO security_organizations (id, name, kind, created_by_account_id, created_at, updated_at)
-      VALUES ('org-account-delete', 'Deletion workspace', 'personal', ?, ?, ?)`).bind(userId, retainedAt, retainedAt).run();
+      VALUES ('org-account-delete', 'Deletion workspace', 'shared', ?, ?, ?)`).bind(userId, retainedAt, retainedAt).run();
     await database.prepare(`INSERT INTO security_organization_members (organization_id, account_id, role, joined_at)
       VALUES ('org-account-delete', ?, 'owner', ?)`).bind(userId, retainedAt).run();
+    await database.prepare(`INSERT INTO security_organization_members (organization_id, account_id, role, joined_at)
+      VALUES ('org-account-delete', 'deletion-successor', 'admin', ?)`).bind(retainedAt + 1).run();
+    await database.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
+      VALUES ('org-event-account-delete', 'org-account-delete', ?, 'organization.created', '{}', ?)`).bind(userId, retainedAt).run();
     await database.prepare(`INSERT INTO security_watchlists
       (id, owner_account_id, label, network, target_type, target_value, notes,
        idempotency_key, request_hash, created_at)
@@ -446,6 +452,9 @@ test("account deletion requires the account password and removes linked data", a
     assert.equal(await database.prepare(
       "SELECT id FROM security_watchlists WHERE owner_account_id = ?",
     ).bind(userId).first(), null);
+    assert.equal((await database.prepare("SELECT role FROM security_organization_members WHERE organization_id = 'org-account-delete' AND account_id = 'deletion-successor'").first()).role, "owner");
+    assert.equal((await database.prepare("SELECT actor_account_id FROM security_organization_events WHERE id = 'org-event-account-delete'").first()).actor_account_id, null);
+    assert.equal((await database.prepare("SELECT COUNT(*) AS count FROM security_organization_events WHERE organization_id = 'org-account-delete' AND event_type = 'organization.owner_transferred'").first()).count, 1);
     assert.equal(await database.prepare(
       "SELECT id FROM notification_outbox WHERE id = ?",
     ).bind("submission-outbox-account-delete").first(), null);
