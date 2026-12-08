@@ -14,6 +14,7 @@ type Artifact = {
   scanVersion: string | null;
   createdAt: string;
   uploadedAt: string | null;
+  revokedAt: string | null;
 };
 
 export function EngagementArtifactPanel({
@@ -98,14 +99,15 @@ export function EngagementArtifactPanel({
       {audience === "owner" ? <form className="admin-deliverable-form" onSubmit={(event) => void upload(event)}>
         <label><span>Add an in-scope file (PDF, ZIP, JSON, or plain text; up to 90 MB)</span><input accept=".pdf,.zip,.json,.txt,application/pdf,application/zip,application/json,text/plain" disabled={pending} name="evidence" required type="file" /></label>
         <button className="button button-outline" disabled={pending} type="submit">{pending ? "Transferring…" : "Upload private evidence"}</button>
-        <small>Files are limited to 50 and 512 MB per engagement. They remain quarantined until an administrator scans them using an approved offline process and records a result. Do not open unscanned files. Never upload credentials, private keys, or seed phrases.</small>
+        <small>Files are limited to 50 and 512 MB per engagement. They remain quarantined until an administrator scans them using an approved offline process and records a result. You can revoke file access later; revocation keeps the object in the engagement record and does not delete it. Do not open unscanned files. Never upload credentials, private keys, or seed phrases.</small>
       </form> : null}
       <div className="admin-table">
         {artifacts.map((artifact) => <article className="admin-row admin-review-order" key={artifact.id}>
           <div><strong>{artifact.fileName}</strong><small>{artifact.contentType} · {formatBytes(artifact.sizeBytes)}</small><small>SHA-256: {artifact.sha256}</small></div>
-          <p><strong>{artifact.state.replaceAll("_", " ")}</strong><br />Scan: {artifact.scanStatus}{artifact.scanEngine ? ` · ${artifact.scanEngine} ${artifact.scanVersion ?? ""}` : ""}<br />Received {new Date(artifact.createdAt).toLocaleString()}</p>
-          {artifact.scanStatus === "clean" ? <a className="button button-outline" href={`${base}/${artifact.id}/download`}>{audience === "admin" ? "Download evidence" : "Download your file"}</a> : null}
-          {audience === "admin" && artifact.scanStatus === "pending" ? <div className="admin-deliverable-form">
+          <p><strong>{artifact.state.replaceAll("_", " ")}</strong><br />Scan: {artifact.scanStatus}{artifact.scanEngine ? ` · ${artifact.scanEngine} ${artifact.scanVersion ?? ""}` : ""}<br />Received {new Date(artifact.createdAt).toLocaleString()}{artifact.revokedAt ? <><br />Access revoked {new Date(artifact.revokedAt).toLocaleString()}</> : null}</p>
+          {artifact.state === "available" && artifact.scanStatus === "clean" ? <a className="button button-outline" href={`${base}/${artifact.id}/download`}>{audience === "admin" ? "Download evidence" : "Download your file"}</a> : null}
+          {artifact.state !== "revoked" ? <button className="button button-outline" disabled={pending} onClick={() => void revoke(artifact)} type="button">Revoke access</button> : <span>Access revoked</span>}
+          {audience === "admin" && artifact.state === "available" && artifact.scanStatus === "pending" ? <div className="admin-deliverable-form">
             <p>Quarantined file. Download only into an isolated scanner. Do not open it on a workstation. The recorded result is an operator attestation, not an automated scan.</p>
             <a className="button button-outline" href={`${base}/${artifact.id}/scan-input`}>Download for isolated scan</a>
             <form onSubmit={(event) => void attestScan(event, artifact)}>
@@ -140,6 +142,23 @@ export function EngagementArtifactPanel({
     } catch (error) {
       setNotice({ error: true, text: error instanceof Error ? error.message : "The scan result could not be recorded." });
     } finally { setPending(false); }
+  }
+
+  async function revoke(artifact: Artifact) {
+    if (!window.confirm(`Revoke access to ${artifact.fileName}? The stored evidence will be retained for the engagement record; this action does not delete it.`)) return;
+    setPending(true);
+    setNotice(null);
+    try {
+      const response = await fetch(`${base}/${artifact.id}`, { method: "DELETE" });
+      const body = await response.json() as { title?: string; detail?: string };
+      if (!response.ok) throw new Error(body.title ?? body.detail ?? "Evidence access could not be revoked.");
+      await refresh();
+      setNotice({ error: false, text: "Evidence access revoked. The stored file remains retained for the engagement record." });
+    } catch (error) {
+      setNotice({ error: true, text: error instanceof Error ? error.message : "Evidence access could not be revoked." });
+    } finally {
+      setPending(false);
+    }
   }
 }
 

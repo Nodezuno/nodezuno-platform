@@ -17,4 +17,12 @@ checks. New legacy order creation and payment instructions are closed;
 historical records remain available under the original access controls.
 Administrative operations require an authenticated allowlisted administrator.
 
+For scheduled engagements, the uploading account can revoke access to its own
+evidence file with `DELETE /api/v1/engagements/{id}/artifacts/{artifactId}`.
+An allowlisted administrator can revoke any file in the engagement with
+`DELETE /api/v1/admin/engagements/{id}/artifacts/{artifactId}`. Both actions
+require a fresh session and same-origin request and append an immutable audit
+event. Revocation removes the file from normal listing and download paths; it
+does not delete the R2 object or set a retention deadline.
+
 No RPC-gateway authorization endpoint is part of the current API.

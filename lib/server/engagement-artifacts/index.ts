@@ -13,22 +13,25 @@ type Artifact = {
   id: string; engagementId: string; accountId: string; state: string; objectKey: string;
   fileName: string; contentType: string; sizeBytes: number; sha256: string;
   storageEtag: string | null; storageVersionId: string | null; createdAt: number; uploadedAt: number | null;
+  revokedAt: number | null;
   scanStatus: "pending" | "clean" | "malicious" | "unscannable";
   scanEngine: string | null; scanVersion: string | null; scannedSha256: string | null; scannedAt: number | null;
+  storageReclaimedAt: number | null;
 };
 const SELECT = `SELECT a.id, a.engagement_id AS engagementId,
   a.uploaded_by_account_id AS accountId, a.state, a.object_key AS objectKey,
   a.file_name AS fileName, a.content_type AS contentType, a.size_bytes AS sizeBytes,
   a.sha256, a.storage_etag AS storageEtag, a.storage_version_id AS storageVersionId,
-  a.created_at AS createdAt, a.uploaded_at AS uploadedAt,
+  a.created_at AS createdAt, a.uploaded_at AS uploadedAt, a.revoked_at AS revokedAt,
   a.scan_status AS scanStatus, a.scan_engine AS scanEngine, a.scan_version AS scanVersion,
-  a.scanned_sha256 AS scannedSha256, a.scanned_at AS scannedAt
+  a.scanned_sha256 AS scannedSha256, a.scanned_at AS scannedAt,
+  a.storage_reclaimed_at AS storageReclaimedAt
   FROM security_engagement_artifacts a`;
 
 export async function listEngagementArtifacts(engagementId: string, accountId: string) {
   const db = await getDatabase();
   await requireOwner(db, engagementId, accountId);
-  const rows = await db.prepare(`${SELECT} WHERE a.engagement_id = ? AND a.uploaded_by_account_id = ? AND a.state = 'available' ORDER BY a.created_at ASC LIMIT 50`)
+  const rows = await db.prepare(`${SELECT} WHERE a.engagement_id = ? AND a.uploaded_by_account_id = ? AND a.state IN ('available', 'revoked') ORDER BY a.created_at ASC LIMIT 50`)
     .bind(engagementId, accountId).all<Artifact>();
   return (rows.results ?? []).map(publicArtifact);
 }
@@ -38,7 +41,7 @@ export async function listAdminEngagementArtifacts(engagementId: string) {
   const db = await getDatabase();
   const exists = await db.prepare("SELECT 1 AS found FROM security_engagements WHERE id = ? LIMIT 1").bind(engagementId).first<{ found: number }>();
   if (!exists) throw new HttpProblem(404, "engagement_not_found", "The engagement was not found.");
-  const rows = await db.prepare(`${SELECT} WHERE a.engagement_id = ? AND a.state = 'available' ORDER BY a.created_at ASC LIMIT 50`)
+  const rows = await db.prepare(`${SELECT} WHERE a.engagement_id = ? AND a.state IN ('available', 'revoked') ORDER BY a.created_at ASC LIMIT 50`)
     .bind(engagementId).all<Artifact>();
   return (rows.results ?? []).map(publicArtifact);
 }
@@ -50,18 +53,27 @@ export async function prepareEngagementArtifact(options: { engagementId: string;
   await requireOwner(db, options.engagementId, options.accountId);
   await limitArtifactActor("prepare", options.accountId, 20, 60 * 60_000);
   const now = Date.now();
-  const stale = await db.prepare(`SELECT object_key AS objectKey FROM security_engagement_artifacts
+  const stale = await db.prepare(`SELECT id, object_key AS objectKey FROM security_engagement_artifacts
     WHERE engagement_id = ? AND uploaded_by_account_id = ? AND state = 'upload_pending' AND created_at <= ? LIMIT 50`)
-    .bind(options.engagementId, options.accountId, now - 30 * 60_000).all<{ objectKey: string }>();
+    .bind(options.engagementId, options.accountId, now - 30 * 60_000).all<{ id: string; objectKey: string }>();
   await db.prepare(`UPDATE security_engagement_artifacts SET state = 'revoked', revoked_at = ?
     WHERE engagement_id = ? AND uploaded_by_account_id = ? AND state = 'upload_pending' AND created_at <= ?`)
     .bind(now, options.engagementId, options.accountId, now - 30 * 60_000).run();
-  await Promise.all((stale.results ?? []).map(({ objectKey }) => bucket.delete(objectKey).catch(() => undefined)));
+  await Promise.all((stale.results ?? []).map(async ({ id, objectKey }) => {
+    try {
+      await bucket.delete(objectKey);
+      await db.prepare(`UPDATE security_engagement_artifacts SET storage_reclaimed_at = ?
+        WHERE id = ? AND state = 'revoked' AND storage_reclaimed_at IS NULL`)
+        .bind(now, id).run();
+    } catch {
+      // Keep failed cleanup counted against the engagement storage quota.
+    }
+  }));
   const count = await db.prepare(`SELECT COUNT(*) AS total FROM security_engagement_artifacts
-    WHERE engagement_id = ? AND state != 'revoked'`).bind(options.engagementId).first<{ total: number }>();
+    WHERE engagement_id = ? AND storage_reclaimed_at IS NULL`).bind(options.engagementId).first<{ total: number }>();
   if (Number(count?.total ?? 0) >= 50) throw new HttpProblem(429, "artifact_limit_reached", "This engagement has reached its 50-file evidence limit.");
   const storedBytes = await db.prepare(`SELECT COALESCE(SUM(size_bytes), 0) AS totalBytes FROM security_engagement_artifacts
-    WHERE engagement_id = ? AND state != 'revoked'`).bind(options.engagementId).first<{ totalBytes: number }>();
+    WHERE engagement_id = ? AND storage_reclaimed_at IS NULL`).bind(options.engagementId).first<{ totalBytes: number }>();
   if (Number(storedBytes?.totalBytes ?? 0) + sizeBytes > 512 * 1024 * 1024) throw new HttpProblem(429, "artifact_storage_limit_reached", "This engagement has reached its 512 MB evidence storage limit.");
   const id = crypto.randomUUID();
   const objectKey = `engagements/${options.engagementId}/${id}`;
@@ -106,6 +118,21 @@ export async function uploadEngagementArtifact(options: {
       customMetadata: { nodezunoEngagement: row.engagementId, nodezunoArtifact: row.id, nodezunoSha256: row.sha256 },
     });
     if (!result) throw new HttpProblem(409, "artifact_already_uploaded", "This upload was already received; complete verification to use it.");
+    const current = await db.prepare(`SELECT state FROM security_engagement_artifacts WHERE id = ? LIMIT 1`)
+      .bind(row.id).first<{ state: string }>();
+    if (current?.state !== "upload_pending") {
+      try {
+        await bucket.delete(row.objectKey);
+        if (current?.state === "revoked") {
+          await db.prepare(`UPDATE security_engagement_artifacts SET storage_reclaimed_at = ?
+            WHERE id = ? AND state = 'revoked' AND storage_reclaimed_at IS NULL`)
+            .bind(Date.now(), row.id).run();
+        }
+      } catch {
+        // A failed cleanup remains charged to the engagement storage quota.
+      }
+      throw new HttpProblem(409, "artifact_upload_closed", "This evidence upload was closed before storage completed.");
+    }
     return { uploaded: true, sizeBytes: result.size };
   } catch (error) {
     if (error instanceof HttpProblem) throw error;
@@ -240,6 +267,58 @@ export async function attestArtifactScan(options: { engagementId: string; artifa
   return publicArtifact({ ...row, scanStatus: input.result, scanEngine: input.engine, scanVersion: input.version, scannedSha256: input.scannedSha256, scannedAt: now });
 }
 
+export async function revokeEngagementArtifact(options: {
+  engagementId: string;
+  artifactId: string;
+  actorId: string;
+  actorType: "owner" | "admin";
+}) {
+  if (!ID.test(options.artifactId) || !ID.test(options.engagementId)) {
+    throw new HttpProblem(400, "artifact_id_invalid", "The evidence file identifier is invalid.");
+  }
+  const db = await getDatabase();
+  await limitArtifactActor("revoke", options.actorId, 40, 60 * 60_000);
+  type RevocableArtifact = { id: string; state: string; uploaded_by_account_id: string };
+  let row: RevocableArtifact | null;
+  if (options.actorType === "owner") {
+    await requireOwner(db, options.engagementId, options.actorId);
+    row = await db.prepare(`SELECT id, state, uploaded_by_account_id FROM security_engagement_artifacts
+      WHERE id = ? AND engagement_id = ? AND uploaded_by_account_id = ? LIMIT 1`)
+      .bind(options.artifactId, options.engagementId, options.actorId)
+      .first<RevocableArtifact>();
+  } else {
+    row = await db.prepare(`SELECT id, state, uploaded_by_account_id FROM security_engagement_artifacts
+      WHERE id = ? AND engagement_id = ? LIMIT 1`)
+      .bind(options.artifactId, options.engagementId)
+      .first<RevocableArtifact>();
+  }
+  if (!row) throw new HttpProblem(404, "artifact_not_found", "The evidence file was not found.");
+  if (row.state === "revoked") throw new HttpProblem(409, "artifact_already_revoked", "This evidence file has already been revoked.");
+  if (row.state !== "available") throw new HttpProblem(409, "artifact_not_revokeable", "Incomplete uploads expire automatically and cannot be revoked as verified evidence.");
+
+  const now = Date.now();
+  const actorHash = await privateHash(
+    `security-engagement-artifact-${options.actorType}`,
+    options.actorId.trim(),
+  );
+  const result = await db.batch([
+    db.prepare(`UPDATE security_engagement_artifacts SET state = 'revoked', revoked_at = ?
+      WHERE id = ? AND engagement_id = ? AND state = 'available'`)
+      .bind(now, row.id, options.engagementId),
+    db.prepare(`INSERT INTO security_engagement_artifact_events
+      (id, artifact_id, event_type, actor_account_hash, detail_json, created_at)
+      SELECT ?, ?, ?, ?, ?, ? WHERE changes() = 1`)
+      .bind(
+        crypto.randomUUID(), row.id, `${options.actorType}_revoked`, actorHash,
+        JSON.stringify({ priorState: row.state }), now,
+      ),
+  ]);
+  if (Number(result[0]?.meta?.changes ?? 0) !== 1) {
+    throw new HttpProblem(409, "artifact_state_conflict", "The evidence file changed while access was being revoked.");
+  }
+  return { id: row.id, state: "revoked", revokedAt: new Date(now).toISOString() };
+}
+
 async function requireOwner(db: D1Database, engagementId: string, accountId: string) {
   if (!ID.test(engagementId)) throw new HttpProblem(400, "engagement_id_invalid", "The engagement identifier is invalid.");
   const row = await db.prepare(`SELECT e.status FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
@@ -274,7 +353,7 @@ function validateManifest(value: unknown) {
   if (!NAME.test(fileName) || !TYPES.has(contentType) || !Number.isSafeInteger(sizeBytes) || Number(sizeBytes) < 1 || Number(sizeBytes) > MAX_ENGAGEMENT_ARTIFACT_BYTES || !SHA.test(sha256)) throw new HttpProblem(422, "artifact_invalid", "Choose a PDF, ZIP, JSON, or plain text file under 90 MB with a SHA-256 checksum.");
   return { fileName, contentType, sizeBytes: Number(sizeBytes), sha256 };
 }
-function publicArtifact(row: Artifact) { return { id: row.id, fileName: row.fileName, contentType: row.contentType, sizeBytes: row.sizeBytes, sha256: row.sha256, state: row.state, scanStatus: row.scanStatus, scanEngine: row.scanEngine, scanVersion: row.scanVersion, scannedAt: row.scannedAt ? new Date(row.scannedAt).toISOString() : null, createdAt: new Date(row.createdAt).toISOString(), uploadedAt: row.uploadedAt ? new Date(row.uploadedAt).toISOString() : null }; }
+function publicArtifact(row: Artifact) { return { id: row.id, fileName: row.fileName, contentType: row.contentType, sizeBytes: row.sizeBytes, sha256: row.sha256, state: row.state, scanStatus: row.scanStatus, scanEngine: row.scanEngine, scanVersion: row.scanVersion, scannedAt: row.scannedAt ? new Date(row.scannedAt).toISOString() : null, createdAt: new Date(row.createdAt).toISOString(), uploadedAt: row.uploadedAt ? new Date(row.uploadedAt).toISOString() : null, revokedAt: row.revokedAt ? new Date(row.revokedAt).toISOString() : null }; }
 function requireCleanScan(row: Artifact) {
   if (row.scanStatus !== "clean" || row.scannedSha256 !== row.sha256) throw new HttpProblem(423, "artifact_quarantined", "This evidence file is unavailable until an administrator records a clean scan result for its exact SHA-256.");
 }
