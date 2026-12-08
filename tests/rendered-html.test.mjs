@@ -190,7 +190,7 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
   assert.match(securityText, /Canonical: https:\/\/nodezuno\.com\/\.well-known\/security\.txt/);
 
   assert.equal(sitemap.status, 200);
-  assert.match(await sitemap.text(), /https:\/\/nodezuno\.com\/research/);
+  assert.ok((await sitemap.text()).includes("https://nodezuno.com/research"));
 });
 
 test("about page presents the founder and current cybersecurity mission", async () => {
