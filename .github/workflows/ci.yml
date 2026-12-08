@@ -84,16 +84,22 @@ jobs:
       - name: Exercise the local customer journey
         shell: bash
         run: |
-          printf '%s\n' \
-            'RATE_LIMIT_SECRET=ci-rate-limit-7c4e91b2f8a563d09e17c42b' \
-            'BETTER_AUTH_SECRET=ci-auth-secret-6e2b94f1c8073a5d29e14f68' \
-            'REVIEW_CAPABILITY_SECRET=ci-review-capability-f43a0de76b9512c8e6d70a24' \
-            'BETTER_AUTH_URL=http://127.0.0.1:3000' \
-            'NODEZUNO_LOCAL_PREVIEW=true' \
-            'NODEZUNO_ADMIN_EMAILS=info@nodezuno.com' \
-            'NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY=true' \
-            > .dev.vars
-          pnpm run dev --hostname 127.0.0.1 --port 3000 > /tmp/nodezuno-dev.log 2>&1 &
+          export NODEZUNO_DATABASE_DRIVER=sqlite
+          export NODEZUNO_SQLITE_PATH=/tmp/nodezuno-ci.sqlite
+          export RATE_LIMIT_SECRET=ci-rate-limit-7c4e91b2f8a563d09e17c42b
+          export BETTER_AUTH_SECRET=ci-auth-secret-6e2b94f1c8073a5d29e14f68
+          export REVIEW_CAPABILITY_SECRET=ci-review-capability-f43a0de76b9512c8e6d70a24
+          export NODEZUNO_DOMAIN=localhost
+          export PUBLIC_ORIGIN=http://localhost:3000
+          export BETTER_AUTH_URL=http://localhost:3000
+          export NODEZUNO_LOCAL_PREVIEW=true
+          export NODEZUNO_INGRESS_MODE=direct
+          export NODEZUNO_ADMIN_EMAILS=info@nodezuno.com
+          export NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY=true
+          export HOSTNAME=127.0.0.1
+          export PORT=3000
+          pnpm run db:migrate:container
+          pnpm run start:container > /tmp/nodezuno-dev.log 2>&1 &
           server_pid=$!
           cleanup() {
             kill "$server_pid" 2>/dev/null || true
@@ -104,7 +110,7 @@ jobs:
             ready_status="$(curl --silent --show-error --max-time 2 \
               --output /tmp/nodezuno-ready.json \
               --write-out '%{http_code}' \
-              http://127.0.0.1:3000/api/v1/ready || true)"
+              http://localhost:3000/api/v1/ready || true)"
             if [ "$ready_status" = "200" ]; then
               break
             fi
@@ -122,8 +128,8 @@ jobs:
             fi
             sleep 1
           done
-          pnpm run smoke:links -- http://127.0.0.1:3000
-          pnpm run smoke:auth -- http://127.0.0.1:3000
+          pnpm run smoke:links -- http://localhost:3000
+          pnpm run smoke:auth -- http://localhost:3000
           pnpm run smoke:local
 
   image:

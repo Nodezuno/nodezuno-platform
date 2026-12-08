@@ -289,7 +289,7 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
         databaseConnection &&
         ingressBoundary &&
         accessIdentity &&
-        notificationDelivery &&
+        (notificationDelivery || process.env.NODEZUNO_LOCAL_PREVIEW === "true") &&
         (process.env.NODEZUNO_LOCAL_PREVIEW === "true" || deliverableStorage) &&
         (process.env.NODEZUNO_PUBLIC_INDEXING !== "true" ||
           process.env.NODEZUNO_LEGAL_LAUNCH_APPROVED === "true") &&
