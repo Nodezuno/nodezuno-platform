@@ -5,8 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0041`. Production remains on
-`0035` until a separately reviewed release applies `0036` through `0041`.
+**Current repository sequence:** `0000` through `0043`. Production remains on
+`0035` until a separately reviewed release applies `0036` through `0043`.
 
 ## One migration authority
 
@@ -48,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0041` before the first application
+A new database can apply `0000` through `0043` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 

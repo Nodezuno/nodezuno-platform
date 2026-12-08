@@ -640,6 +640,15 @@ export const securityDisclosureEvents = sqliteTable(
   ],
 );
 
+export const securityDisclosureStorageUsage = sqliteTable(
+  "security_disclosure_storage_usage",
+  { id: integer("id").primaryKey(), reservedBytes: integer("reserved_bytes").notNull() },
+  (table) => [
+    check("security_disclosure_storage_usage_singleton_check", sql`${table.id} = 1`),
+    check("security_disclosure_storage_usage_bytes_check", sql`${table.reservedBytes} BETWEEN 0 AND 64000000`),
+  ],
+);
+
 export const rateLimitWindows = sqliteTable(
   "rate_limit_windows",
   {

@@ -87,6 +87,7 @@ const requiredReleaseFiles = [
   "drizzle/0040_r2_free_tier_storage_budget.sql",
   "drizzle/0041_r2_free_tier_operation_budget.sql",
   "drizzle/0042_confidential_security_disclosures.sql",
+  "drizzle/0043_disclosure_free_tier_storage_budget.sql",
   "worker/threat-intelligence.ts",
   "lib/security-intelligence-scope.ts",
   "lib/server/security-intelligence.ts",

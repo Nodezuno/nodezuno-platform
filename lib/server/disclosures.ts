@@ -50,6 +50,17 @@ async function reporterHash(accountId: string) {
   return privateHash("security-disclosure-reporter", accountId);
 }
 
+async function disclosureStorageWrite<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("disclosure storage budget exceeded")) {
+      throw new HttpProblem(429, "disclosure_storage_budget_reached", "Confidential disclosure storage is at its free-tier limit. New reports and updates are temporarily unavailable.");
+    }
+    throw error;
+  }
+}
+
 const selectColumns = `id, reporter_hash AS reporterHash, title, ecosystem, affected_asset AS affectedAsset,
   summary, impact, reproduction_steps AS reproductionSteps, state, idempotency_key AS idempotencyKey,
   request_hash AS requestHash, created_at AS createdAt, updated_at AS updatedAt`;
@@ -62,7 +73,7 @@ export async function createSecurityDisclosure(options: { accountId: string; ide
   const requestHash = await sha256Hex(stableStringify(input));
   const id = crypto.randomUUID();
   const now = Date.now();
-  await database.batch([
+  await disclosureStorageWrite(() => database.batch([
     database.prepare(`INSERT OR IGNORE INTO security_disclosures
       (id, reporter_hash, title, ecosystem, affected_asset, summary, impact, reproduction_steps,
        state, idempotency_key, request_hash, created_at, updated_at)
@@ -72,7 +83,7 @@ export async function createSecurityDisclosure(options: { accountId: string; ide
     database.prepare(`INSERT INTO security_disclosure_events (id, disclosure_id, actor_type, actor_hash, event_type, detail_json, created_at)
       SELECT ?, id, 'reporter', ?, 'disclosure.submitted', ?, ? FROM security_disclosures WHERE id = ?`)
       .bind(crypto.randomUUID(), ownerHash, JSON.stringify({ contentHash: requestHash }), now, id),
-  ]);
+  ]));
   const inserted = await database.prepare(`SELECT ${selectColumns} FROM security_disclosures WHERE id = ? LIMIT 1`).bind(id).first<DisclosureRow>();
   if (inserted) {
     return { disclosure: disclosureFromRow(inserted), replayed: false };
@@ -138,7 +149,7 @@ export async function addDisclosureMessage(options: { id: string; actorType: "re
   await consumeRateLimit({ scope: `disclosure:message:${options.actorType}`, subjectHash: rateSubject, limit: 20, windowMs: 60 * 60 * 1000, database });
   const messageId = crypto.randomUUID();
   const now = Date.now();
-  await database.batch([
+  await disclosureStorageWrite(() => database.batch([
     database.prepare(`INSERT INTO security_disclosure_messages (id, disclosure_id, actor_type, actor_hash, body, created_at)
       SELECT ?, id, ?, ?, ?, ? FROM security_disclosures WHERE id = ? AND state NOT IN ('closed','declined')${ownerHash ? " AND reporter_hash = ?" : ""}`)
       .bind(...(ownerHash ? [messageId, options.actorType, authorHash, content, now, options.id, ownerHash] : [messageId, options.actorType, authorHash, content, now, options.id])),
@@ -146,7 +157,7 @@ export async function addDisclosureMessage(options: { id: string; actorType: "re
       SELECT ?, id, ?, ?, 'disclosure.message_added', ?, ? FROM security_disclosures WHERE id = ? AND state NOT IN ('closed','declined')`)
       .bind(crypto.randomUUID(), options.actorType, authorHash, JSON.stringify({ messageId }), now, options.id),
     database.prepare(`UPDATE security_disclosures SET updated_at = ? WHERE id = ? AND state NOT IN ('closed','declined')`).bind(now, options.id),
-  ]);
+  ]));
   const inserted = await database.prepare(`SELECT id, actor_type AS actorType, body, created_at AS createdAt FROM security_disclosure_messages WHERE id = ? LIMIT 1`)
     .bind(messageId).first<MessageRow>();
   if (!inserted) throw new HttpProblem(409, "disclosure_closed", "This disclosure is closed to new messages.");
@@ -168,7 +179,7 @@ export async function transitionSecurityDisclosure(options: { id: string; actorH
   const now = Date.now();
   const messageId = crypto.randomUUID();
   const actorHash = await privateHash("security-disclosure-admin", options.actorHash);
-  await database.batch([
+  await disclosureStorageWrite(() => database.batch([
     database.prepare(`UPDATE security_disclosures SET state = ?, updated_at = ? WHERE id = ? AND state = ?`).bind(next, now, options.id, current.state),
     database.prepare(`INSERT INTO security_disclosure_messages (id, disclosure_id, actor_type, actor_hash, body, created_at)
       SELECT ?, id, 'admin', ?, ?, ? FROM security_disclosures WHERE id = ? AND state = ?`)
@@ -176,6 +187,6 @@ export async function transitionSecurityDisclosure(options: { id: string; actorH
     database.prepare(`INSERT INTO security_disclosure_events (id, disclosure_id, actor_type, actor_hash, event_type, detail_json, created_at)
       SELECT ?, id, 'admin', ?, 'disclosure.state_changed', ?, ? FROM security_disclosures WHERE id = ? AND state = ?`)
       .bind(crypto.randomUUID(), actorHash, JSON.stringify({ from: current.state, to: next, messageId }), now, options.id, next),
-  ]);
+  ]));
   return getAdminDisclosure(options.id);
 }

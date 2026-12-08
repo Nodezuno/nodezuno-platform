@@ -66,7 +66,13 @@ test("wallet-owned disclosure cases are private, idempotent, moderated, and appe
     const eventId = after.prepare("SELECT id FROM security_disclosure_events WHERE disclosure_id = ? LIMIT 1").get(created.disclosure.id).id;
     assert.throws(() => after.prepare("UPDATE security_disclosure_messages SET body = 'rewritten' WHERE id = ?").run(messageId), /immutable/);
     assert.throws(() => after.prepare("DELETE FROM security_disclosure_events WHERE id = ?").run(eventId), /immutable/);
+    after.prepare("UPDATE security_disclosure_storage_usage SET reserved_bytes = 64000000 WHERE id = 1").run();
     after.close();
+    await assert.rejects(
+      createSecurityDisclosure({ accountId: stranger, idempotencyKey: "disclosure-request-key-budget", body: report }),
+      (error) => error?.status === 429 && error?.code === "disclosure_storage_budget_reached",
+    );
+    assert.deepEqual(await listCustomerDisclosures(stranger), []);
     assert.equal((await getAdminDisclosure(created.disclosure.id)).messages.length, 4);
   } finally {
     closeSqliteDatabase(pathname);
