@@ -135,10 +135,11 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /5,000 Class A and 50,000 Class B operations/);
   assert.match(
     releaseGuide,
-    /D1 contained\s+53 application tables and all 36 repository migrations\s+\(`0000` through\s+`0035`\) in its migration ledger/,
+    /D1 now records migrations `0000`\s+through `0044`, has 64 application tables, and measures 1,335,296 bytes/,
   );
   assert.match(releaseGuide, /Contact intake and outbound messaging are unavailable/);
   assert.match(releaseGuide, /seven-day\s+recovery window/);
+  assert.match(releaseGuide, /Public routing remains BLOCKED/);
   assert.match(localConfig, /"database_name": "nodezuno-local"/);
   assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
 });
