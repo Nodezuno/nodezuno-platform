@@ -28,7 +28,7 @@ if (!source) process.exit(4);
 const sourceText = readFileSync(path.join(source,"contracts","Vault.sol"),"utf8");
 writeFileSync(process.env.NODEZUNO_TEST_STAGED_SOURCE, sourceText);
 process.stdout.write(JSON.stringify({version:"1.188.0",errors:[],results:[{
-  check_id:"nodezuno.solidity.tx-origin-review",
+  check_id:"var.folders.untrusted.temporary.solidity-review.nodezuno.solidity.tx-origin-review",
   path:"/target/contracts/Vault.sol",
   start:{line:7,col:17},
   extra:{severity:"WARNING",message:"Manual review candidate.",lines:sourceText,metadata:{nodezuno_category:"authorization",nodezuno_confidence:"low",nodezuno_kind:"manual_review_candidate"}}
@@ -86,11 +86,13 @@ test("isolated Solidity runner confines input and omits source text from output"
     assert.equal(report.status, "complete");
     assert.equal(report.candidates.length, 1);
     assert.equal(report.candidates[0].file, "contracts/Vault.sol");
+    assert.equal(report.candidates[0].ruleId, "nodezuno.solidity.tx-origin-review");
     assert.equal(report.candidates[0].kind, "manual_review_candidate");
     assert.equal(report.coverage.networkAccess, false);
     assert.equal(report.coverage.customerSourceExecuted, false);
     assert.ok(report.coverage.excludedEntries >= 2);
     assert.doesNotMatch(reportText, /PRIVATE_(?:SOURCE|ENV|SYMLINK)_SENTINEL/);
+    assert.doesNotMatch(reportText, /var\.folders\.untrusted\.temporary/);
     assert.doesNotMatch(reportText, /sourceText|lines/);
     assert.equal((await stat(outputPath)).mode & 0o777, 0o600);
 
