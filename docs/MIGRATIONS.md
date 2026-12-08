@@ -5,8 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0036`. Production remains on
-`0035` until a separately approved release applies `0036`.
+**Current repository sequence:** `0000` through `0037`. Production remains on
+`0035` until a separately reviewed release applies `0036` and `0037`.
 
 ## One migration authority
 
@@ -48,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0036` before the first application
+A new database can apply `0000` through `0037` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -128,12 +128,8 @@ private vulnerability records and immutable review events. Both are additive;
 `0031_security_reports.sql` adds versioned private reports, independent approval,
 and immutable customer publication consent records. `0032_security_engagement_artifacts.sql`
 adds owner-scoped artifact manifests, private-object identities, quota guards,
-and immutable transfer events. `0037_artifact_scan_quarantine.sql` adds a
-pending-by-default scan state and operator attestation evidence. Existing
-artifacts remain quarantined until an administrator records a result for the
-exact stored SHA-256. This migration does not install or claim an automated
-malware scanner. These migrations are additive and preserve all historical
-order and payment tables and evidence.
+and immutable transfer events. These migrations are additive and preserve all
+historical order and payment tables and evidence.
 
 ## Security and identity migrations 0033 through 0035
 
@@ -153,6 +149,14 @@ normalized advisory fields. A source-reviewed classification is not an
 independent confidence assessment. The scheduled Worker and public feed do not
 inspect customer dependency manifests or monitor chain activity. The migration
 is additive and retains existing account, engagement, and financial records.
+
+## Artifact quarantine migration 0037
+
+`0037_artifact_scan_quarantine.sql` adds a pending-by-default scan state and
+operator attestation evidence. Existing artifacts remain quarantined until an
+administrator records a result for the exact stored SHA-256. This migration
+does not install or claim an automated malware scanner. It is additive and
+preserves historical order, payment, and engagement evidence.
 
 ## Release verification
 
