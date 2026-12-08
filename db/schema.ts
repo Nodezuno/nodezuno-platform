@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -559,6 +560,21 @@ export const r2StorageBudgetUsage = sqliteTable(
   (table) => [
     check("r2_storage_budget_usage_singleton_check", sql`${table.id} = 1`),
     check("r2_storage_budget_usage_bytes_check", sql`${table.reservedBytes} >= 0`),
+  ],
+);
+
+export const r2OperationBudgetCounters = sqliteTable(
+  "r2_operation_budget_counters",
+  {
+    operationClass: text("operation_class").notNull(),
+    dayUtc: text("day_utc").notNull(),
+    usedCount: integer("used_count").notNull(),
+  },
+  (table) => [
+    check("r2_operation_budget_class_check", sql`${table.operationClass} IN ('class_a','class_b')`),
+    check("r2_operation_budget_day_check", sql`${table.dayUtc} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),
+    check("r2_operation_budget_used_count_check", sql`${table.usedCount} BETWEEN 1 AND 50000`),
+    primaryKey({ columns: [table.operationClass, table.dayUtc] }),
   ],
 );
 

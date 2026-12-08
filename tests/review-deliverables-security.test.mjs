@@ -136,6 +136,8 @@ test("review deliverables stay private and pinned to verified R2 content", async
       const uploaded = await upload();
       assert.deepEqual(uploaded, { uploaded: true, sizeBytes: CONTENT.byteLength });
       assert.equal(bucket.objects.size, 1);
+      assert.equal(await database.prepare(`SELECT used_count FROM r2_operation_budget_counters
+        WHERE operation_class = 'class_a' AND day_utc = ?`).bind(new Date().toISOString().slice(0, 10)).first("used_count"), 1);
       await assertHttpProblem(upload(), 409, "deliverable_already_uploaded");
       assert.equal(bucket.objects.size, 1);
     });
@@ -177,6 +179,9 @@ test("review deliverables stay private and pinned to verified R2 content", async
       assert.equal(stored.state, "available");
       assert.equal(stored.storageEtag, object.etag);
       assert.equal(stored.storageVersionId, object.version);
+      assert.equal(await database.prepare(`SELECT used_count FROM r2_operation_budget_counters
+        WHERE operation_class = 'class_b' AND day_utc = ?`).bind(new Date().toISOString().slice(0, 10)).first("used_count"), 2,
+      "both failed and successful R2 metadata reads are charged conservatively");
     });
 
     await t.test("downloads only the released exact object and rejects identity drift", async () => {

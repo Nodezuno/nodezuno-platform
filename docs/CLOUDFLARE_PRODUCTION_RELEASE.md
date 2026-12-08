@@ -51,11 +51,11 @@ ready. Keep the public route disabled until those items are verified and the
 release owner records the evidence.
 
 The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
-`0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`, and
-`0039_research_publication_workflow.sql`, and
-`0040_r2_free_tier_storage_budget.sql`. Verify the isolated local D1 migration
-state before release; production remains at `0035` with five migrations
-pending.
+`0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`,
+`0039_research_publication_workflow.sql`, `0040_r2_free_tier_storage_budget.sql`,
+and `0041_r2_free_tier_operation_budget.sql`. Verify the isolated local D1
+migration state before release; production remains at `0035` with six
+migrations pending.
 Do not deploy this candidate until those exact SQL files are reviewed and a new
 encrypted pre-migration export has been created and verified outside the
 repository.
@@ -256,10 +256,12 @@ operations, and 10 million Class B operations per month; usage beyond those
 allowances is billable. Migration `0040` adds a D1 reservation ledger with an
 8,000,000,000-byte cap across Nodezuno-managed evidence and deliverables. It
 counts pending and retained objects until deletion succeeds. It is not live
-until that migration is applied, and it does not meter R2 Class A/B operations
-or usage from other account workloads. Keep customer uploads disabled until
-the migration, operation stop controls, and account-wide usage monitoring are
-verified. Never use R2 Infrequent Access. Workers Free Observability stops ingestion
+until that migration is applied. Migration `0041` adds daily application caps
+of 5,000 Class A and 50,000 Class B operations, below the monthly free
+allowances even across a 31-day month. Both controls are fail-closed in the
+Worker. They do not count activity outside Nodezuno's Worker paths. Keep
+customer uploads disabled until both migrations and an account-wide usage
+review are complete. Never use R2 Infrequent Access. Workers Free Observability stops ingestion
 at its 0.5 GB/day free allowance. The Cloudflare billing-usage API was not
 available to this connected credential, so inspect the Cloudflare dashboard for
 account-wide billable usage before each release. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [Observability pricing](https://developers.cloudflare.com/observability/pricing/)

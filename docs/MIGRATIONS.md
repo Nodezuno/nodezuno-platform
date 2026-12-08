@@ -5,8 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0040`. Production remains on
-`0035` until a separately reviewed release applies `0036` through `0040`.
+**Current repository sequence:** `0000` through `0041`. Production remains on
+`0035` until a separately reviewed release applies `0036` through `0041`.
 
 ## One migration authority
 
@@ -48,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0040` before the first application
+A new database can apply `0000` through `0041` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -181,10 +181,20 @@ from legacy review deliverables and Web3 engagement evidence, then reserves
 new object bytes transactionally in D1. The hard application cap is 8,000,000,000
 bytes, leaving headroom below Cloudflare R2 Standard's 10 GB-month included
 storage. Reservations count pending, retained, and revoked objects until
-successful deletion is recorded. The migration does not meter R2 Class A/B
-operations or usage from other account workloads; keep uploads disabled until
-those account-wide free-tier controls and dashboard stop procedures are in
-place.
+successful deletion is recorded. Migration `0041` adds conservative daily
+operation caps; the storage migration alone does not meter R2 operations or
+other account usage.
+
+## R2 free-tier operation budget migration 0041
+
+`0041_r2_free_tier_operation_budget.sql` creates UTC-day counters for R2
+Class A and Class B operations. Runtime code reserves one counter unit before
+each put/delete (Class A) and head/get (Class B); reaching the daily cap blocks
+the request before it reaches R2. The limits of 5,000 Class A and 50,000 Class B
+per day remain below the monthly included 1 million and 10 million operation
+allowances, respectively, even across a 31-day month. The counters cover
+Nodezuno's Worker paths only, so account-wide usage still requires dashboard
+review before uploads are enabled.
 
 ## Release verification
 

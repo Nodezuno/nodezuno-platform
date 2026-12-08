@@ -131,7 +131,8 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(freeTierGuide, new RegExp(productionDatabaseId));
   assert.match(releaseGuide, /0040_r2_free_tier_storage_budget\.sql/);
   assert.match(releaseGuide, /8,000,000,000-byte cap/);
-  assert.match(releaseGuide, /does not meter R2 Class A\/B operations/);
+  assert.match(releaseGuide, /0041_r2_free_tier_operation_budget\.sql/);
+  assert.match(releaseGuide, /5,000 Class A and 50,000 Class B operations/);
   assert.match(
     releaseGuide,
     /D1 contained\s+53 application tables and all 36 repository migrations\s+\(`0000` through\s+`0035`\) in its migration ledger/,

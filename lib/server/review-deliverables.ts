@@ -1,5 +1,6 @@
 import { getDatabase } from "./database-binding.ts";
 import { HttpProblem } from "./http.ts";
+import { consumeR2Operation } from "./r2-budget.ts";
 
 const DELIVERABLE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -79,6 +80,7 @@ export async function createReviewDeliverableUpload(options: {
       AND created_at <= ?`).bind(now, order.id, input.kind, now - 30 * 60_000).run();
   await Promise.all((staleUploads.results ?? []).map(async ({ id, objectKey }) => {
     try {
+      await consumeR2Operation("class_a");
       await bucket.delete(objectKey);
       await db.prepare(`UPDATE review_deliverables SET storage_reclaimed_at = ?
         WHERE id = ? AND state = 'revoked' AND storage_reclaimed_at IS NULL`)
@@ -200,6 +202,7 @@ export async function uploadReviewDeliverableBytes(options: {
   }
 
   try {
+    await consumeR2Operation("class_a");
     const object = await bucket.put(row.objectKey, options.body, {
       sha256: hexToBytes(row.sha256),
       onlyIf: { etagDoesNotMatch: "*" },
@@ -246,8 +249,10 @@ export async function finalizeReviewDeliverableUpload(options: {
 
   let object;
   try {
+    await consumeR2Operation("class_b");
     object = await bucket.head(row.objectKey);
-  } catch {
+  } catch (error) {
+    if (error instanceof HttpProblem) throw error;
     throw new HttpProblem(503, "deliverable_storage_unavailable", "Secure deliverable storage is temporarily unavailable.");
   }
   const checksum = object?.checksums?.sha256
@@ -324,8 +329,10 @@ export async function signedReviewDeliverableDownload(options: {
   }
   let object;
   try {
+    await consumeR2Operation("class_b");
     object = await bucket.get(row.objectKey, { onlyIf: { etagMatches: row.storageEtag } });
-  } catch {
+  } catch (error) {
+    if (error instanceof HttpProblem) throw error;
     throw new HttpProblem(503, "deliverable_storage_unavailable", "Secure deliverable storage is temporarily unavailable.");
   }
   if (
