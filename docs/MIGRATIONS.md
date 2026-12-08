@@ -5,7 +5,7 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current sequence:** `0000` through `0027`
+**Current sequence:** `0000` through `0032`
 
 ## One migration authority
 
@@ -47,9 +47,9 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0027` before the first application
-process becomes public. This is the intended path for Nodezuno's first AWS
-deployment. Keep both controls false:
+A new database can apply `0000` through `0032` before the first application
+process becomes public. The intended production target is Cloudflare Workers,
+D1, and private R2. Keep both controls false:
 
 ```text
 NODEZUNO_ALLOW_SCHEMA_BASELINE=false
@@ -71,7 +71,7 @@ recorded cutover.
 tables. A release older than `0024` may still expect those tables, so applying
 it to an existing database can make application rollback unsafe.
 
-The standard AWS and local deployment commands refuse
+The standard Cloudflare and local deployment commands refuse
 `NODEZUNO_ALLOW_CONTRACT_MIGRATIONS=true`. On an existing database that has not
 applied `0024`, the migration runner also stops before the contract change.
 This preserves the currently running release and its data.
@@ -96,8 +96,9 @@ the following:
    contracted database. Stop services, restore the verified pre-migration
    database, verify it, and only then restore the prior application release.
 
-This repository has not been deployed to AWS yet, so the supported launch path
-is a fresh database rather than an in-place pre-`0024` production upgrade.
+The supported launch path is a fresh Cloudflare D1 database rather than an
+in-place pre-`0024` production upgrade. The production account and database are
+not currently accessible from this environment.
 
 ## Additive migration 0025
 
@@ -113,6 +114,17 @@ generated-order flow. `0027_direct_checkout_scope_correction.sql` corrects
 only unaccepted auto-converted records with missing or oversized scope and no
 payment instruction. They do not change accepted terms or existing payment
 evidence. Both are applied history and must remain byte-for-byte unchanged.
+
+## Security engagement workspace migrations 0029 through 0032
+
+`0029_security_engagement_workspaces.sql` adds private projects, scoped
+engagements, and immutable lifecycle events. `0030_security_findings.sql` adds
+private vulnerability records and immutable review events. Both are additive;
+`0031_security_reports.sql` adds versioned private reports, independent approval,
+and immutable customer publication consent records. `0032_security_engagement_artifacts.sql`
+adds owner-scoped artifact manifests, private-object identities, quota guards,
+and immutable transfer events. These migrations are additive and preserve all
+historical order and payment tables and evidence.
 
 ## Release verification
 

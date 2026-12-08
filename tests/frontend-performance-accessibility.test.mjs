@@ -12,7 +12,7 @@ const files = {
   homePage: new URL("../app/page.tsx", import.meta.url),
   layout: new URL("../app/layout.tsx", import.meta.url),
   manifest: new URL("../dist/client/.vite/manifest.json", import.meta.url),
-  openGraph: new URL("../public/og.png", import.meta.url),
+  openGraph: new URL("../public/og-cybersecurity.png", import.meta.url),
   pressKit: new URL("../components/press-kit-experience.tsx", import.meta.url),
   publicNavigation: new URL("../lib/public-navigation.ts", import.meta.url),
   styles: new URL("../app/globals.css", import.meta.url),
@@ -49,8 +49,8 @@ test("public client entries receive the focused catalog from server components",
     /<SiteHeaderNavigation[\s\S]+key=\{pathname\}[\s\S]+navigation=\{navigation\}/,
   );
   assert.match(header, /navigation: NavGroup\[\]/);
-  assert.match(header, /label: "Release Review", href: "\/product"/);
-  assert.match(header, /label: "How It Works", href: "\/methodology"/);
+  assert.match(header, /label: "Services", href: "\/services"/);
+  assert.match(header, /label: "Platform", href: "\/platform\/intelligence"/);
   assert.match(header, /href=\{item\.href\}/);
   assert.doesNotMatch(header, /review\/start|Start a review/);
   assert.doesNotMatch(header, /href="\/(?:console|start)"/);
@@ -63,9 +63,9 @@ test("public client entries receive the focused catalog from server components",
   assert.match(catchAll, /return <DetailPage page=\{page\} \/>/);
   assert.match(catchAll, /if \(page\.path !== path\)/);
   assert.match(catchAll, /permanentRedirect\(withSearchParams\(`\/\$\{page\.path\}`, query\)\)/);
-  assert.match(publicNavigation, /"contact\/upgrade-assurance": "\/review\/start"/);
-  assert.match(publicNavigation, /"community\/startup-program": "\/review\/start"/);
-  assert.match(publicNavigation, /"contact\/chain-launch": "\/review\/start"/);
+  assert.match(publicNavigation, /"contact\/upgrade-assurance": "\/contact\/sales"/);
+  assert.match(publicNavigation, /"community\/startup-program": "\/contact\/sales"/);
+  assert.match(publicNavigation, /"contact\/chain-launch": "\/contact\/sales"/);
 
   const manifest = JSON.parse(manifestSource);
   assert.equal(
@@ -76,12 +76,12 @@ test("public client entries receive the focused catalog from server components",
 
   for (const entryName of [
     "components/site-header.tsx",
-    "components/review-start-experience.tsx",
-    "components/review-order-experience.tsx",
   ]) {
     assert.ok(manifest[entryName], `${entryName} should remain a client entry`);
     assert.doesNotMatch(JSON.stringify(manifest[entryName]), /site-data/);
   }
+  assert.equal(manifest["components/review-order-experience.tsx"], undefined);
+  assert.equal(manifest["components/review-start-experience.tsx"], undefined);
 });
 
 test("pointer effects honor motion, input, and high-contrast preferences", async () => {

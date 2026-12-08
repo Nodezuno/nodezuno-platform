@@ -5,13 +5,10 @@ import path from "node:path";
 import test from "node:test";
 import {
   adminUpdateReviewOrder,
-  createReviewOrder,
   publicReviewOrder,
   exchangeReviewAccess,
-  reviewCreateRequestHash,
-  reviewEmailHash,
-  validateReviewOrderPayload,
 } from "../lib/server/review-commerce.ts";
+import { privateHash, reviewCapabilityHash } from "../lib/server/crypto.ts";
 import {
   createStablecoinPaymentIntent,
   normalizeTelegramUsername,
@@ -597,41 +594,49 @@ test("direct Ethereum stablecoin settlement is attributable and fail closed", as
 });
 
 async function payableOrder(label, clientOctet) {
-  const payloadResult = validateReviewOrderPayload({
-    contactName: "Sanjay Payment Tester",
-    workEmail: `${label}@example.com`,
-    company: `Payment ${label}`,
-    website: "https://example.com/",
-    teamType: "Protocol engineering team",
-    targetChain: "Ethereum",
-    auditedBaseline: "audit-v1 and commit 1111111",
-    proposedRelease: "release-v2 and commit 2222222",
-    changeSummary: "A bounded upgrade changes accounting behavior within an audited contract boundary.",
-    affectedContracts: 2,
-    changedLines: 120,
-    artifactReadyDate: "2026-09-01",
-    targetReleaseDate: "2026-09-15",
-    publicLinks: "https://github.com/example/protocol",
-    consent: true,
-    sourcePath: "/review/start?source=stablecoin-test",
-  });
-  assert.equal(payloadResult.ok, true);
   const baseRequest = paymentRequest(clientOctet);
-  const created = await createReviewOrder({
-    input: payloadResult.value,
-    request: baseRequest,
-    idempotencyKey: `stablecoin-${label}-idempotency-key-2026`,
-    requestHash: await reviewCreateRequestHash(payloadResult.value),
-    emailHash: await reviewEmailHash(payloadResult.value.workEmail),
-  });
+  const database = createSqliteDatabase(process.env.NODEZUNO_SQLITE_PATH);
+  const id = crypto.randomUUID();
+  const reference = `NZ-HIST-${id.replaceAll("-", "").slice(0, 8).toUpperCase()}`;
+  const idempotencyKey = `historical-${label}-idempotency-key-2026`;
+  const requestHash = await privateHash("test-historical-order-request", label);
+  const accessToken = await reviewCapabilityHash(
+    "review-order-capability",
+    `${idempotencyKey}\u0000${requestHash}`,
+  );
+  const accessTokenHash = await reviewCapabilityHash("review-order-access", accessToken);
+  const now = Date.now();
+  await database.prepare(`INSERT INTO review_orders (
+    id, reference, status, contact_name, work_email, email_hash, company,
+    team_type, target_chain, audited_baseline, proposed_release, change_summary,
+    affected_contracts, source_path, total_amount, deposit_amount, balance_amount,
+    currency, proposal_version, proposal_title, proposal_scope, proposal_exclusions,
+    proposal_reviewer, proposal_issued_at, proposal_expires_at, proposal_accepted_at,
+    next_action, access_token_hash, idempotency_key, request_hash, ip_hash,
+    consent_version, consented_at, created_at, updated_at, expires_at
+  ) VALUES (?, ?, 'proposal_ready', ?, ?, ?, ?, 'Historical protocol team',
+    'Ethereum', 'Accepted historical baseline', 'Accepted historical release',
+    'Historical accepted engagement record retained for payment security testing.',
+    2, '/historical-record', 750000, 375000, 375000, 'usd', 1,
+    'Historical accepted agreement', 'Historical agreement scope',
+    'Historical agreement exclusions', 'Historical reviewer', ?, ?, ?,
+    'Historical accepted agreement retained.', ?, ?, ?, ?, 'historical-test-v1',
+    ?, ?, ?, ?)`).bind(
+      id, reference, "Sanjay Payment Tester", `${label}@example.com`,
+      await privateHash("review-email", `${label}@example.com`),
+      `Historical payment ${label}`, now, now + 30 * 86400_000, now,
+      accessTokenHash, idempotencyKey, requestHash,
+      await privateHash("ip", `historical-fixture-${label}`), now, now, now,
+      now + 365 * 86400_000,
+    ).run();
   const access = await exchangeReviewAccess({
     request: baseRequest,
-    id: created.order.id,
-    accessToken: created.accessToken,
+    id,
+    accessToken,
   });
   return {
-    id: created.order.id,
-    proposalVersion: created.order.proposalVersion,
+    id,
+    proposalVersion: 1,
     request: paymentRequest(clientOctet, access.setCookie.split(";", 1)[0]),
   };
 }

@@ -15,6 +15,7 @@ import {
 const routeRoot = new URL("../app/api/v1/", import.meta.url);
 const routesOwnedByIndependentSecurityWaves = new Set([
   "account/export",
+  "[...path]",
 ]);
 
 function contract(methods, auth, options = {}) {
@@ -26,6 +27,7 @@ function contract(methods, auth, options = {}) {
     errors: options.errors ?? true,
     origin: options.origin ?? "none",
     requestId: options.requestId ?? "per-handler",
+    retired: options.retired ?? false,
   };
 }
 
@@ -40,6 +42,16 @@ const routeContracts = new Map(
       origin: "required",
     }),
     "admin/review-orders": contract(["GET"], "admin"),
+    "admin/engagements": contract(["GET"], "admin"),
+    "admin/engagements/[id]": contract(["PATCH"], "admin", { body: "json", origin: "required" }),
+    "admin/engagements/[id]/artifacts": contract(["GET"], "admin"),
+    "admin/engagements/[id]/artifacts/[artifactId]/download": contract(["GET"], "admin"),
+    "admin/findings": contract(["GET"], "admin"),
+    "admin/findings/[id]": contract(["PATCH"], "admin", { body: "json", origin: "required" }),
+    "admin/engagements/[id]/findings": contract(["POST"], "admin", { body: "json", origin: "required" }),
+    "admin/engagements/[id]/reports": contract(["POST"], "admin", { body: "json", origin: "required" }),
+    "admin/reports": contract(["GET"], "admin"),
+    "admin/reports/[id]": contract(["POST"], "admin", { origin: "required" }),
     "admin/review-orders/[id]": contract(["PATCH"], "admin", {
       body: "json",
       origin: "required",
@@ -72,9 +84,26 @@ const routeContracts = new Map(
       body: true,
       origin: "required",
     }),
+    "watchlists": contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    "watchlists/[id]": contract(["DELETE"], "account", { origin: "required" }),
+    organizations: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    "organizations/[id]/members": contract(["GET", "PATCH", "DELETE"], "account", { body: "json", origin: "required" }),
+    "organizations/[id]/invitations": contract(["POST", "DELETE"], "account", { body: "json", origin: "required" }),
+    "organization-invitations/accept": contract(["POST"], "account", { body: "json", origin: "required" }),
     "auth/providers": contract(["GET"], "public"),
     "auth/session": contract(["GET"], "public"),
     chains: contract(["GET"], "public"),
+    projects: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    engagements: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    "engagements/[id]": contract(["GET"], "account"),
+    "engagements/[id]/findings": contract(["GET"], "account"),
+    "engagements/[id]/findings/[findingId]/risk-decision": contract(["POST"], "account", { body: "json", origin: "required" }),
+    "engagements/[id]/reports": contract(["GET", "POST", "DELETE"], "account", { body: "json", origin: "required" }),
+    "engagements/[id]/artifacts": contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    "engagements/[id]/artifacts/[artifactId]/upload": contract(["PUT"], "account", { origin: "required" }),
+    "engagements/[id]/artifacts/[artifactId]/complete": contract(["POST"], "account", { origin: "required" }),
+    "engagements/[id]/artifacts/[artifactId]/download": contract(["GET"], "account"),
+    "engagements/[id]/accept": contract(["POST"], "account", { body: "json", origin: "required" }),
     health: contract(["GET"], "public"),
     live: contract(["GET"], "public", { errors: false }),
     "newsletter/subscriptions": contract(["POST"], "public", {
@@ -90,10 +119,12 @@ const routeContracts = new Map(
       origin: "required",
     }),
     ready: contract(["GET"], "public", { errors: false }),
+    "public/reports/[id]": contract(["GET"], "public"),
+    "reports/[id]/publish": contract(["POST"], "admin", { origin: "required" }),
     "review-orders": contract(["POST"], "public", {
-      body: "json",
       origin: "required",
       requestId: "observed",
+      retired: true,
     }),
     "review-orders/[id]": contract(["GET"], "review-capability", {
       requestId: "observed",
@@ -110,11 +141,11 @@ const routeContracts = new Map(
     ),
     "review-orders/[id]/payment-intents": contract(
       ["POST"],
-      "review-capability",
+      "public",
       {
-        body: "json",
         origin: "required",
         requestId: "observed",
+        retired: true,
       },
     ),
     "review-orders/[id]/payment-intents/[intentId]/claims": contract(
@@ -141,6 +172,7 @@ const routeContracts = new Map(
 
 const authenticationPatterns = {
   admin: /\brequire(?:Fresh)?AdminRequest\(request\)/,
+  account: /\baccountIdentityFromRequest\(request\)/,
   "review-capability":
     /\b(?:authorizeReviewOrder|createStablecoinPaymentIntent|submitStablecoinPaymentClaim)\(/,
 };
@@ -176,6 +208,20 @@ test("the audited v1 route inventory stays complete", async () => {
     )
     .sort();
   assert.deepEqual(discovered, [...routeContracts.keys()].sort());
+});
+
+test("unregistered v1 API paths fail closed with a no-store JSON 404", async () => {
+  const source = await readFile(
+    new URL("../app/api/v1/[...path]/route.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /status:\s*404/);
+  assert.match(source, /code:\s*"api_route_not_found"/);
+  assert.match(source, /requestIdFor\(request\)/);
+  assert.match(source, /export function GET\(request: Request\)/);
+  assert.match(source, /export function POST\(request: Request\)/);
+  assert.match(source, /export function DELETE\(request: Request\)/);
+  assert.match(source, /export function OPTIONS\(request: Request\)/);
 });
 
 test("every audited v1 route keeps its authentication and response contract", async () => {
@@ -267,6 +313,11 @@ test("every audited v1 route keeps its authentication and response contract", as
       /\b(?:apiJson|problemResponse|responseFromError|apiRedirect)\(|new Response\(/,
       `${pathname} must use a reviewed response path`,
     );
+    if (expected.retired) {
+      assert.match(source, /status: 410/);
+      assert.match(source, /This order flow is no longer available|Legacy payment instructions are unavailable/);
+      assert.doesNotMatch(source, /createReviewOrder\(|createStablecoinPaymentIntent\(/);
+    }
     if (expected.direct) {
       assert.match(source, /Cache-Control/);
       assert.match(source, /Content-Type/);

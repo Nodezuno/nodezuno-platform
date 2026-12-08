@@ -14,6 +14,14 @@ export const accountDataExportLimits = {
   sessions: 50,
   submissions: 50,
   reviewOrders: 50,
+  securityProjects: 50,
+  securityWatchlists: 100,
+  securityEngagements: 50,
+  securityEngagementEvents: 250,
+  securityEngagementArtifacts: 250,
+  securityEngagementArtifactEvents: 500,
+  securityFindings: 100,
+  securityFindingEvents: 500,
   stablecoinPaymentIntents: 100,
   stablecoinPaymentClaims: 100,
   stablecoinPaymentReconciliations: 100,
@@ -527,6 +535,86 @@ export async function buildAccountDataExport(options: {
         accountId,
         accountDataExportLimits.stablecoinPaymentConfirmations + 1,
       ),
+    database.prepare(`SELECT id, name, summary, state,
+        created_at AS createdAt, updated_at AS updatedAt
+      FROM security_projects p WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      ORDER BY created_at DESC, id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityProjects + 1),
+    database.prepare(`SELECT e.id, e.project_id AS projectId,
+        p.name AS projectName, e.service_area AS serviceArea, e.ecosystem,
+        e.scope_text AS scope, e.status,
+        e.authorization_state AS authorizationState,
+        e.authorization_statement AS authorizationStatement,
+        e.authorization_attested_at AS authorizationAttestedAt,
+        e.authorization_reviewed_at AS authorizationReviewedAt,
+        e.authorization_reviewed_by AS authorizationReviewedBy,
+        e.authorization_reference AS authorizationReference,
+        e.agreement_reviewed_at AS agreementReviewedAt,
+        e.agreement_reviewed_by AS agreementReviewedBy,
+        e.agreement_reference AS agreementReference,
+        e.quote_json AS quoteJson, e.quote_hash AS quoteHash,
+        e.quote_version AS quoteVersion, e.quote_expires_at AS quoteExpiresAt,
+        e.accepted_at AS acceptedAt, e.accepted_by_account_id AS acceptedByAccountId,
+        e.active_started_at AS activeStartedAt,
+        e.created_at AS createdAt, e.updated_at AS updatedAt
+      FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      ORDER BY e.created_at DESC, e.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityEngagements + 1),
+    database.prepare(`SELECT ev.id, ev.engagement_id AS engagementId,
+        ev.event_type AS eventType, ev.actor_email AS actorEmail,
+        ev.detail_json AS detailJson, ev.created_at AS createdAt
+      FROM security_engagement_events ev
+      JOIN security_engagements e ON e.id = ev.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityEngagementEvents + 1),
+    database.prepare(`SELECT a.id, a.engagement_id AS engagementId, a.state,
+        a.file_name AS fileName, a.content_type AS contentType, a.size_bytes AS sizeBytes,
+        a.sha256, a.created_at AS createdAt, a.uploaded_at AS uploadedAt,
+        a.revoked_at AS revokedAt
+      FROM security_engagement_artifacts a
+      JOIN security_engagements e ON e.id = a.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      ORDER BY a.created_at DESC, a.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityEngagementArtifacts + 1),
+    database.prepare(`SELECT ev.id, ev.artifact_id AS artifactId, ev.event_type AS eventType,
+        ev.created_at AS createdAt
+      FROM security_engagement_artifact_events ev
+      JOIN security_engagement_artifacts a ON a.id = ev.artifact_id
+      JOIN security_engagements e ON e.id = a.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityEngagementArtifactEvents + 1),
+    database.prepare(`SELECT f.id, f.engagement_id AS engagementId,
+        f.finding_code AS findingCode, f.title, f.weakness_id AS weaknessId,
+        f.category, f.severity, f.confidence, f.summary, f.impact,
+        f.recommendation, f.severity_rationale AS severityRationale, f.state,
+        f.created_at AS createdAt, f.updated_at AS updatedAt, f.confirmed_at AS confirmedAt,
+        f.risk_accepted_at AS riskAcceptedAt
+      FROM security_findings f
+      JOIN security_engagements e ON e.id = f.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      ORDER BY f.created_at DESC, f.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityFindings + 1),
+    database.prepare(`SELECT ev.id, ev.finding_id AS findingId,
+        ev.event_type AS eventType, ev.created_at AS createdAt
+      FROM security_finding_events ev
+      JOIN security_findings f ON f.id = ev.finding_id
+      JOIN security_engagements e ON e.id = f.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityFindingEvents + 1),
+    database.prepare(`SELECT id, label, network, target_type AS targetType,
+        target_value AS targetValue, notes, created_at AS createdAt
+      FROM security_watchlists WHERE owner_account_id = ?
+      ORDER BY created_at DESC, id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityWatchlists + 1),
   ];
   const results = await database.batch(statements);
 
@@ -570,10 +658,42 @@ export async function buildAccountDataExport(options: {
     results[9]?.results,
     accountDataExportLimits.stablecoinPaymentConfirmations,
   );
+  const securityProjects = boundedRows<Record<string, unknown>>(
+    results[10]?.results,
+    accountDataExportLimits.securityProjects,
+  );
+  const securityEngagements = boundedRows<Record<string, unknown>>(
+    results[11]?.results,
+    accountDataExportLimits.securityEngagements,
+  );
+  const securityEngagementEvents = boundedRows<Record<string, unknown>>(
+    results[12]?.results,
+    accountDataExportLimits.securityEngagementEvents,
+  );
+  const securityEngagementArtifacts = boundedRows<Record<string, unknown>>(
+    results[13]?.results,
+    accountDataExportLimits.securityEngagementArtifacts,
+  );
+  const securityEngagementArtifactEvents = boundedRows<Record<string, unknown>>(
+    results[14]?.results,
+    accountDataExportLimits.securityEngagementArtifactEvents,
+  );
+  const securityFindings = boundedRows<Record<string, unknown>>(
+    results[15]?.results,
+    accountDataExportLimits.securityFindings,
+  );
+  const securityFindingEvents = boundedRows<Record<string, unknown>>(
+    results[16]?.results,
+    accountDataExportLimits.securityFindingEvents,
+  );
+  const securityWatchlists = boundedRows<Record<string, unknown>>(
+    results[17]?.results,
+    accountDataExportLimits.securityWatchlists,
+  );
   const syntheticEmail = isSyntheticWalletEmail(email);
 
   return {
-    schemaVersion: "6",
+    schemaVersion: "10",
     exportedAt: isoTimestamp(exportedAt),
     account: {
       id: account.id,
@@ -665,6 +785,52 @@ export async function buildAccountDataExport(options: {
       createdAt: isoTimestamp(row.createdAt),
       updatedAt: isoTimestamp(row.updatedAt),
       retentionExpiresAt: isoTimestamp(row.expiresAt),
+    })),
+    securityProjects: securityProjects.rows,
+    securityWatchlists: securityWatchlists.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+    })),
+    securityEngagements: securityEngagements.rows.map((row) => ({
+      ...row,
+      quote: typeof row.quoteJson === "string" ? safelyParseJson(row.quoteJson) : null,
+      quoteJson: undefined,
+      authorizationAttestedAt: optionalIsoTimestamp(Number(row.authorizationAttestedAt)),
+      authorizationReviewedAt: row.authorizationReviewedAt === null ? null : optionalIsoTimestamp(Number(row.authorizationReviewedAt)),
+      agreementReviewedAt: row.agreementReviewedAt === null ? null : optionalIsoTimestamp(Number(row.agreementReviewedAt)),
+      quoteExpiresAt: row.quoteExpiresAt === null ? null : optionalIsoTimestamp(Number(row.quoteExpiresAt)),
+      acceptedAt: row.acceptedAt === null ? null : optionalIsoTimestamp(Number(row.acceptedAt)),
+      acceptedByAccountId: row.acceptedByAccountId,
+      activeStartedAt: row.activeStartedAt === null ? null : optionalIsoTimestamp(Number(row.activeStartedAt)),
+      createdAt: isoTimestamp(Number(row.createdAt)),
+      updatedAt: isoTimestamp(Number(row.updatedAt)),
+    })),
+    securityEngagementEvents: securityEngagementEvents.rows.map((row) => ({
+      ...row,
+      eventData: typeof row.detailJson === "string" ? safelyParseJson(row.detailJson) : {},
+      detailJson: undefined,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+    })),
+    securityEngagementArtifacts: securityEngagementArtifacts.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+      uploadedAt: row.uploadedAt === null ? null : optionalIsoTimestamp(Number(row.uploadedAt)),
+      revokedAt: row.revokedAt === null ? null : optionalIsoTimestamp(Number(row.revokedAt)),
+    })),
+    securityEngagementArtifactEvents: securityEngagementArtifactEvents.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+    })),
+    securityFindings: securityFindings.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+      updatedAt: isoTimestamp(Number(row.updatedAt)),
+      confirmedAt: row.confirmedAt === null ? null : optionalIsoTimestamp(Number(row.confirmedAt)),
+      riskAcceptedAt: row.riskAcceptedAt === null ? null : optionalIsoTimestamp(Number(row.riskAcceptedAt)),
+    })),
+    securityFindingEvents: securityFindingEvents.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
     })),
     stablecoinPaymentIntents: stablecoinPaymentIntents.rows.map((row) => ({
       id: row.id,
@@ -792,6 +958,14 @@ export async function buildAccountDataExport(options: {
         sessions: sessions.truncated,
         submissions: submissions.truncated,
         reviewOrders: reviewOrders.truncated,
+        securityProjects: securityProjects.truncated,
+        securityWatchlists: securityWatchlists.truncated,
+        securityEngagements: securityEngagements.truncated,
+        securityEngagementEvents: securityEngagementEvents.truncated,
+        securityEngagementArtifacts: securityEngagementArtifacts.truncated,
+        securityEngagementArtifactEvents: securityEngagementArtifactEvents.truncated,
+        securityFindings: securityFindings.truncated,
+        securityFindingEvents: securityFindingEvents.truncated,
         stablecoinPaymentIntents: stablecoinPaymentIntents.truncated,
         stablecoinPaymentClaims: stablecoinPaymentClaims.truncated,
         stablecoinPaymentReconciliations: stablecoinPaymentReconciliations.truncated,
@@ -885,6 +1059,10 @@ function safeInteger(value: number): number {
     );
   }
   return value;
+}
+
+function safelyParseJson(value: string): unknown {
+  try { return JSON.parse(value) as unknown; } catch { return null; }
 }
 
 function isoTimestamp(value: number): string {

@@ -66,6 +66,7 @@ test("Cloudflare bindings have one authoritative configuration source", async ()
 
   assert.deepEqual(d1Bindings, ["DB"]);
   assert.deepEqual(r2Bindings, ["DELIVERABLES"]);
+  assert.equal(wrangler.account_id, "1a0c82cb26323e2fdee1d2eac7b749c4");
   assert.equal(wrangler.workers_dev, false);
   assert.equal(wrangler.preview_urls, false);
   assert.deepEqual(wrangler.routes, [
@@ -89,6 +90,77 @@ test("Cloudflare bindings have one authoritative configuration source", async ()
     continuousIntegration,
     /wrangler deploy --dry-run --config dist\/server\/wrangler\.json/,
   );
+});
+
+test("Cloudflare releases require explicit production workflow gates", async () => {
+  const workflow = await source(".github/workflows/cloudflare-release.yml");
+  const gitWorkflow = await source("docs/GIT_WORKFLOW.md");
+  const releaseScript = await source("scripts/cloudflare-release.mjs");
+
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /type: choice[\s\S]*- bootstrap[\s\S]*- deploy/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /inputs\.confirm_bootstrap/);
+  assert.match(workflow, /inputs\.confirm_production/);
+  assert.match(workflow, /environment:[\s\S]*name: production/);
+  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(workflow, /vars\.CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(workflow, /bootstrap:cloudflare -- --confirm-bootstrap/);
+  assert.match(
+    workflow,
+    /deploy:cloudflare -- --confirm-production --acknowledge-dashboard-config/,
+  );
+  assert.doesNotMatch(workflow, /^\s+(push|pull_request):/m);
+  assert.match(gitWorkflow, /reviewers/);
+  assert.match(gitWorkflow, /D1 backup and migrations remain separate/);
+  assert.match(releaseScript, /Could not read the Cloudflare R2 bucket inventory/);
+  assert.match(releaseScript, /databaseList\.status === 0 && !bootstrap/);
+  assert.doesNotMatch(releaseScript, /Cloudflare R2 is unavailable for this account\. Enable R2/);
+});
+
+test("Cloudflare release evidence matches the verified production D1 and plan", async () => {
+  const [productionConfig, localConfig, releaseGuide, freeTierGuide] = await Promise.all([
+    source("wrangler.jsonc"),
+    source("wrangler.local.jsonc"),
+    source("docs/CLOUDFLARE_PRODUCTION_RELEASE.md"),
+    source("docs/CLOUDFLARE_FREE_TIER.md"),
+  ]);
+  const productionDatabaseId = "e3b0411c-c751-4fbb-8e81-34fd1e607ca5";
+  assert.match(productionConfig, new RegExp(productionDatabaseId));
+  assert.match(releaseGuide, new RegExp(productionDatabaseId));
+  assert.match(freeTierGuide, new RegExp(productionDatabaseId));
+  assert.match(releaseGuide, /zero applied\s+application migrations; all 34 repository migrations are pending/);
+  assert.match(releaseGuide, /seven-day recovery window/);
+  assert.match(localConfig, /"database_name": "nodezuno-local"/);
+  assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
+});
+
+test("active release docs and deployment samples use current company policy", async () => {
+  const [paymentState, containerGuide, awsArchitecture, awsCost, changelog, terraformExample, envFiles] =
+    await Promise.all([
+      source("docs/payments/STATE_MACHINE.md"),
+      source("docs/CONTAINER_DEPLOYMENT.md"),
+      source("docs/AWS_ARCHITECTURE.md"),
+      source("docs/AWS_COST_MODEL.md"),
+      source("CHANGELOG.md"),
+      source("deploy/aws/terraform/bootstrap/terraform.tfvars.example"),
+      Promise.all([
+        source(".env.example"),
+        source(".env.container.example"),
+        source(".env.production.example"),
+      ]),
+    ]);
+
+  assert.doesNotMatch(paymentState, /UPGRADE_ASSURANCE_COMMERCE|UPGRADE_ASSURANCE\.md/);
+  assert.match(paymentState, /historical compatibility documentation only/);
+  assert.match(paymentState, /New legacy fixed-price order\s+creation/);
+  assert.match(containerGuide, /canonical production profile/);
+  assert.match(awsArchitecture, /not the canonical production plan/);
+  assert.match(awsCost, /not a current Nodezuno/);
+  assert.match(changelog, /Web3 cybersecurity direction/);
+  assert.doesNotMatch(changelog, /\$7,500|\$3,750|fixed-scope service orders|five business days/i);
+  assert.match(terraformExample, /Product\s*=\s*"web3-cybersecurity"/);
+  assert.ok(envFiles.every((content) => !content.includes("docs/AWS_DEPLOYMENT.md")));
 });
 
 test("native build permissions stay version scoped and match the lockfile", async () => {
@@ -274,7 +346,7 @@ test("managed deployment fails closed and checks full readiness", async () => {
   }
   assert.match(
     continuousIntegration,
-    /pnpm run smoke:auth -- http:\/\/127\.0\.0\.1:3000/,
+    /pnpm run smoke:auth -- http:\/\/localhost:3000/,
   );
   assert.equal(
     packageJson.scripts["preflight:application"],

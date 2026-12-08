@@ -17,6 +17,9 @@ export const authUsers = sqliteTable(
     emailVerified: integer("email_verified", { mode: "boolean" })
       .notNull()
       .default(false),
+    twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
+      .notNull()
+      .default(false),
     image: text("image"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
@@ -105,6 +108,351 @@ export const submissionEvents = sqliteTable(
       table.submissionId,
       table.createdAt,
     ),
+  ],
+);
+
+export const securityOrganizations = sqliteTable(
+  "security_organizations",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    kind: text("kind").notNull().default("shared"),
+    createdByAccountId: text("created_by_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    idempotencyKey: text("idempotency_key"),
+    requestHash: text("request_hash"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check("security_organizations_kind_check", sql`${table.kind} IN ('personal','shared')`),
+    check("security_organizations_name_check", sql`length(${table.name}) BETWEEN 2 AND 160`),
+    check("security_organizations_idempotency_check", sql`(${table.idempotencyKey} IS NULL AND ${table.requestHash} IS NULL) OR (${table.kind} = 'shared' AND length(${table.idempotencyKey}) BETWEEN 16 AND 128 AND length(${table.requestHash}) = 64 AND ${table.requestHash} NOT GLOB '*[^a-f0-9]*')`),
+    uniqueIndex("security_organizations_create_idempotency_unique").on(table.createdByAccountId, table.idempotencyKey),
+    uniqueIndex("security_organizations_personal_owner_unique").on(table.createdByAccountId).where(sql`${table.kind} = 'personal'`),
+    index("security_organizations_creator_created_idx").on(table.createdByAccountId, table.createdAt),
+  ],
+);
+
+export const securityOrganizationMembers = sqliteTable(
+  "security_organization_members",
+  {
+    organizationId: text("organization_id").notNull().references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    accountId: text("account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    role: text("role").notNull(),
+    invitedByAccountId: text("invited_by_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    joinedAt: integer("joined_at").notNull(),
+  },
+  (table) => [
+    check("security_organization_members_role_check", sql`${table.role} IN ('owner','admin','member')`),
+    uniqueIndex("security_organization_members_org_account_unique").on(table.organizationId, table.accountId),
+    index("security_organization_members_account_joined_idx").on(table.accountId, table.joinedAt),
+  ],
+);
+
+export const securityOrganizationInvitations = sqliteTable(
+  "security_organization_invitations",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    tokenHash: text("token_hash").notNull(),
+    role: text("role").notNull().default("member"),
+    createdByAccountId: text("created_by_account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    acceptedAt: integer("accepted_at"),
+    acceptedByAccountId: text("accepted_by_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    revokedAt: integer("revoked_at"),
+  },
+  (table) => [
+    check("security_organization_invitations_token_check", sql`length(${table.tokenHash}) = 64 AND ${table.tokenHash} NOT GLOB '*[^a-f0-9]*'`),
+    check("security_organization_invitations_role_check", sql`${table.role} = 'member'`),
+    check("security_organization_invitations_expiry_check", sql`${table.expiresAt} > ${table.createdAt}`),
+    check("security_organization_invitations_acceptance_check", sql`(${table.acceptedAt} IS NULL AND ${table.acceptedByAccountId} IS NULL) OR (${table.acceptedAt} IS NOT NULL AND ${table.acceptedByAccountId} IS NOT NULL)`),
+    check("security_organization_invitations_revoked_check", sql`${table.revokedAt} IS NULL OR ${table.acceptedAt} IS NULL`),
+    uniqueIndex("security_organization_invitations_token_unique").on(table.tokenHash),
+    index("security_organization_invitations_active_idx").on(table.organizationId, table.expiresAt, table.acceptedAt, table.revokedAt),
+  ],
+);
+
+export const securityOrganizationEvents = sqliteTable(
+  "security_organization_events",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    actorAccountId: text("actor_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    eventType: text("event_type").notNull(),
+    detailJson: text("detail_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("security_organization_events_org_created_idx").on(table.organizationId, table.createdAt),
+  ],
+);
+
+export const securityProjects = sqliteTable(
+  "security_projects",
+  {
+    id: text("id").primaryKey(),
+    ownerAccountId: text("owner_account_id").notNull(),
+    organizationId: text("organization_id").references(
+      () => securityOrganizations.id, { onDelete: "restrict" },
+    ),
+    name: text("name").notNull(),
+    summary: text("summary").notNull(),
+    state: text("state").notNull().default("active"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_projects_owner_idempotency_unique").on(
+      table.ownerAccountId,
+      table.idempotencyKey,
+    ),
+    uniqueIndex("security_projects_org_idempotency_unique").on(
+      table.organizationId,
+      table.idempotencyKey,
+    ),
+    index("security_projects_organization_created_idx").on(
+      table.organizationId,
+      table.createdAt,
+    ),
+    index("security_projects_owner_created_idx").on(
+      table.ownerAccountId,
+      table.createdAt,
+    ),
+    index("security_projects_owner_created_idx").on(
+      table.ownerAccountId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const securityWatchlists = sqliteTable(
+  "security_watchlists",
+  {
+    id: text("id").primaryKey(),
+    ownerAccountId: text("owner_account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    label: text("label").notNull(),
+    network: text("network").notNull(),
+    targetType: text("target_type").notNull(),
+    targetValue: text("target_value").notNull(),
+    notes: text("notes").notNull().default(""),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    check("security_watchlists_target_type_check", sql`${table.targetType} IN ('address','contract','domain','transaction','project','other')`),
+    uniqueIndex("security_watchlists_owner_idempotency_unique").on(table.ownerAccountId, table.idempotencyKey),
+    uniqueIndex("security_watchlists_owner_target_unique").on(table.ownerAccountId, table.network, table.targetType, table.targetValue),
+    index("security_watchlists_owner_created_idx").on(table.ownerAccountId, table.createdAt),
+  ],
+);
+
+export const securityEngagements = sqliteTable(
+  "security_engagements",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => securityProjects.id, { onDelete: "restrict" }),
+    createdByAccountId: text("created_by_account_id").notNull(),
+    serviceArea: text("service_area").notNull(),
+    ecosystem: text("ecosystem").notNull(),
+    scopeText: text("scope_text").notNull(),
+    status: text("status").notNull().default("requested"),
+    authorizationState: text("authorization_state")
+      .notNull()
+      .default("customer_attested"),
+    authorizationStatement: text("authorization_statement").notNull(),
+    authorizationAttestedAt: integer("authorization_attested_at").notNull(),
+    authorizationReviewedAt: integer("authorization_reviewed_at"),
+    authorizationReviewedBy: text("authorization_reviewed_by"),
+    authorizationReference: text("authorization_reference"),
+    agreementReviewedAt: integer("agreement_reviewed_at"),
+    agreementReviewedBy: text("agreement_reviewed_by"),
+    agreementReference: text("agreement_reference"),
+    quoteJson: text("quote_json"),
+    quoteHash: text("quote_hash"),
+    quoteVersion: integer("quote_version").notNull().default(0),
+    quoteExpiresAt: integer("quote_expires_at"),
+    acceptedAt: integer("accepted_at"),
+    acceptedByAccountId: text("accepted_by_account_id"),
+    activeStartedAt: integer("active_started_at"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_engagements_actor_idempotency_unique").on(
+      table.createdByAccountId,
+      table.idempotencyKey,
+    ),
+    index("security_engagement_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+    index("security_engagement_status_updated_idx").on(
+      table.status,
+      table.updatedAt,
+    ),
+  ],
+);
+
+export const securityEngagementEvents = sqliteTable(
+  "security_engagement_events",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id")
+      .notNull()
+      .references(() => securityEngagements.id, { onDelete: "restrict" }),
+    eventType: text("event_type").notNull(),
+    actorAccountHash: text("actor_account_hash"),
+    actorEmail: text("actor_email"),
+    detailJson: text("detail_json").notNull().default("{}"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    index("security_engagement_events_engagement_created_idx").on(
+      table.engagementId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const securityFindings = sqliteTable(
+  "security_findings",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id").notNull().references(
+      () => securityEngagements.id, { onDelete: "restrict" },
+    ),
+    findingCode: text("finding_code").notNull(),
+    title: text("title").notNull(),
+    weaknessId: text("weakness_id").notNull().default(""),
+    category: text("category").notNull(),
+    severity: text("severity").notNull(),
+    confidence: text("confidence").notNull(),
+    summary: text("summary").notNull(),
+    impact: text("impact").notNull(),
+    recommendation: text("recommendation").notNull(),
+    severityRationale: text("severity_rationale").notNull(),
+    state: text("state").notNull().default("draft"),
+    createdBy: text("created_by").notNull(),
+    confirmedBy: text("confirmed_by"),
+    evidenceReference: text("evidence_reference"),
+    riskPreviousState: text("risk_previous_state"),
+    riskAcceptedByAccountId: text("risk_accepted_by_account_id"),
+    riskAcceptedAt: integer("risk_accepted_at"),
+    version: integer("version").notNull().default(1),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    confirmedAt: integer("confirmed_at"),
+  },
+  (table) => [
+    uniqueIndex("security_findings_engagement_code_unique").on(table.engagementId, table.findingCode),
+    index("security_findings_engagement_state_idx").on(table.engagementId, table.state, table.createdAt),
+    index("security_findings_state_updated_idx").on(table.state, table.updatedAt),
+  ],
+);
+
+export const securityFindingEvents = sqliteTable(
+  "security_finding_events",
+  {
+    id: text("id").primaryKey(),
+    findingId: text("finding_id").notNull().references(
+      () => securityFindings.id, { onDelete: "restrict" },
+    ),
+    eventType: text("event_type").notNull(),
+    actorAccountHash: text("actor_account_hash"),
+    actorEmail: text("actor_email").notNull(),
+    detailJson: text("detail_json").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("security_finding_events_finding_created_idx").on(table.findingId, table.createdAt)],
+);
+
+export const securityReports = sqliteTable(
+  "security_reports",
+  {
+    id: text("id").primaryKey(),
+    engagementId: text("engagement_id").notNull().references(
+      () => securityEngagements.id, { onDelete: "restrict" },
+    ),
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    bodyMarkdown: text("body_markdown").notNull(),
+    contentHash: text("content_hash").notNull(),
+    findingSetHash: text("finding_set_hash").notNull(),
+    state: text("state").notNull().default("draft"),
+    createdBy: text("created_by").notNull(),
+    approvedBy: text("approved_by"),
+    approvedAt: integer("approved_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_reports_engagement_version_unique").on(table.engagementId, table.version),
+    index("security_reports_engagement_state_idx").on(table.engagementId, table.state, table.version),
+  ],
+);
+
+export const securityReportEvents = sqliteTable(
+  "security_report_events",
+  {
+    id: text("id").primaryKey(),
+    reportId: text("report_id").notNull().references(
+      () => securityReports.id, { onDelete: "restrict" },
+    ),
+    eventType: text("event_type").notNull(),
+    actorAccountHash: text("actor_account_hash"),
+    actorEmail: text("actor_email").notNull(),
+    detailJson: text("detail_json").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("security_report_events_report_created_idx").on(table.reportId, table.createdAt)],
+);
+
+export const securityReportPublications = sqliteTable(
+  "security_report_publications",
+  {
+    id: text("id").primaryKey(),
+    reportId: text("report_id").notNull().references(
+      () => securityReports.id, { onDelete: "restrict" },
+    ),
+    consentedByAccountId: text("consented_by_account_id").notNull(),
+    consentedAt: integer("consented_at").notNull(),
+    publishedAt: integer("published_at"),
+    revokedAt: integer("revoked_at"),
+    state: text("state").notNull().default("consented"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_report_publications_report_unique").on(table.reportId),
+    index("security_report_publications_state_idx").on(table.state, table.publishedAt),
   ],
 );
 
@@ -470,6 +818,24 @@ export const authVerifications = sqliteTable(
     index("auth_verifications_identifier_idx").on(table.identifier),
     index("auth_verifications_expiry_idx").on(table.expiresAt),
   ],
+);
+
+export const authTwoFactors = sqliteTable(
+  "auth_two_factors",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    verified: integer("verified", { mode: "boolean" }).notNull().default(false),
+    failedVerificationCount: integer("failed_verification_count")
+      .notNull()
+      .default(0),
+    lockedUntil: integer("locked_until", { mode: "timestamp" }),
+  },
+  (table) => [index("auth_two_factors_user_idx").on(table.userId)],
 );
 
 export const authRateLimits = sqliteTable(

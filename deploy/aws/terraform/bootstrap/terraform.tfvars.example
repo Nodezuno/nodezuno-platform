@@ -12,5 +12,5 @@ route53_zone_id = ""
 
 common_tags = {
   CostCenter = "founder"
-  Product    = "upgrade-assurance"
+  Product    = "web3-cybersecurity"
 }

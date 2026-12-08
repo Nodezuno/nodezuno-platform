@@ -7,7 +7,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "nodezuno-production",
+      "database_name": "nodezuno-local",
+      // Stable local D1 state identifier. db:migrate:local always uses --local.
       "database_id": "b1215845-a19a-4233-80ea-8fb635a046f2",
       "migrations_dir": "drizzle"
     }

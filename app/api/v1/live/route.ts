@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   return apiJson(
     {
       data: {
-        service: "nodezuno-release-review",
+        service: "nodezuno-cybersecurity-platform",
         status: "alive",
         runtime: isContainerRuntime() ? "container" : "sites",
         checkedAt: new Date().toISOString(),

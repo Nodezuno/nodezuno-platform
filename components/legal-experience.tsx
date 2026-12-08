@@ -82,21 +82,21 @@ function LegalCenter() {
           </p>
         </div>
         <div>
-          <span>Current service scope</span>
+          <span>Current website scope</span>
           <p>
-            Public product information, EVM and non-EVM blockchain
-            release review intake, accounts, protected request history, consent
-            records, administrator review of submitted requests, fixed $7,500
-            proposals, direct Ethereum payment instructions, and onchain
-            verification for accepted review orders.
+            Cybersecurity information, scoped engagement enquiries, accounts,
+            protected request history, consent records, administrative
+            workflows, and private access to previously authorized records.
+            New engagements and fees require a separate written proposal.
           </p>
         </div>
         <div>
           <span>Not a current service</span>
           <p>
             Custody, transaction execution, signing, production deployment,
-            legal advice, formal verification, or a guarantee that every
-            vulnerability will be found.
+            an always-on monitoring service, a funded bug bounty, or a guarantee
+            that every vulnerability will be found. Formal verification and
+            specialist services require case-specific capability confirmation.
           </p>
         </div>
         <div>
@@ -157,9 +157,8 @@ function PrivacyDocument() {
               phrase.
             </p>
             <p>
-              Smart contract and protocol release review records store the application, status
-              history, and private-access verifier. When an accepted EVM or selected
-              non-EVM order enters the fixed $7,500 commercial flow, its records
+              Historical smart contract and protocol engagement records store the application, status
+              history, and private-access verifier. For previously accepted records, the system may
               also store the proposal, accepted terms, fixed obligation, selected
               stablecoin, official token contract, exact server-issued amount,
               recipient address, transaction hash, mandatory Telegram username,
@@ -189,11 +188,13 @@ function PrivacyDocument() {
           <div>
             <h3>Purpose and basis</h3>
             <p>
-              Data is used to respond to a requested conversation, review
-              respond to a requested conversation or release-review order,
-              handle a responsible-disclosure contact, administer account and
-              order history, authenticate accounts, preserve consent, process
-              payment claims, contact a buyer about a submitted transaction,
+              Data is used to respond to a requested conversation or security
+              engagement, qualify scope, prepare engagement-specific quote
+              terms, record customer acceptance and written authorization
+              review written authorization, handle a responsible-disclosure
+              contact, administer accounts and historical obligations,
+              authenticate accounts, preserve consent, administer retained
+              payment records and related notices,
               suppress newsletter delivery, prevent abuse, maintain security,
               and demonstrate administrative accountability.
             </p>
@@ -219,6 +220,16 @@ function PrivacyDocument() {
               message content, and necessary authentication, private review,
               or newsletter links. No advertising network or application
               analytics tracker is configured in this repository.
+            </p>
+            <p>
+              Private project workspaces may contain a project name and
+              summary, service area, ecosystem, requested scope, authorization
+              attestation, engagement-specific quote terms, acceptance state,
+              authorization-review reference, and an administrative audit
+              history. Access is restricted to the project owner and authorized
+              Nodezuno administrators. Do not submit credentials, private keys,
+              seed phrases, or confidential source code through the request
+              workflow.
             </p>
             <p>
               Review, operator, and newsletter notices use a durable
@@ -249,13 +260,22 @@ function PrivacyDocument() {
               Website submissions carry a maximum two-year expiry, disappear
               from request and admin views after expiry, and are removed during
               backend maintenance. Expired rate-limit windows are removed.
-              Customer sessions expire logically after seven days. Account,
-              provider, wallet, newsletter, and audit records do not yet have a
-              repository-owned self-service erasure workflow or complete
-              formal retention schedule. Public
-              blockchain records cannot be deleted by Nodezuno. Those controls
-              and distinctions must be documented before public commercial
-              launch.
+              You can delete a Nodezuno login from Account security. Deletion
+              removes its credentials, linked wallets, active sessions, and
+              account-linked website enquiries. Project and engagement
+              records, accepted quote terms, historical review orders, and
+              payment records may be retained as needed to respond to requests,
+              deliver work, preserve security and audit history, handle
+              disputes, or meet legal and accounting obligations. Workspace
+              ownership is detached from the deleted login, and immutable
+              customer event records retain only a one-way account fingerprint
+              rather than the login account ID. Retained workspace records are
+              not available to the deleted account after credentials are
+              removed. Historical private order links may remain usable.
+              Customer sessions expire logically after seven days. Public
+              blockchain records cannot be deleted by Nodezuno. Contact{" "}
+              <a href="mailto:info@nodezuno.com">info@nodezuno.com</a> for a
+              request about other personal data.
             </p>
           </div>
         </section>
@@ -287,11 +307,11 @@ function TermsDocument() {
         {[
           [
             "Website scope",
-            "The website provides product information, direct smart contract and protocol release review service orders for supported EVM and non-EVM ecosystems, consent records, account features, protected order history, and related administrative controls. Every service order uses the same fixed $7,500 price and Ethereum Mainnet USDC or USDT payment flow. The website does not itself provide an audit opinion, custody, transaction execution, signing, legal advice, or production deployment access.",
+            "The website provides cybersecurity information, engagement enquiries, consent records, account features, protected historical records, and related administrative controls. Submitting an enquiry does not create an engagement, authorize testing, or create a payment obligation. New work requires a written proposal and accepted terms. The website does not itself provide custody, transaction execution, signing, legal advice, or production deployment access.",
           ],
           [
-            "Fixed service order and agreement",
-            "Submitting the form creates a versioned fixed service order from the supplied details. The smart contract or protocol release review becomes active only after the buyer accepts that service order and the applicable service terms, then Sanjay manually checks and records the scheduling deposit. The service order and terms define the reviewed code and files, chain-specific method, timing, confidentiality, deliverables, payment, cancellation, refund treatment, reliance, and liability with Sanjay Sudagani, sole proprietor trading as Nodezuno. The current public checklist and whitepaper describe the standard EVM method. Website examples and whitepaper material are informational.",
+            "Engagement proposal and agreement",
+            "An enquiry is reviewed for scope, authorization, capability, conflicts, and availability. No active testing or paid work starts until a written proposal defines the target, boundaries, methods, deliverables, timing, fees, payment milestones, confidentiality, data handling, and applicable terms, and the parties accept it. Existing signed agreements continue to govern the historical work they cover.",
           ],
           [
             "Your submissions",
@@ -307,11 +327,11 @@ function TermsDocument() {
           ],
           [
             "Availability and change",
-            "Website content may change, move, or be withdrawn. The website is provided without a commercial uptime or support commitment. An unpaid service order does not start work. In the current Cloudflare deployment, work starts only after the applicable service terms are accepted and Sanjay manually checks and records the scheduling payment.",
+            "Website content may change, move, or be withdrawn. The website is provided without a commercial uptime or support commitment. An enquiry does not start work or reserve capacity. New work is subject to written scope, authorization, accepted terms, and operational readiness.",
           ],
           [
-            "Direct stablecoin settlement",
-            "Payment instructions are issued only inside an authorized review portal after the buyer accepts the fixed service order and service terms. Send only the exact server-issued amount of official USDC or USDT on Ethereum Mainnet to the displayed recipient. The buyer submits the transaction hash and Telegram username. In the current Cloudflare deployment, Sanjay checks the token, recipient, amount, and transaction status manually before recording payment. A transaction hash, screenshot, Telegram message, or block-explorer page alone does not prove payment. Automatic payment verification is off.",
+            "Historical payment records",
+            "The former fixed-price payment flow is closed to new orders and payment instructions. Existing payment evidence and accepted agreements are retained as historical financial records and remain subject to their applicable terms. Do not send funds based on old website copy or legacy order screens.",
           ],
           [
             "Refund and compliance boundary",

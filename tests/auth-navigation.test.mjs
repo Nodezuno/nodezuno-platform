@@ -45,12 +45,12 @@ test("auth entry pages default to account and preserve return_to", async () => {
   );
 });
 
-test("the account portal lists release review orders without legacy console links", async () => {
+test("the private account workspace links to current engagement requests", async () => {
   const account = await readFile(accountUrl, "utf8");
 
-  assert.match(account, /listReviewOrdersForAccount\(user\.accountId\)/);
-  assert.match(account, /href=\{`\/review\/\$\{encodeURIComponent\(order\.id\)\}`\}/);
-  assert.match(account, /Start a review/);
-  assert.match(account, /Service orders, payments, and deliverables/);
+  assert.doesNotMatch(account, /listReviewOrdersForAccount|Open service order/);
+  assert.match(account, /<SecurityWorkspace/);
+  assert.match(account, /Request an Audit/);
+  assert.match(account, /Requests and protected deliverables/);
   assert.doesNotMatch(account, /href="\/console"|Developer console|RPC/);
 });

@@ -240,59 +240,7 @@ async function hydrateMessage(
   }
 
   if (row.topic.startsWith("review.application.received.")) {
-    const order = await db.prepare(`SELECT id, reference, contact_name AS contactName,
-      work_email AS workEmail, company, target_chain AS targetChain,
-      idempotency_key AS idempotencyKey, request_hash AS requestHash,
-      access_token_hash AS accessTokenHash, created_at AS createdAt
-      FROM review_orders WHERE id = ? LIMIT 1`).bind(row.entityId).first<{
-        id: string; reference: string; contactName: string; workEmail: string;
-        company: string; targetChain: string; idempotencyKey: string;
-        requestHash: string; accessTokenHash: string; createdAt: number;
-      }>();
-    if (!order || order.reference !== payload.reference) throw permanentFailure("entity_missing");
-    const reference = safeLine(order.reference, 64);
-    const company = safeLine(order.company);
-    if (row.topic.endsWith(".operator")) {
-      if (!isOperationalEmailAddress(operator)) throw permanentFailure("operator_recipient_invalid");
-      const url = new URL("/admin#review-orders", origin).toString();
-      if (payload.action === "payment_submission_received") {
-        const claimId = String(payload.claimId ?? "");
-        if (!UUID.test(claimId)) throw permanentFailure("payment_claim_invalid");
-        const payment = await db.prepare(`SELECT
-            c.transaction_hash AS transactionHash,
-            c.telegram_username AS telegramUsername,
-            i.phase, i.asset, i.token_amount_display AS tokenAmount,
-            o.work_email AS workEmail, o.contact_name AS contactName
-          FROM review_stablecoin_payment_claims c
-          JOIN review_stablecoin_payment_intents i ON i.id = c.payment_intent_id
-          JOIN review_orders o ON o.id = i.review_order_id
-          WHERE c.id = ? AND o.id = ? AND c.state = 'manual_review'
-            AND i.state = 'manual_review' LIMIT 1`)
-          .bind(claimId, order.id).first<{
-            transactionHash: string; telegramUsername: string; phase: string;
-            asset: string; tokenAmount: string; workEmail: string; contactName: string;
-          }>();
-        if (
-          !payment || !/^0x[a-f0-9]{64}$/i.test(payment.transactionHash) ||
-          !["deposit", "balance"].includes(payment.phase) ||
-          !["USDC", "USDT"].includes(payment.asset)
-        ) throw permanentFailure("payment_claim_missing");
-        const tx = payment.transactionHash.toLowerCase();
-        const txUrl = `https://etherscan.io/tx/${tx}`;
-        return message(operator, `Manual payment check needed: ${reference}`,
-          `A customer submitted payment details. This is not verified payment evidence.\n\nReference: ${reference}\nCompany: ${company}\nCustomer: ${safeLine(payment.contactName)} <${safeEmail(payment.workEmail)}>\nPhase: ${safeLine(payment.phase)}\nClaimed amount: ${safeLine(payment.tokenAmount)} ${safeLine(payment.asset)}\nTelegram: ${safeLine(payment.telegramUsername)}\nTransaction hash: ${tx}\nEtherscan: ${txUrl}\n\nCheck the official Ethereum Mainnet token, transaction status, recipient, and exact amount yourself before contacting the customer or starting work.\n\nOpen the restricted order queue: ${url}`,
-          `<p>A customer submitted payment details. <strong>This is not verified payment evidence.</strong></p><p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(company)}<br>Customer: ${escapeHtml(safeLine(payment.contactName))} &lt;${escapeHtml(safeEmail(payment.workEmail))}&gt;<br>Phase: ${escapeHtml(safeLine(payment.phase))}<br>Claimed amount: ${escapeHtml(safeLine(payment.tokenAmount))} ${escapeHtml(safeLine(payment.asset))}<br>Telegram: ${escapeHtml(safeLine(payment.telegramUsername))}<br>Transaction: <code>${escapeHtml(tx)}</code></p><p><a href="${escapeHtml(txUrl)}">Inspect on Etherscan</a></p><p>Check the official Ethereum Mainnet token, transaction status, recipient, and exact amount yourself before contacting the customer or starting work.</p><p><a href="${escapeHtml(url)}">Open the restricted order queue</a></p>`);
-      }
-      return message(operator, `New direct service order ${reference}`,
-        `A fixed-price blockchain upgrade service order was created.\n\nReference: ${reference}\nCompany: ${company}\nTarget chain: ${safeLine(order.targetChain)}\nReceived: ${new Date(order.createdAt).toISOString()}\n\nOpen the restricted service order queue: ${url}`,
-        `<p>A fixed-price blockchain upgrade service order was created.</p><p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(company)}<br>Target chain: ${escapeHtml(safeLine(order.targetChain))}</p><p><a href="${escapeHtml(url)}">Open the restricted service order queue</a></p>`);
-    }
-    const email = safeEmail(order.workEmail);
-    const capability = await privateReviewCapability(order);
-    const trackingUrl = new URL(`/review/${encodeURIComponent(order.id)}#access=${encodeURIComponent(capability)}`, origin).toString();
-    return message(email, `Your service order: ${reference}`,
-      `Hello ${safeLine(order.contactName)},\n\nYour private blockchain upgrade service-order page for ${company} is ready. Reference: ${reference}. Open the secure page for the current order status, scope, service terms, payment details, and next step.\n\nOpen your private service order: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Upgrade Assurance`,
-      `<p>Hello ${escapeHtml(safeLine(order.contactName))},</p><p>Your private service-order page for ${escapeHtml(company)} is ready. Reference: <strong>${escapeHtml(reference)}</strong>.</p><p><a href="${escapeHtml(trackingUrl)}">Open your private service order</a></p><p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`);
+    throw permanentFailure("historical_order_notifications_disabled");
   }
 
   if (row.topic === "review.lifecycle.buyer") {
@@ -309,9 +257,13 @@ async function hydrateMessage(
     const trackingUrl = new URL(`/review/${encodeURIComponent(order.id)}#access=${encodeURIComponent(capability)}`, origin).toString();
     const reference = safeLine(order.reference, 64);
     const name = safeLine(order.contactName);
+    if (!["deposit_verified", "balance_verified", "payment_reconciled", "payment_manually_confirmed"].includes(String(payload.action))) {
+      return message(email, `Historical record update: ${reference}`,
+        `Hello ${name},\n\nA preserved historical record has an administrative update. It does not create or modify a current service offer.\n\nReference: ${reference}\nCompany: ${safeLine(order.company)}\n\nOpen the private historical record: ${trackingUrl}\n\nNodezuno Cybersecurity`,
+        `<p>Hello ${escapeHtml(name)},</p><p>A preserved historical record has an administrative update. It does not create or modify a current service offer.</p><p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(safeLine(order.company))}</p><p><a href="${escapeHtml(trackingUrl)}">Open the private historical record</a></p><p>Nodezuno Cybersecurity</p>`);
+    }
     if (["deposit_verified", "balance_verified", "payment_reconciled"].includes(String(payload.action))) {
       const payment = await paymentConfirmation(db, order.id, String(payload.action), String(payload.confirmationId ?? ""));
-      const phaseLabel = payment.phase === "deposit" ? "scheduling deposit" : "final balance";
       const amount = atomicDisplay(payment.receivedAmountAtomic);
       const tx = payment.transactionHash;
       const txUrl = `https://etherscan.io/tx/${tx}`;
@@ -319,13 +271,13 @@ async function hydrateMessage(
         ? "Your service order is active. Nodezuno will begin work using the submitted scope and contact you if private materials are needed."
         : "Your final balance is complete. Nodezuno will release the final evidence package through your private engagement page.";
       return message(email, `Payment confirmed: ${reference}`,
-        `Hello ${name},\n\nYour ${phaseLabel} payment is confirmed from finalized Ethereum Mainnet evidence.\n\nAmount: ${amount} ${payment.receivedAsset}\nNetwork: Ethereum Mainnet\nTransaction: ${tx}\nConfirmed: ${new Date(payment.confirmedAt).toISOString()}\nEtherscan: ${txUrl}\n\n${workMessage}\n\nOpen your private engagement page: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Upgrade Assurance`,
-        `<p>Hello ${escapeHtml(name)},</p><p>Your <strong>${escapeHtml(phaseLabel)}</strong> payment is confirmed from finalized Ethereum Mainnet evidence.</p><p>Amount: <strong>${escapeHtml(amount)} ${escapeHtml(payment.receivedAsset)}</strong><br>Network: Ethereum Mainnet<br>Transaction: <code>${escapeHtml(tx)}</code><br>Confirmed: ${escapeHtml(new Date(payment.confirmedAt).toISOString())}</p><p><a href="${escapeHtml(txUrl)}">View the transaction on Etherscan</a></p><p>${escapeHtml(workMessage)}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement page</a></p><p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`);
+        `Hello ${name},\n\nA payment associated with your retained Nodezuno engagement record is confirmed from finalized Ethereum Mainnet evidence.\n\nAmount: ${amount} ${payment.receivedAsset}\nNetwork: Ethereum Mainnet\nTransaction: ${tx}\nConfirmed: ${new Date(payment.confirmedAt).toISOString()}\nEtherscan: ${txUrl}\n\n${workMessage}\n\nOpen your private engagement record: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Web3 Security`,
+        `<p>Hello ${escapeHtml(name)},</p><p>A payment associated with your retained Nodezuno engagement record is confirmed from finalized Ethereum Mainnet evidence.</p><p>Amount: <strong>${escapeHtml(amount)} ${escapeHtml(payment.receivedAsset)}</strong><br>Network: Ethereum Mainnet<br>Transaction: <code>${escapeHtml(tx)}</code><br>Confirmed: ${escapeHtml(new Date(payment.confirmedAt).toISOString())}</p><p><a href="${escapeHtml(txUrl)}">View the transaction on Etherscan</a></p><p>${escapeHtml(workMessage)}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement record</a></p><p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`);
     }
     const statusMessage = safeLine(payload.message, 1000);
     return message(email, `${lifecycleSubject(String(payload.action), reference)}`,
-      `Hello ${name},\n\n${statusMessage}\n\nReference: ${reference}\nCompany: ${safeLine(order.company)}\n\nOpen your private engagement page: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Upgrade Assurance`,
-      `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(statusMessage)}</p><p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(safeLine(order.company))}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement page</a></p><p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`);
+      `Hello ${name},\n\n${statusMessage}\n\nReference: ${reference}\nCompany: ${safeLine(order.company)}\n\nOpen your private engagement record: ${trackingUrl}\n\nKeep this link private.\n\nNodezuno Web3 Security`,
+      `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(statusMessage)}</p><p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(safeLine(order.company))}</p><p><a href="${escapeHtml(trackingUrl)}">Open your private engagement record</a></p><p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`);
   }
 
   if (row.topic === "newsletter.confirmation.requested") {

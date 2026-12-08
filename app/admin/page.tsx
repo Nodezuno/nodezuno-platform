@@ -2,7 +2,9 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin-dashboard";
-import { AdminReviewOrders } from "@/components/admin-review-orders";
+import { AdminEngagements } from "@/components/admin-engagements";
+import { AdminFindings } from "@/components/admin-findings";
+import { AdminReports } from "@/components/admin-reports";
 import { isAdminEmail } from "@/lib/server/admin";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import {
@@ -10,11 +12,9 @@ import {
   listPublicChains,
   listPublicStatus,
 } from "@/lib/server/database";
-import {
-  adminReviewOrder,
-  type AdminReviewOrderView,
-  listAdminReviewOrders,
-} from "@/lib/server/review-commerce";
+import { listAdminEngagements } from "@/lib/server/engagements";
+import { listAdminFindings } from "@/lib/server/findings";
+import { listAdminReports } from "@/lib/server/reports";
 
 export const dynamic = "force-dynamic";
 
@@ -56,22 +56,28 @@ export default async function AdminPage() {
         submissions: Awaited<ReturnType<typeof listAdminSubmissions>>;
         status: Awaited<ReturnType<typeof listPublicStatus>>;
         chains: Awaited<ReturnType<typeof listPublicChains>>;
-        reviewOrders: AdminReviewOrderView[];
+        engagements: Awaited<ReturnType<typeof listAdminEngagements>>;
+        findings: Awaited<ReturnType<typeof listAdminFindings>>;
+        reports: Awaited<ReturnType<typeof listAdminReports>>;
       }
     | undefined;
 
   try {
-    const [submissions, status, chains, reviewOrderRows] = await Promise.all([
+    const [submissions, status, chains, engagements, findings, reports] = await Promise.all([
       listAdminSubmissions(),
       listPublicStatus(),
       listPublicChains(),
-      listAdminReviewOrders(),
+      listAdminEngagements(),
+      listAdminFindings(),
+      listAdminReports(),
     ]);
     operations = {
       submissions,
       status,
       chains,
-      reviewOrders: await Promise.all(reviewOrderRows.map(adminReviewOrder)),
+      engagements,
+      findings,
+      reports,
     };
   } catch {
     return (
@@ -103,7 +109,7 @@ export default async function AdminPage() {
             <span className="section-kicker">Nodezuno operations</span>
             <h1>Platform operations center.</h1>
             <p>
-              Manage release-review orders, customer deliverables, intake,
+              Manage security enquiries, retained customer records,
               and published website status. Signed in as <strong>{email}</strong>.
             </p>
           </div>
@@ -119,7 +125,9 @@ export default async function AdminPage() {
             initialServices={operations.status.services}
             initialSubmissions={operations.submissions}
           />
-          <AdminReviewOrders initialOrders={operations.reviewOrders} />
+          <AdminEngagements initialEngagements={operations.engagements} />
+          <AdminFindings initialFindings={operations.findings} engagements={operations.engagements} />
+          <AdminReports initialReports={operations.reports} engagements={operations.engagements} />
         </div>
       </section>
     </main>

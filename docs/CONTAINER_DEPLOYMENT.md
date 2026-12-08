@@ -1,8 +1,10 @@
-# Container deployment
+# Optional container deployment
 
-Nodezuno ships a standalone Next.js production container. The image runs as
-unprivileged UID 1001, exposes port 3000 inside the deployment network, and
-uses `/api/v1/live` for its Docker health check.
+Cloudflare Workers, D1, and private R2 are the canonical production profile.
+This guide covers the standalone Next.js image for local and explicitly
+approved alternate self-hosted environments; it is not the Cloudflare release
+procedure. The image runs as unprivileged UID 1001, exposes port 3000 inside
+the deployment network, and uses `/api/v1/live` for its Docker health check.
 
 ## Build
 
@@ -14,11 +16,12 @@ The build uses the locked pnpm dependencies and `NODEZUNO_RUNTIME=container`.
 The final image contains the standalone server, static assets, database
 migrations, and operational scripts, but no development dependency tree.
 
-## Supported first-production topology
+## Single-instance alternate topology
 
-Use exactly one application container with one durable SQLite volume. This is
-appropriate for an early website and bounded review-intake workflow. It is not
-a high-availability topology.
+If an alternate self-hosted deployment is explicitly selected, use exactly
+one application container with one durable SQLite volume. This is appropriate
+for a bounded single-instance workload; it is not highly available and does
+not replace the canonical Cloudflare production profile.
 
 ```text
 HTTPS ingress
@@ -235,7 +238,7 @@ not replace an application-consistent verified backup.
 
 ## Cloud choices
 
-- AWS: use [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) and the supplied Caddy
+- AWS: use [archived AWS deployment guide](archive/deployment/AWS_DEPLOYMENT.md) and the supplied Caddy
   Compose profile.
 - A low-cost virtual machine: use the same single-instance container pattern,
   persistent disk, HTTPS proxy, off-host backups, and secret store.

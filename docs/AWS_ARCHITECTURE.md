@@ -1,4 +1,9 @@
-# Nodezuno AWS architecture
+# Historical AWS architecture reference
+
+Status: optional legacy infrastructure, not the canonical production plan.
+Nodezuno production targets Cloudflare Workers, D1, and private R2. This file
+is retained for compatibility review of the existing AWS deployment code.
+
 
 ## Decision
 

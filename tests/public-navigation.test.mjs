@@ -23,30 +23,30 @@ test("legacy public routes have one permanent canonical destination", () => {
       start: permanentPublicRedirects.start,
     },
     {
-      chainLaunch: "/review/start",
-      communityStartup: "/review/start",
+      chainLaunch: "/contact/sales",
+      communityStartup: "/contact/sales",
       console: "/account",
       developerDocs: "/docs",
       developerStatus: "/status",
-      legacyIntake: "/review/start",
-      start: "/review/start",
+      legacyIntake: "/contact/sales",
+      start: "/contact/sales",
     },
   );
   assert.equal(permanentPublicRedirectTarget("/developers/docs/"), "/docs");
-  assert.equal(permanentPublicRedirectTarget("/products/rpc-api"), "/product");
+  assert.equal(permanentPublicRedirectTarget("/products/rpc-api"), "/services");
   assert.equal(permanentPublicRedirectTarget("/community/newsletter"), undefined);
   assert.equal(permanentPublicRedirectTarget("/product"), undefined);
 });
 
 test("permanent redirects preserve every supplied query value", () => {
-  assert.equal(withSearchParams("/review/start", {}), "/review/start");
+  assert.equal(withSearchParams("/contact/sales", {}), "/contact/sales");
   assert.equal(
-    withSearchParams("/review/start", {
+    withSearchParams("/contact/sales", {
       campaign: "founding five",
       ref: ["partner/a", "email"],
       omitted: undefined,
     }),
-    "/review/start?campaign=founding+five&ref=partner%2Fa&ref=email",
+    "/contact/sales?campaign=founding+five&ref=partner%2Fa&ref=email",
   );
 });
 
@@ -59,6 +59,6 @@ test("catch-all, start, and console routes use permanent redirects", async () =>
 
   assert.match(catchAll, /permanentRedirect\(withSearchParams\(permanentTarget, query\)\)/);
   assert.match(consolePage, /permanentRedirect\(withSearchParams\("\/account", values\)\)/);
-  assert.match(startPage, /permanentRedirect\(withSearchParams\("\/review\/start", values\)\)/);
+  assert.match(startPage, /permanentRedirect\(withSearchParams\("\/contact\/sales", values\)\)/);
   assert.doesNotMatch(`${catchAll}\n${consolePage}\n${startPage}`, /\bredirect\(/);
 });

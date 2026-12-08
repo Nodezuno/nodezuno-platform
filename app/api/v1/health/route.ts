@@ -19,13 +19,13 @@ export async function GET(request: Request) {
     return apiJson(
       {
         data: {
-          service: "nodezuno-release-review",
+          service: "nodezuno-cybersecurity-platform",
           status: healthy ? "healthy" : "unavailable",
           database,
           configuration,
           checkedAt: new Date().toISOString(),
           scope:
-            "Website and release-review application readiness only. This endpoint does not report blockchain network health or customer infrastructure availability.",
+            "Website application readiness only. This endpoint does not report blockchain network health, customer infrastructure availability, or customer system security.",
         },
         requestId,
       },

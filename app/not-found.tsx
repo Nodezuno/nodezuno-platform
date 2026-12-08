@@ -6,10 +6,10 @@ export default function NotFound() {
       <div className="not-found-grid" aria-hidden="true" />
       <div>
         <span className="section-kicker">404 / route not found</span>
-        <h1>This path is outside the review scope.</h1>
+        <h1>This path is outside the Nodezuno website.</h1>
         <p>
           The page may have moved or the route may no longer be published.
-          Return to the Nodezuno product site.
+          Return to the Nodezuno website.
         </p>
         <Link className="button button-solid button-large" href="/">
           Back to Nodezuno <span aria-hidden="true">↗</span>

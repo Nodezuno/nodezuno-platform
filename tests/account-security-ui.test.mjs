@@ -15,6 +15,16 @@ test("account page mounts provider-aware security for every identity", async () 
   assert.match(source, /href="\/account#security"/);
 });
 
+test("incident response workspace renders only recorded engagement milestones", async () => {
+  const page = await readFile("app/account/page.tsx", "utf8");
+  const workspace = await readFile("components/security-workspace.tsx", "utf8");
+  assert.match(page, /getCustomerEngagement\(engagement\.id, user\.accountId!\)/);
+  assert.match(workspace, /engagement\.serviceArea === "incident_response"/);
+  assert.match(workspace, /This timeline shows recorded engagement milestones only/);
+  assert.match(workspace, /It is not a live incident feed or response-time commitment/);
+  assert.match(workspace, /engagement\.events\.map/);
+});
+
 test("security controls call supported Better Auth routes", async () => {
   const source = await readFile("components/account-security.tsx", "utf8");
   for (const route of [
@@ -24,6 +34,7 @@ test("security controls call supported Better Auth routes", async () => {
     "/api/auth/revoke-other-sessions",
     "/api/auth/revoke-sessions",
     "/api/auth/change-password",
+    "/api/auth/delete-user",
     "/api/auth/sign-out",
   ]) {
     assert.match(source, new RegExp(route.replaceAll("/", "\\/")));
@@ -35,5 +46,16 @@ test("security controls call supported Better Auth routes", async () => {
   assert.match(source, /event\.key !== "Escape"/);
   assert.match(source, /autoComplete="current-password"/);
   assert.match(source, /autoComplete="new-password"/);
+  assert.match(source, /Type DELETE to confirm/);
+  assert.match(source, /Existing review orders and payment records are not cancelled or\s+erased/);
+  assert.match(source, /SESSION_EXPIRED/);
+  assert.match(source, /window\.location\.replace\("\/account\/deleted"\)/);
   assert.doesNotMatch(source, /\u2014/);
+});
+
+test("account deletion confirmation page explains retained order records", async () => {
+  const page = await readFile("app/account/deleted/page.tsx", "utf8");
+  assert.match(page, /Your Nodezuno sign-in is removed/);
+  assert.match(page, /Existing review orders and payment records may remain/);
+  assert.match(page, /Account deletion does not cancel a\s+review or refund a payment/);
 });

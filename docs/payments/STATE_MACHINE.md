@@ -1,16 +1,17 @@
 # Payment state and customer language
 
-Status: current implementation map. The transition authority remains the
+Status: historical compatibility documentation only. This page describes
+payment and order records retained for legal and financial data integrity; it
+does not describe a current commercial offer. New legacy fixed-price order
+creation, payment-intent creation, and customer payment submission are
+disabled. The transition authority for retained records remains the
 transactional functions and SQL guards, not this document or a browser status
 label.
 
-The Cloudflare production profile keeps payment instructions disabled by
-default. After launch approval and explicit activation of
-`manual_ethereum`, a customer claim is stored as `manual_review` with no
-automatic RPC attempts. The buyer and operator are notified; only an
-authenticated admin action after human inspection advances the order. The
-`ethereum_mainnet` verifier remains a separate optional mode and is not
-enabled by the Cloudflare profile.
+The Cloudflare production profile keeps payment instructions disabled.
+Retained manual-payment records can be inspected without creating new payment
+instructions or authorizing new paid work. The `ethereum_mainnet` verifier is
+not enabled by the Cloudflare profile.
 
 ## Separate records
 
@@ -62,4 +63,4 @@ Keep order, instruction, claim, receipt, and email states distinct. A submitted 
 
 In Cloudflare manual mode, use **payment instructions**, **transaction details submitted**, **manual check pending**, and **payment recorded after manual check**. Do not call an operator note an onchain verification receipt. In the separate automatic mode, the UI can describe finalized evidence as verified. Never display a token contract as a copyable recipient. Keep confirmation downloads private and `no-store`.
 
-Use the [Ethereum verifier runbook](../ETHEREUM_STABLECOIN_PAYMENTS.md) for evidence rules and the [commerce runbook](../UPGRADE_ASSURANCE_COMMERCE.md) for operational exceptions. Do not replace SQL transition guards with an in-memory status machine or edit historical records to make the flow appear complete.
+Use the [historical Ethereum payment runbook](../ETHEREUM_STABLECOIN_PAYMENTS.md) for evidence rules and the [data model](../DATA_MODEL.md) for retained-record compatibility. Do not replace SQL transition guards with an in-memory status machine or edit historical records to make the flow appear complete.

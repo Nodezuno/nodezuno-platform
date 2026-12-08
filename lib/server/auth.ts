@@ -1,15 +1,17 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { siwe } from "better-auth/plugins";
+import { siwe, twoFactor } from "better-auth/plugins";
 import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { verifyMessage, type Address, type Hex } from "viem";
 import { parseSiweMessage } from "viem/siwe";
 import { getDb } from "../../db/index.ts";
+import { getDatabase } from "./database-binding.ts";
 import {
   authAccounts,
   authRateLimits,
   authSessions,
+  authTwoFactors,
   authSolanaWallets,
   authUsers,
   authVerifications,
@@ -46,6 +48,7 @@ const ALLOWED_EVM_CHAIN_IDS = new Set([
 const authSchema = {
   user: authUsers,
   session: authSessions,
+  twoFactor: authTwoFactors,
   account: authAccounts,
   verification: authVerifications,
   rateLimit: authRateLimits,
@@ -208,6 +211,76 @@ export async function createNodezunoAuth(
       freshAge: 15 * 60,
       cookieCache: { enabled: false },
     },
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          const accountDatabase = database ?? await getDatabase();
+          await accountDatabase.batch([
+            accountDatabase
+              .prepare(
+                `DELETE FROM notification_outbox
+                 WHERE topic = 'submission.received'
+                   AND entity_id IN (
+                     SELECT id FROM submissions WHERE submitted_by_account_id = ?
+                   )`,
+              )
+              .bind(user.id),
+            accountDatabase.prepare(`UPDATE security_engagements
+              SET created_by_account_id = 'deleted:' || project_id,
+                  accepted_by_account_id = CASE WHEN accepted_by_account_id = ? THEN 'deleted:' || project_id ELSE accepted_by_account_id END
+              WHERE project_id IN (SELECT id FROM security_projects p WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?))`)
+              .bind(user.id, user.id),
+            accountDatabase.prepare(`UPDATE security_findings
+              SET risk_accepted_by_account_id = 'deleted:' || (
+                SELECT project_id FROM security_engagements WHERE id = security_findings.engagement_id)
+              WHERE risk_accepted_by_account_id = ? AND engagement_id IN (
+                SELECT e.id FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
+                WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?))`)
+              .bind(user.id, user.id),
+            accountDatabase.prepare(`UPDATE security_projects SET owner_account_id = 'deleted:' || id
+              WHERE owner_account_id = ?`)
+              .bind(user.id),
+            accountDatabase.prepare(`UPDATE security_organization_members AS successor SET role = 'owner'
+              WHERE EXISTS (
+                SELECT 1 FROM security_organization_members current
+                JOIN security_organizations organization ON organization.id = current.organization_id AND organization.kind = 'shared'
+                WHERE current.account_id = ? AND current.role = 'owner'
+                  AND successor.organization_id = current.organization_id AND successor.account_id != current.account_id
+                  AND successor.account_id = (
+                    SELECT candidate.account_id FROM security_organization_members candidate
+                    WHERE candidate.organization_id = current.organization_id AND candidate.account_id != current.account_id
+                    ORDER BY CASE candidate.role WHEN 'admin' THEN 0 ELSE 1 END, candidate.joined_at, candidate.account_id LIMIT 1
+                  )
+              )`).bind(user.id),
+            accountDatabase.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
+              SELECT ?, current.organization_id, ?, 'organization.owner_transferred', '{"reason":"owner_account_deleted"}', ?
+              FROM security_organization_members current JOIN security_organizations organization ON organization.id = current.organization_id AND organization.kind = 'shared'
+              WHERE current.account_id = ? AND current.role = 'owner'
+                AND EXISTS (SELECT 1 FROM security_organization_members successor WHERE successor.organization_id = current.organization_id AND successor.role = 'owner' AND successor.account_id != current.account_id)`)
+              .bind(crypto.randomUUID(), user.id, Date.now(), user.id),
+            accountDatabase.prepare(`UPDATE security_organization_events SET actor_account_id = NULL WHERE actor_account_id = ?`).bind(user.id),
+            accountDatabase.prepare(`UPDATE security_organizations SET created_by_account_id = NULL WHERE created_by_account_id = ?`).bind(user.id),
+            accountDatabase.prepare(`UPDATE security_organization_invitations SET accepted_at = NULL, accepted_by_account_id = NULL, revoked_at = ? WHERE accepted_by_account_id = ?`).bind(Date.now(), user.id),
+            accountDatabase.prepare(`DELETE FROM security_organization_members WHERE account_id = ?`).bind(user.id),
+            accountDatabase.prepare(`DELETE FROM security_watchlists WHERE owner_account_id = ?`)
+              .bind(user.id),
+            accountDatabase
+              .prepare(
+                `DELETE FROM submissions WHERE submitted_by_account_id = ?`,
+              )
+              .bind(user.id),
+            accountDatabase
+              .prepare(
+                `UPDATE developer_audit_events
+                 SET actor_account_id = NULL, actor_email = NULL
+                 WHERE actor_account_id = ?`,
+              )
+              .bind(user.id),
+          ]);
+        },
+      },
+    },
     verification: {
       storeIdentifier: "hashed",
     },
@@ -257,6 +330,7 @@ export async function createNodezunoAuth(
       },
     },
     plugins: [
+      twoFactor({ issuer: "Nodezuno", allowPasswordless: true }),
       siwe({
         domain: configuration.domain,
         emailDomainName: "evm.wallet.nodezuno.invalid",

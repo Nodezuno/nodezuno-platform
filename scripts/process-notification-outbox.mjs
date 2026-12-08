@@ -681,13 +681,13 @@ export async function hydrateOutboxMessage(
         `Hello ${name},\n\nYour private blockchain upgrade service-order page for ${company} is ready. ` +
         `Reference: ${reference}. Open the secure page for the current order status, scope, service terms, payment details, and next step. If you have already sent a payment, do not send another transfer for the same phase.\n\n` +
         `Open your private service order: ${trackingUrl}\n\nKeep this link private.\n\n` +
-        `Nodezuno Upgrade Assurance`,
+        `Nodezuno Web3 Security`,
       html:
         `<p>Hello ${escapeHtml(name)},</p>` +
         `<p>Your private blockchain upgrade service-order page for ${escapeHtml(company)} is ready. ` +
         `Reference: <strong>${escapeHtml(reference)}</strong>. Open the secure page for the current order status, scope, service terms, payment details, and next step. If you have already sent a payment, do not send another transfer for the same phase.</p>` +
         `<p><a href="${escapeHtml(trackingUrl)}">Open your private service order</a></p>` +
-        `<p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`,
+        `<p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`,
     };
   }
   if (row.topic === "review.lifecycle.buyer") {
@@ -774,7 +774,7 @@ export async function hydrateOutboxMessage(
           `Transaction: ${transactionHash}\nReceipt reference: ${receiptReference}\n` +
           `Confirmed: ${confirmedAt.toISOString()}\nEtherscan: ${etherscanUrl}\n\n` +
           `${workMessage}\n\nOpen your private engagement page: ${trackingUrl}\n\n` +
-          `Keep this link private.\n\nNodezuno Upgrade Assurance`,
+          `Keep this link private.\n\nNodezuno Web3 Security`,
         html:
           `<p>Hello ${escapeHtml(name)},</p>` +
           `<p>Your <strong>${escapeHtml(phaseLabel)}</strong> payment is confirmed from finalized Ethereum Mainnet evidence.</p>` +
@@ -785,7 +785,7 @@ export async function hydrateOutboxMessage(
           `<p><a href="${escapeHtml(etherscanUrl)}">View the transaction on Etherscan</a></p>` +
           `<p>${escapeHtml(workMessage)}</p>` +
           `<p><a href="${escapeHtml(trackingUrl)}">Open your private engagement page</a></p>` +
-          `<p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`,
+          `<p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`,
       };
     }
     return {
@@ -796,13 +796,13 @@ export async function hydrateOutboxMessage(
         `Hello ${name},\n\n${message}\n\n` +
         `Reference: ${reference}\nCompany: ${company}\n\n` +
         `Open your private engagement page: ${trackingUrl}\n\n` +
-        `Keep this link private.\n\nNodezuno Upgrade Assurance`,
+        `Keep this link private.\n\nNodezuno Web3 Security`,
       html:
         `<p>Hello ${escapeHtml(name)},</p>` +
         `<p>${escapeHtml(message)}</p>` +
         `<p>Reference: <strong>${escapeHtml(reference)}</strong><br>Company: ${escapeHtml(company)}</p>` +
         `<p><a href="${escapeHtml(trackingUrl)}">Open your private engagement page</a></p>` +
-        `<p>Keep this link private.</p><p>Nodezuno Upgrade Assurance</p>`,
+        `<p>Keep this link private.</p><p>Nodezuno Web3 Security</p>`,
     };
   }
   const subscription = database

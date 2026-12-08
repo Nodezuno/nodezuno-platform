@@ -79,8 +79,23 @@ target environment and rollback boundary before applying those changes.
 
 ## Current deployment boundary
 
-The current CI workflow validates the application and deployment artifacts.
-This checkout does not yet configure an automatic Cloudflare deployment from
-GitHub. Until a reviewed deployment workflow is added, do not describe a push
-to GitHub as a production deployment. Use the Cloudflare release runbook for
-the current manual deployment path.
+The CI workflow validates the application and deployment artifacts. Production
+publishing is available only through the manual `Release Nodezuno to Cloudflare`
+workflow on `main`; pushing code or merging a pull request does not deploy it.
+The workflow has separate confirmations for no-route bootstrap and production
+publication, and uses the guarded Cloudflare release scripts.
+
+Before enabling it, configure the GitHub `production` environment with required
+reviewers and restrict deployment branches to `main`. Add the account-scoped
+`CLOUDFLARE_API_TOKEN` as an environment secret and the verified
+`CLOUDFLARE_ACCOUNT_ID` as an environment variable. Scope the token to the
+Nodezuno Cloudflare account with only the Workers scripts/routes, D1, R2 read,
+and zone permissions required by Wrangler preflight and deployment. Keep the
+Worker application secrets in Cloudflare, never in GitHub Actions.
+
+The bootstrap operation creates a Worker with no public route or scheduled
+trigger. It still requires the reviewed D1 migration and private R2 setup. The
+deploy operation checks the existing Worker secret names and remote migration
+state before publishing. D1 backup and migrations remain separate reviewed
+operations; the workflow does not apply migrations or configure dashboard
+secrets for you.

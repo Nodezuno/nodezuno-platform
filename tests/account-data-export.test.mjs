@@ -47,7 +47,7 @@ test("account export contains current account and review data, excluding legacy 
     data.submissions.map((submission) => submission.id),
     ["submission-a"],
   );
-  assert.equal(data.schemaVersion, "6");
+  assert.equal(data.schemaVersion, "10");
   for (const retiredField of [
     "workspaces",
     "memberships",
@@ -63,7 +63,17 @@ test("account export contains current account and review data, excluding legacy 
     data.reviewOrders.map((order) => order.id),
     ["review-order-a"],
   );
+  assert.deepEqual(data.securityWatchlists.map((entry) => entry.id), ["watchlist-export-a"]);
+  assert.equal(data.securityWatchlists[0].targetValue, "0x1111111111111111111111111111111111111111");
   assert.equal(data.reviewOrders[0].telegramUsername, "@callerops");
+  assert.deepEqual(data.securityProjects.map((project) => project.id), ["project-export-a"]);
+  assert.deepEqual(data.securityEngagements.map((engagement) => engagement.id), ["engagement-export-a"]);
+  assert.deepEqual(data.securityEngagementEvents.map((event) => event.id), ["engagement-event-export-a"]);
+  assert.deepEqual(data.securityFindings.map((finding) => finding.id), ["finding-export-a"]);
+  assert.deepEqual(data.securityFindingEvents.map((event) => event.id), ["finding-event-export-a"]);
+  assert.equal(Object.hasOwn(data.securityFindings[0], "evidenceReference"), false);
+  assert.equal(Object.hasOwn(data.securityFindingEvents[0], "detailJson"), false);
+  assert.equal(data.securityEngagements[0].quote.amountMinor, 825000);
   assert.deepEqual(
     data.stablecoinPaymentIntents.map((intent) => intent.id),
     ["stablecoin-intent-a"],
@@ -848,6 +858,83 @@ async function seedAccountExportFixture(sqlite) {
       recordedAt + 1_000,
       recordedAt + 1_000,
     );
+    for (const [id, ownerAccountId, key, requestHash, name] of [
+      ["project-export-a", accountA, "PROJECT_EXPORT_KEY_A", "a".repeat(64), "Caller Project"],
+      ["project-export-b", accountB, "PROJECT_EXPORT_KEY_B", "b".repeat(64), "FOREIGN_TENANT_MARKER"],
+    ]) {
+      const organizationId = `org-${id}`;
+      insert(`INSERT INTO security_organizations (id, name, kind, created_by_account_id, created_at, updated_at)
+        VALUES (?, 'Personal workspace', 'personal', ?, ?, ?)`, organizationId, ownerAccountId, recordedAt, recordedAt);
+      insert(`INSERT INTO security_organization_members (organization_id, account_id, role, joined_at)
+        VALUES (?, ?, 'owner', ?)`, organizationId, ownerAccountId, recordedAt);
+      insert(`INSERT INTO security_projects
+        (id, owner_account_id, organization_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'Private project summary', ?, ?, ?, ?)`,
+      id, ownerAccountId, organizationId, name, key, requestHash, recordedAt, recordedAt + 1000);
+    }
+    for (const [id, ownerAccountId, value] of [
+      ["watchlist-export-a", accountA, "0x1111111111111111111111111111111111111111"],
+      ["watchlist-export-b", accountB, "FOREIGN_TENANT_MARKER"],
+    ]) {
+      insert(`INSERT INTO security_watchlists
+        (id, owner_account_id, label, network, target_type, target_value,
+         notes, idempotency_key, request_hash, created_at)
+        VALUES (?, ?, 'Saved target', 'Ethereum Mainnet', 'address', ?, '', ?, ?, ?)`,
+      id, ownerAccountId, value, `WATCHLIST_EXPORT_${ownerAccountId}`, "f".repeat(64), recordedAt);
+    }
+    for (const [id, projectId, accountId, quoteHash] of [
+      ["engagement-export-a", "project-export-a", accountA, "c".repeat(64)],
+      ["engagement-export-b", "project-export-b", accountB, "d".repeat(64)],
+    ]) {
+      const quote = JSON.stringify({ scope: "Caller scope", amountMinor: 825000, currency: "USD" });
+      insert(`INSERT INTO security_engagements
+        (id, project_id, created_by_account_id, service_area, ecosystem, scope_text,
+         status, authorization_state, authorization_statement, authorization_attested_at,
+         quote_json, quote_hash, quote_version, quote_expires_at, accepted_at,
+         accepted_by_account_id, idempotency_key, request_hash, created_at, updated_at)
+        VALUES (?, ?, ?, 'smart_contract', 'Ethereum', 'Scoped customer assessment request with a sufficiently detailed description.',
+         'accepted', 'customer_attested', 'Customer authorization attestation statement long enough for migration constraint.', ?,
+         ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+      id, projectId, accountId, recordedAt, quote, quoteHash, recordedAt + 86_400_000,
+      recordedAt + 1000, accountId, `ENGAGEMENT_EXPORT_${accountId}`, "e".repeat(64),
+      recordedAt, recordedAt + 1000);
+    }
+    insert(`INSERT INTO security_engagement_events
+      (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
+      VALUES ('engagement-event-export-a', 'engagement-export-a', 'quote.accepted', ?, '{"quoteVersion":1}', ?)`,
+    "a".repeat(64), recordedAt + 1000);
+    insert(`INSERT INTO security_engagement_events
+      (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
+      VALUES ('engagement-event-export-b', 'engagement-export-b', 'quote.accepted', ?, '{"private":"FOREIGN_TENANT_MARKER"}', ?)`,
+    "b".repeat(64), recordedAt + 1000);
+    insert(`INSERT INTO security_findings
+      (id, engagement_id, finding_code, title, category, severity, confidence,
+       summary, impact, recommendation, severity_rationale, state, created_by, created_at, updated_at)
+      VALUES ('finding-export-a', 'engagement-export-a', 'F-EXPORT-A', 'Private draft finding',
+       'access_control', 'high', 'medium', 'A private technical summary sufficiently long for the test database.',
+       'Potential impact described for the account owner export fixture.',
+       'Recommendation with a bounded defensive action for the test fixture.',
+       'Severity rationale with explicit assumptions for the fixture.', 'draft', 'staff@example.com', ?, ?)` ,
+    recordedAt + 1200, recordedAt + 1200);
+    insert(`INSERT INTO security_findings
+      (id, engagement_id, finding_code, title, category, severity, confidence,
+       summary, impact, recommendation, severity_rationale, state, created_by,
+       confirmed_by, evidence_reference, created_at, updated_at, confirmed_at)
+      VALUES ('finding-export-b', 'engagement-export-b', 'F-EXPORT-B', 'FOREIGN_TENANT_MARKER',
+       'authorization', 'critical', 'high', 'Foreign tenant private finding summary with sufficient length for this fixture.',
+       'Foreign impact description included only to detect a tenant-isolation regression.',
+       'Foreign recommendation should never appear in the requesting account export.',
+       'Foreign severity rationale for tenant isolation testing.', 'confirmed', 'staff@example.com',
+       'reviewer@example.com', 'foreign-evidence-reference-0001', ?, ?, ?)` ,
+    recordedAt + 1200, recordedAt + 1200, recordedAt + 1200);
+    insert(`INSERT INTO security_finding_events
+      (id, finding_id, event_type, actor_email, detail_json, created_at)
+      VALUES ('finding-event-export-a', 'finding-export-a', 'finding.drafted', 'staff@example.com', '{"internal":"hidden"}', ?)` ,
+    recordedAt + 1200);
+    insert(`INSERT INTO security_finding_events
+      (id, finding_id, event_type, actor_email, detail_json, created_at)
+      VALUES ('finding-event-export-b', 'finding-export-b', 'finding.confirmed', 'staff@example.com', '{"private":"FOREIGN_TENANT_MARKER"}', ?)` ,
+    recordedAt + 1200);
     sqlite.exec("COMMIT");
   } catch (error) {
     sqlite.exec("ROLLBACK");

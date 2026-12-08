@@ -1,18 +1,25 @@
 # Current application data model
 
-The live application stores website accounts, service inquiries, release-review
-orders, payment claims and confirmations, notification state, status content,
-and private deliverable metadata. The authoritative database change history is
+The application stores website accounts, private security project workspaces,
+scoped engagements and their audit events, authenticator factors, security engagement inquiries,
+historical fixed-scope orders, payment claims and confirmations, notification
+state, status content, and private deliverable metadata. New fixed-scope order
+creation and payment instructions are closed. The authoritative database change history is
 the ordered SQL sequence in `drizzle/`; never edit an applied migration.
 
 ## Active data domains
 
 | Domain | Representative tables | Contents |
 | --- | --- | --- |
-| Accounts | `auth_users`, `auth_accounts`, `auth_sessions`, `auth_verifications`, `auth_wallet_addresses`, `auth_solana_wallets`, `auth_rate_limits` | Account profile, provider identity, wallet public addresses, authentication challenges, and sessions |
+| Accounts | `auth_users`, `auth_accounts`, `auth_sessions`, `auth_verifications`, `auth_two_factors`, `auth_wallet_addresses`, `auth_solana_wallets`, `auth_rate_limits` | Account profile, provider identity, wallet public addresses, password-sign-in TOTP state and one-time recovery codes, authentication challenges, and sessions |
 | Contact intake | `submissions`, `submission_events` | Submitted contact details, consent version, workflow status, and administrative history |
-| Release-review commerce | `review_orders`, `review_order_events` | Fixed-scope order, accepted terms, workflow, and audit history |
-| Payment claims | `review_stablecoin_payment_intents`, `review_stablecoin_payment_claims`, `review_stablecoin_reconciliation_cases`, `review_stablecoin_payment_confirmations`, `payment_verifier_health` | Payment instruction, customer-submitted transaction claim, operator decision, confirmation, and optional verifier health |
+| Organizations and memberships | `security_organizations`, `security_organization_members`, `security_organization_invitations`, `security_organization_events` | Personal/shared workspaces, role-bound memberships, hashed one-use expiring invitation tokens, and immutable membership events |
+| Project workspaces | `security_projects` | Organization-scoped project summaries and owner-account idempotency evidence; migration backfills existing projects to personal workspaces |
+| Customer watchlists | `security_watchlists` | Private, owner-scoped public identifiers saved for reference; no automated monitoring or alerting |
+| Security engagements | `security_engagements`, `security_engagement_events` | Service area, ecosystem, scope, customer authorization attestation, versioned quote and milestone terms, fresh-session acceptance, written-authorization review, and immutable lifecycle events with one-way actor fingerprints; customer incident-response timelines show these milestones only |
+| Security findings | `security_findings`, `security_finding_events` | Private draft and human-confirmed vulnerability records, structured severity/confidence rationale, remediation, retesting, fresh-session customer risk decisions, and immutable event history; raw evidence and reports are not stored in this workflow |
+| Historical engagements | `review_orders`, `review_order_events` | Preserved legacy order, accepted terms, workflow, and audit history |
+| Historical payment records | `review_stablecoin_payment_intents`, `review_stablecoin_payment_claims`, `review_stablecoin_reconciliation_cases`, `review_stablecoin_payment_confirmations`, `payment_verifier_health` | Legacy payment instruction, customer-submitted transaction claim, operator decision, confirmation, and optional verifier health |
 | Deliverables | `review_deliverables` | Private R2 object identity, version, size, and integrity metadata |
 | Notifications | `notification_outbox` | Durable message payload, retry state, provider acceptance, and delivery state |
 | Newsletter | `newsletter_subscriptions` | Double-opt-in state and unsubscribe token verifier |
@@ -29,17 +36,24 @@ Exact fields, constraints, indexes, and migration order are defined by
   encryption behavior.
 - Wallet sign-in stores public wallet addresses and challenge/session data.
   Nodezuno does not request seed phrases or wallet private keys.
-- Payment addresses, selected token, exact requested amount, transaction hash,
-  Telegram username, and manual decision evidence are commercial records.
+- Historical payment addresses, selected token, exact requested amount,
+  transaction hash, Telegram username, and manual decision evidence remain
+  protected financial records.
   Transaction hashes and token transfers are public chain data.
-- Customer payment remains manual in the Cloudflare profile after an explicit
-  launch approval. A hash alone is never payment proof.
+- Historical payment flows remain in the schema for record integrity. New
+  legacy order creation and payment instructions return `410 Gone`.
 - Final report files are stored in private R2. D1 stores metadata, not the
   deliverable bytes. The app checks order access before streaming a download.
 - The notification outbox can contain personal message data and private links.
   Treat it as sensitive application data.
 - Public contact forms do not accept confidential source code or payment
   credentials.
+- Project and engagement reads are restricted to the authenticated project
+  owner or allowlisted administrators. Quote acceptance binds the exact quote
+  hash and version. Testing cannot be scheduled or started unless the customer
+  accepts the quote and an administrator records a written-authorization
+  reference. This control records the review decision; it is not a substitute
+  for storing and verifying the underlying customer authorization document.
 
 ## Migration history and retired schemas
 

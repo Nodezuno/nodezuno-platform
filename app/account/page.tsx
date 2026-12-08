@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { identitySignOutPath } from "@/app/chatgpt-auth";
 import { AccountDataExport } from "@/components/account-data-export";
 import { AccountSecurity } from "@/components/account-security";
+import { CustomerWatchlists } from "@/components/customer-watchlists";
+import { SecurityWorkspace } from "@/components/security-workspace";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import { getAuthProviderAvailability } from "@/lib/server/auth";
 import {
@@ -11,12 +13,16 @@ import {
   listSubmissionsForEmail,
   type SubmissionSummary,
 } from "@/lib/server/database";
-import { listReviewOrdersForAccount } from "@/lib/server/review-commerce";
+import { getCustomerEngagement, listEngagements, listProjects } from "@/lib/server/engagements";
+import { listCustomerFindings } from "@/lib/server/findings";
+import { listCustomerReports } from "@/lib/server/reports";
+import { listWatchlistEntries } from "@/lib/server/watchlists";
+import { listOrganizations } from "@/lib/server/organizations";
 
 export const dynamic = "force-dynamic";
 
 const kindLabels: Record<string, string> = {
-  sales: "Company enquiry",
+  sales: "Security engagement enquiry",
   press: "Press enquiry",
   career_interest: "Career interest",
   security_contact: "Security contact",
@@ -32,30 +38,10 @@ const submissionStatusLabels: Record<string, string> = {
 function submissionKindLabel(submission: SubmissionSummary): string {
   if (submission.kind === "sales") {
     if (submission.sourcePath === "/company/contact") return "General enquiry";
-    if (submission.sourcePath === "/contact/upgrade-assurance") {
-      return "Release review enquiry";
-    }
-    return "Company enquiry";
+    return "Security engagement enquiry";
   }
   return kindLabels[submission.kind] ?? "Enquiry";
 }
-
-const reviewStatusLabels: Record<string, string> = {
-  qualification_pending: "Checkout preparing",
-  needs_information: "Information needed",
-  proposal_ready: "Ready for payment",
-  deposit_pending: "Payment in progress",
-  deposit_paid: "Payment confirmed",
-  scheduled: "Scheduled",
-  in_review: "In review",
-  remediation: "Remediation",
-  balance_due: "Final payment due",
-  paid: "Paid",
-  payment_refunded: "Payment refunded",
-  completed: "Completed",
-  declined: "Not accepted",
-  cancelled: "Cancelled",
-};
 
 function requestDate(value: number): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
@@ -72,18 +58,34 @@ export default async function AccountPage() {
   const accountIdentifier =
     contactEmail ?? user.walletAddress ?? "Secure Nodezuno account";
   const providers = await getAuthProviderAvailability();
-  let reviewOrdersUnavailable = false;
+  let workspaceUnavailable = false;
+  let watchlistsUnavailable = false;
   let submissionsUnavailable = false;
-  let reviewOrders: Awaited<
-    ReturnType<typeof listReviewOrdersForAccount>
-  > = [];
   let submissions: SubmissionSummary[] = [];
+  let projects: Awaited<ReturnType<typeof listProjects>> = [];
+  let organizations: Awaited<ReturnType<typeof listOrganizations>> = [];
+  let engagements: Array<Awaited<ReturnType<typeof getCustomerEngagement>>> = [];
+  let watchlistEntries: Awaited<ReturnType<typeof listWatchlistEntries>> = [];
+  let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
+  let reportsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerReports>>> = {};
   if (user.accountId) {
+    try { watchlistEntries = await listWatchlistEntries(user.accountId); }
+    catch { watchlistsUnavailable = true; }
     try {
-      reviewOrders = await listReviewOrdersForAccount(user.accountId);
-    } catch {
-      reviewOrdersUnavailable = true;
-    }
+      const [accountProjects, engagementList, accountOrganizations] = await Promise.all([
+        listProjects(user.accountId), listEngagements(user.accountId), listOrganizations(user.accountId),
+      ]);
+      projects = accountProjects;
+      organizations = accountOrganizations;
+      engagements = await Promise.all(engagementList.map((engagement) => getCustomerEngagement(engagement.id, user.accountId!)));
+      const findingLists = await Promise.all(engagements.map(async (engagement) => [
+        engagement.id,
+        await listCustomerFindings(engagement.id, user.accountId!),
+        await listCustomerReports(engagement.id, user.accountId!),
+      ] as const));
+      findingsByEngagement = Object.fromEntries(findingLists.map(([id, findings]) => [id, findings]));
+      reportsByEngagement = Object.fromEntries(findingLists.map(([id, , reports]) => [id, reports]));
+    } catch { workspaceUnavailable = true; }
   }
   if (user.accountId || contactEmail) {
     try {
@@ -101,29 +103,30 @@ export default async function AccountPage() {
         <div className="container">
           <nav className="console-navigation" aria-label="Review account">
             <Link aria-current="page" href="/account">
-              Review portal
+              Security workspace
             </Link>
+            <Link href="/account#engagements">Engagements</Link>
+            <Link href="/account#watchlists">Watchlists</Link>
             <Link href="/account#data-export">Data export</Link>
             <Link href="/account#security">Security</Link>
-            <Link href="/review/start">Start a review</Link>
-            <Link href="/docs">Documentation</Link>
+            <Link href="#engagements">Request an Audit</Link>
+            <Link href="/platform/intelligence">Platform status</Link>
           </nav>
           <div className="account-heading">
             <div>
-              <span className="section-kicker">Smart contract and protocol release review portal</span>
-              <h1>Service orders, payments, and deliverables.</h1>
+              <span className="section-kicker">Private customer workspace</span>
+              <h1>Requests and protected deliverables.</h1>
               <p>
-                Open private service orders, complete payment, track work, and
-                download reports released to{" "}
+                View requests and access reports explicitly released to{" "}
                 <strong>{accountIdentifier}</strong>.
               </p>
             </div>
             <div className="account-actions">
-              <Link className="button button-solid" href="/review/start">
-                Start a review <span aria-hidden="true">↗</span>
+              <Link className="button button-solid" href="#engagements">
+                Request an Audit <span aria-hidden="true">↗</span>
               </Link>
-              <Link className="button button-outline" href="/methodology">
-                Review methodology
+              <Link className="button button-outline" href="/services">
+                Security services
               </Link>
             </div>
           </div>
@@ -132,7 +135,20 @@ export default async function AccountPage() {
 
       <section className="section-pad" id="requests">
         <div className="container">
-          {reviewOrdersUnavailable || submissionsUnavailable ? (
+          <div id="watchlists">
+            <CustomerWatchlists available={Boolean(user.accountId) && !watchlistsUnavailable} initialEntries={watchlistEntries} />
+          </div>
+          <div id="engagements">
+            <SecurityWorkspace
+              available={Boolean(user.accountId) && !workspaceUnavailable}
+              initialEngagements={engagements}
+              initialProjects={projects}
+              initialOrganizations={organizations}
+              initialFindings={findingsByEngagement}
+              initialReports={reportsByEngagement}
+            />
+          </div>
+          {submissionsUnavailable ? (
             <div className="account-empty account-partial-warning" role="status">
               <span className="section-kicker">Partial availability</span>
               <h2>Some request records could not be loaded.</h2>
@@ -143,7 +159,7 @@ export default async function AccountPage() {
             </div>
           ) : null}
 
-          {reviewOrdersUnavailable && submissionsUnavailable ? (
+          {submissionsUnavailable ? (
             <div className="account-empty">
               <span className="section-kicker">Temporarily unavailable</span>
               <h2>We could not load your requests.</h2>
@@ -152,70 +168,27 @@ export default async function AccountPage() {
                 same secure system.
               </p>
             </div>
-          ) : !reviewOrdersUnavailable &&
-            !submissionsUnavailable &&
-            reviewOrders.length === 0 &&
-            submissions.length === 0 ? (
+          ) : !submissionsUnavailable && submissions.length === 0 ? (
             <div className="account-empty">
               <span className="section-kicker">No requests yet</span>
-              <h2>Have a smart contract or protocol release to review?</h2>
+              <h2>Discuss a security engagement.</h2>
               <p>
-                Submit public details about one bounded protocol upgrade, then
-                continue directly to the secure scheduling-deposit checkout.
+                Share a high-level description of the system and security goals. An enquiry does not start work or authorize testing.
               </p>
-              <Link className="button button-solid" href="/review/start">
-                Start a review
+              <Link className="button button-solid" href="#engagements">
+                Request an Audit
               </Link>
             </div>
-          ) : reviewOrders.length > 0 || submissions.length > 0 ? (
+          ) : submissions.length > 0 ? (
             <div className="request-list">
               <div className="request-list-head">
                 <span>
-                  {reviewOrders.length + submissions.length} request
-                  {reviewOrders.length + submissions.length === 1 ? "" : "s"}
+                  {submissions.length} request{submissions.length === 1 ? "" : "s"}
                 </span>
                 <small>
                   Only requests owned by this authenticated account are shown.
                 </small>
               </div>
-              {reviewOrders.map((order) => (
-                <article className="request-card" key={order.id}>
-                  <div>
-                    <span className="section-kicker">
-                      Release review service order
-                    </span>
-                    <h2>{order.company}</h2>
-                    <p>
-                      {order.nextAction ??
-                        `Open the private review record for ${order.targetChain}.`}
-                    </p>
-                    <Link
-                      className="button button-outline"
-                      href={`/review/${encodeURIComponent(order.id)}`}
-                    >
-                      Open service order
-                    </Link>
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>Status</dt>
-                      <dd className={`request-status status-${order.status}`}>
-                        {reviewStatusLabels[order.status] ?? "Status unavailable"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Received</dt>
-                      <dd>{requestDate(order.createdAt)}</dd>
-                    </div>
-                    <div>
-                      <dt>Reference</dt>
-                      <dd>
-                        <code>{order.reference}</code>
-                      </dd>
-                    </div>
-                  </dl>
-                </article>
-              ))}
               {submissions.map((submission) => (
                 <article className="request-card" key={submission.id}>
                   <div>

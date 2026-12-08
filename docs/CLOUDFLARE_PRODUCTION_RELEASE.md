@@ -16,11 +16,17 @@ it for local secrets, runs lint and type checks, and runs Wrangler's dry-run.
 It does not run the automated test suite locally. CI must be green before the
 production command is acknowledged.
 
-The last account preflight observed on November 17, 2026 was blocked: the
-configured D1 database existed but the repository migrations were pending;
-R2 setup and the production Worker were not yet confirmed. These are remote
-account prerequisites, not code errors. Re-run the read-only preflight because
-account state may have changed since that check.
+Cloudflare inspection on December 8, 2026 confirmed the active `nodezuno.com`
+zone, the `nodezuno-production` D1 database (`e3b0411c-c751-4fbb-8e81-34fd1e607ca5`),
+and the private `nodezuno-deliverables` R2 bucket. Read-only inspection found
+only Cloudflare/internal D1 tables, no application tables, and zero applied
+application migrations; all 34 repository migrations are pending. The account
+is on the Workers Free plan, and D1 Time Travel returns a current bookmark with
+a seven-day recovery window. No `nodezuno-production` Worker is deployed (the
+only listed Worker is the unrelated `path-to-moksha` script). The R2 bucket has
+no objects, no custom domain, and its managed `r2.dev` access is disabled.
+These are live account observations; re-run the read-only preflight before any
+release because account state can change.
 
 ```sh
 pnpm run preflight:cloudflare
@@ -64,10 +70,14 @@ pnpm run verify:cloudflare-artifact
 pnpm exec wrangler deploy --dry-run --config dist/server/wrangler.json
 ```
 
-The GitHub release workflow performs the same source, dependency, type,
-migration, build, and customer-flow checks, then validates the generated
-Cloudflare artifact secret scan and a Wrangler dry-run. Treat a failed step as
-a release blocker. A dry-run does not contact production D1/R2 or deploy code.
+The manual GitHub Cloudflare release workflow runs source verification, a
+frozen dependency install, a production dependency audit, the automated test
+suite, and artifact verification before it accepts a separately confirmed
+bootstrap or production deployment. The guarded release scripts then perform
+linting, type checking, build, secret scan, Wrangler dry-run, and remote
+preflight. The workflow does not apply D1 migrations, create backups, or
+configure Worker secrets. Treat a failed step as a release blocker. A dry-run
+does not contact production D1/R2 or deploy code.
 
 ## 2. Cloudflare account and bindings
 
@@ -80,8 +90,7 @@ Before running a command that changes Cloudflare state:
 3. Confirm the D1 database name and ID in `wrangler.jsonc` match the intended
    production database. Do not create or migrate a replacement database by
    guessing.
-4. Enable R2 for the account and create or verify the
-   `nodezuno-deliverables` R2 bucket. Keep it private.
+4. Verify the existing `nodezuno-deliverables` R2 bucket remains private.
    Do not enable `r2.dev`, a public custom domain, or public object access.
 5. Confirm the Worker has exactly the expected `DB` and `DELIVERABLES`
    bindings and one-minute Cron trigger.
