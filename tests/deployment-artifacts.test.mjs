@@ -114,6 +114,7 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   assert.match(gitWorkflow, /reviewers/);
   assert.match(gitWorkflow, /D1 backup and migrations remain separate/);
   assert.match(releaseScript, /Could not read the Cloudflare R2 bucket inventory/);
+  assert.match(releaseScript, /databaseList\.status === 0 && !bootstrap/);
   assert.doesNotMatch(releaseScript, /Cloudflare R2 is unavailable for this account\. Enable R2/);
 });
 

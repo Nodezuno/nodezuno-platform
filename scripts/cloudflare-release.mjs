@@ -122,7 +122,7 @@ function readOnlyCloudflarePreflight({ bootstrap = false } = {}) {
     }
   }
 
-  if (databaseList.status === 0) {
+  if (databaseList.status === 0 && !bootstrap) {
     const migrations = wrangler([
       "d1", "migrations", "list", database.database_name,
       "--remote", "--config", "wrangler.jsonc",
