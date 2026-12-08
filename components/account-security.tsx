@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type FormEvent,
@@ -11,12 +10,11 @@ import {
   useState,
 } from "react";
 
-type AuthMethod = "evm" | "solana" | "chatgpt";
+type AuthMethod = "evm" | "solana";
 
 type AccountSecurityProps = {
   authMethod: AuthMethod;
   betterAuthManaged: boolean;
-  hostSignOutPath: string | null;
   identifier: string;
 };
 
@@ -65,7 +63,6 @@ const requestTimeoutMs = 15_000;
 export function AccountSecurity({
   authMethod,
   betterAuthManaged,
-  hostSignOutPath,
   identifier,
 }: AccountSecurityProps) {
   const router = useRouter();
@@ -464,20 +461,6 @@ export function AccountSecurity({
       >
         <SecurityHeading authMethod={authMethod} identifier={identifier} />
         <div className="account-security-grid">
-          <article className="security-panel security-panel-wide">
-            <span className="security-panel-label">Hosted identity</span>
-            <h3>ChatGPT manages this session.</h3>
-            <p>
-              Nodezuno receives a verified hosted identity for this visit. Your
-              recovery methods and session controls remain in your
-              ChatGPT account.
-            </p>
-            {hostSignOutPath ? (
-              <Link className="button button-outline" href={hostSignOutPath}>
-                Sign out of this session
-              </Link>
-            ) : null}
-          </article>
           <ProviderGuidance
             authMethod={authMethod}
           />
@@ -1028,16 +1011,7 @@ function ProviderGuidance({
     );
   }
 
-  return (
-    <article className="security-panel">
-      <span className="security-panel-label">Hosted provider</span>
-      <h3>Recovery stays with ChatGPT.</h3>
-      <p>
-        Review password, multifactor authentication, and recovery settings in
-        the ChatGPT account that opened this Nodezuno session.
-      </p>
-    </article>
-  );
+  return null;
 }
 
 function BackupCodeList({ codes }: { codes: string[] }) {
@@ -1153,7 +1127,6 @@ function SessionRow({
 
 function authMethodLabel(authMethod: AuthMethod): string {
   const labels: Record<AuthMethod, string> = {
-    chatgpt: "ChatGPT hosted identity",
     evm: "EVM wallet",
     solana: "Solana wallet",
   };

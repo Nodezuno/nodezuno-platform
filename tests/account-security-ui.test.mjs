@@ -7,7 +7,6 @@ test("account page mounts provider-aware security for every identity", async () 
   assert.match(source, /<AccountSecurity/);
   assert.match(source, /authMethod=\{\s*user\.authMethod === "evm"/);
   assert.match(source, /betterAuthManaged=\{Boolean\(user\.accountId\)\}/);
-  assert.match(source, /identitySignOutPath\("\/"\)/);
   assert.match(source, /href="\/account#security"/);
 });
 
@@ -36,7 +35,6 @@ test("security controls call supported Better Auth routes", async () => {
   }
   assert.doesNotMatch(source, /authMethod === "email"|authMethod === "google"/);
   assert.match(source, /authMethod === "evm" \|\| authMethod === "solana"/);
-  assert.match(source, /ChatGPT manages this session/);
   assert.match(source, /event\.key !== "Escape"/);
   assert.doesNotMatch(source, /change-password|current-password|new-password/);
   assert.match(source, /Type DELETE to confirm/);

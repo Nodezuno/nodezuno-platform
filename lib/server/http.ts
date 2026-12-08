@@ -12,11 +12,9 @@ export type ProblemOptions = {
 };
 
 export type ParsedUser = {
-  email: string;
-  fullName: string | null;
   displayName: string;
   accountId?: string | null;
-  authMethod?: "evm" | "solana" | "chatgpt";
+  authMethod?: "evm" | "solana";
   walletAddress?: string | null;
 };
 
@@ -362,44 +360,4 @@ export function readIdempotencyKey(request: Request): string {
     );
   }
   return key;
-}
-
-function safeDecode(value: string): string | null {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return null;
-  }
-}
-
-export function userFromRequest(request: Request): ParsedUser | null {
-  const email = request.headers
-    .get("oai-authenticated-user-email")
-    ?.trim()
-    .toLowerCase();
-  if (!email) return null;
-
-  const encodedName = request.headers.get(
-    "oai-authenticated-user-full-name",
-  );
-  const fullName =
-    encodedName &&
-    request.headers.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? safeDecode(encodedName)
-      : null;
-  return {
-    email,
-    fullName,
-    displayName: fullName ?? email,
-  };
-}
-
-export function parseAdminAllowlist(value: string | undefined): Set<string> {
-  return new Set(
-    (value ?? "")
-      .split(",")
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
-  );
 }
