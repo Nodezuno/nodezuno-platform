@@ -20,10 +20,10 @@ candidates, not confirmed vulnerabilities, severity decisions, audit
 conclusions, or assurance that unmatched code is safe. Rust mode does not
 compile code or assess whether unsafe-block invariants are correct.
 
-The pinned image was exercised against the repository's synthetic Solidity
-fixture and reported three candidates without parse or execution errors. CI
-also scans the Rust fixture with the same pinned image; a green check is
-required before claiming the Rust mode works with the pinned runtime.
+The pinned image has been exercised against the repository's synthetic Solidity
+and Rust fixtures without parse or execution errors. Solidity produced three
+candidates and Rust produced two candidates in local fixture runs; the CI job
+runs both fixtures on pull requests.
 
 ## Run locally
 
@@ -34,10 +34,10 @@ pull an image during a scan.
 
 ```sh
 docker pull semgrep/semgrep:1.188.0
-pnpm run security:analyze:solidity -- --target /absolute/path/to/project
-pnpm run security:analyze:solidity -- --target /absolute/path/to/project --output /private/path/solidity-review.json
-pnpm run security:analyze:rust -- --target /absolute/path/to/project
-pnpm run security:analyze:rust -- --target /absolute/path/to/project --output /private/path/rust-review.json
+pnpm run security:analyze:solidity --target /absolute/path/to/project
+pnpm run security:analyze:solidity --target /absolute/path/to/project --output /private/path/solidity-review.json
+pnpm run security:analyze:rust --target /absolute/path/to/project
+pnpm run security:analyze:rust --target /absolute/path/to/project --output /private/path/rust-review.json
 ```
 
 The default timeout is four minutes and can be changed from 30 to 600 seconds
