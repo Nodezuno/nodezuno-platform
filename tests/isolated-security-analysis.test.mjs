@@ -99,6 +99,8 @@ test("isolated Solidity runner confines input and omits source text from output"
       assert.ok(args.includes(flag), `missing container control ${flag}`);
     }
     assert.ok(args.includes("semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8"));
+    const imageIndex = args.findIndex((argument) => argument.startsWith("semgrep/semgrep@sha256:"));
+    assert.deepEqual(args.slice(imageIndex + 1, imageIndex + 3), ["semgrep", "scan"]);
     assert.ok(args.includes("SEMGREP_SEND_METRICS=off"));
     assert.equal(args.includes("--env-file"), false);
 

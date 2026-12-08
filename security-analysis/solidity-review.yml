@@ -23,9 +23,9 @@ rules:
     languages: [solidity]
     message: "Manual review candidate: a low-level call is present. Check target trust, return-value handling, reentrancy, and state ordering."
     severity: WARNING
-    patterns:
+    pattern-either:
       - pattern: $TARGET.call(...)
-      - pattern: $TARGET.call{...}(...)
+      - pattern: "$TARGET.call{value: $VALUE}(...)"
     metadata:
       nodezuno_category: external_call
       nodezuno_confidence: low

@@ -285,7 +285,7 @@ async function main() {
       "--mount", `type=bind,src=${stagedSource},dst=/target,readonly`,
       "--mount", `type=bind,src=${stagedRules},dst=/rules/solidity-review.yml,readonly`,
       "--env", "HOME=/tmp", "--env", "SEMGREP_SEND_METRICS=off",
-      image, "scan", "--config", "/rules/solidity-review.yml", "--json", "--metrics=off", "/target",
+      image, "semgrep", "scan", "--config", "/rules/solidity-review.yml", "--json", "--metrics=off", "/target",
     ];
     const execution = await runDocker({ args: dockerArgs, cidFile, timeoutSeconds: options.timeoutSeconds });
     let scan;

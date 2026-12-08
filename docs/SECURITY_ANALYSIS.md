@@ -17,6 +17,10 @@ The initial rules identify three Solidity constructs for human review:
 manual-review candidate, not a confirmed vulnerability, severity decision,
 audit conclusion, or assurance that unmatched code is safe.
 
+The runner has been exercised against the repository's synthetic Solidity
+fixture using the pinned image. It reported three candidates and completed
+without Semgrep parse or execution errors. CI repeats this fixture scan.
+
 ## Run locally
 
 Requirements: the pinned Node.js/pnpm toolchain, Docker Desktop or a compatible
