@@ -81,14 +81,10 @@ declare module "cloudflare:workers" {
     RATE_LIMIT_SECRET?: string;
     BETTER_AUTH_SECRET?: string;
     BETTER_AUTH_URL?: string;
-    GOOGLE_CLIENT_ID?: string;
-    GOOGLE_CLIENT_SECRET?: string;
-    ZOHO_SMTP_HOST?: string;
-    ZOHO_SMTP_PASSWORD?: string;
+    NODEZUNO_ADMIN_WALLET_ADDRESSES?: string;
     PUBLIC_ORIGIN?: string;
     RATE_LIMIT_SECRET?: string;
     REVIEW_CAPABILITY_SECRET?: string;
-    NODEZUNO_ADMIN_EMAILS?: string;
     NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY?: string;
     NODEZUNO_LEGAL_LAUNCH_APPROVED?: string;
     NODEZUNO_PUBLIC_INDEXING?: string;

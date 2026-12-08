@@ -39,7 +39,6 @@ function hostedAccountIdentity(user: ParsedUser | null): ParsedUser | null {
   return {
     ...user,
     authMethod: "chatgpt",
-    contactEmail: user.email,
   };
 }
 
@@ -54,22 +53,19 @@ async function readApplicationIdentity(
     if (!session?.user) return null;
 
     const details = await readIdentityDetails(session.user.id);
-    const syntheticEmail = isSyntheticWalletEmail(session.user.email);
     const walletAddress =
       details.evmAddress ?? details.solanaAddress ?? null;
     const authMethod = resolveAuthMethod(details);
-    const displayName =
-      walletAddress && syntheticEmail
-        ? compactWalletAddress(walletAddress)
-        : session.user.name.trim() ||
-          (syntheticEmail ? "Wallet account" : session.user.email);
+    if (authMethod !== "evm" && authMethod !== "solana") return null;
+    const displayName = walletAddress
+      ? compactWalletAddress(walletAddress)
+      : session.user.name.trim() || "Wallet account";
     return {
       accountId: session.user.id,
       authMethod,
-      contactEmail: syntheticEmail ? null : session.user.email,
       displayName,
       email: session.user.email,
-      fullName: syntheticEmail ? null : session.user.name,
+      fullName: null,
       walletAddress,
     };
   } catch (error) {
@@ -133,16 +129,7 @@ function resolveAuthMethod(
 ): NonNullable<ParsedUser["authMethod"]> {
   if (details.solanaAddress) return "solana";
   if (details.evmAddress) return "evm";
-  if (details.providerId === "google") return "google";
-  return "email";
-}
-
-function isSyntheticWalletEmail(email: string): boolean {
-  const normalized = email.trim().toLowerCase();
-  return (
-    normalized.endsWith("@evm.wallet.nodezuno.invalid") ||
-    normalized.endsWith("@sol.wallet.nodezuno.invalid")
-  );
+  return "evm";
 }
 
 function compactWalletAddress(address: string): string {

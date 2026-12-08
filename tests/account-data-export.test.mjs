@@ -16,6 +16,7 @@ import {
 import { createNodezunoAuth } from "../lib/server/auth.ts";
 import { consumeRateLimit } from "../lib/server/database.ts";
 import { assertSameOrigin, HttpProblem } from "../lib/server/http.ts";
+import { signInWithTestEvmWallet, cookieHeader } from "./helpers/evm-wallet-signin.mjs";
 
 const accountA = "11111111-1111-4111-8111-111111111111";
 const accountB = "22222222-2222-4222-8222-222222222222";
@@ -256,26 +257,10 @@ test("fresh application sessions are accepted while stale and hosted identities 
     delete process.env.ZOHO_SMTP_HOST;
 
     const auth = await createNodezunoAuth(
-      new Request(`${origin}/api/auth/sign-up/email`),
+      new Request(`${origin}/api/auth/siwe/nonce`),
       database,
     );
-    const signUp = await auth.handler(
-      new Request(`${origin}/api/auth/sign-up/email`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Origin: origin,
-        },
-        body: JSON.stringify({
-          callbackURL: "/account",
-          email: "fresh-export@example.com",
-          name: "Fresh Export",
-          password: "correct horse battery staple",
-        }),
-      }),
-    );
-    assert.equal(signUp.status, 200);
-    const cookie = requestCookie(signUp.headers.getSetCookie().join("; "));
+    const cookie = cookieHeader(await signInWithTestEvmWallet(auth, origin));
     const now = Date.now();
     const request = new Request(`${origin}/api/v1/account/export`, {
       method: "POST",
@@ -1066,13 +1051,6 @@ function collectPropertyNames(value, names = new Set()) {
     collectPropertyNames(item, names);
   }
   return names;
-}
-
-function requestCookie(setCookie) {
-  return setCookie
-    .split(/,\s*(?=[^;,]+=)/)
-    .map((cookie) => cookie.split(";", 1)[0])
-    .join("; ");
 }
 
 function snapshotEnvironment(names) {

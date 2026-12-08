@@ -62,7 +62,6 @@ fi
 required_names=(
   BETTER_AUTH_SECRET
   BETTER_AUTH_URL
-  NODEZUNO_ADMIN_EMAILS
   NODEZUNO_ALLOW_CONTRACT_MIGRATIONS
   NODEZUNO_ALLOW_SCHEMA_BASELINE
   NODEZUNO_DOMAIN
@@ -73,8 +72,6 @@ required_names=(
   PUBLIC_ORIGIN
   RATE_LIMIT_SECRET
   REVIEW_CAPABILITY_SECRET
-  ZOHO_SMTP_HOST
-  ZOHO_SMTP_PASSWORD
 )
 
 for name in "${required_names[@]}"; do
@@ -125,21 +122,6 @@ public_origin="$(environment_value PUBLIC_ORIGIN)"
 authentication_origin="$(environment_value BETTER_AUTH_URL)"
 if [[ "$public_origin" != "$authentication_origin" ]]; then
   printf 'PUBLIC_ORIGIN and BETTER_AUTH_URL must be identical.\n' >&2
-  exit 78
-fi
-
-zoho_smtp_host="$(environment_value ZOHO_SMTP_HOST)"
-zoho_smtp_password="$(environment_value ZOHO_SMTP_PASSWORD)"
-case "$zoho_smtp_host" in
-  smtp.zoho.com|smtp.zoho.eu|smtp.zoho.in|smtp.zoho.com.au|smtp.zoho.jp|smtp.zoho.ca|smtp.zoho.com.cn|smtp.zoho.ae|smtp.zoho.sa) ;;
-  *)
-    printf 'ZOHO_SMTP_HOST must match the SMTP host shown in your Zoho Mail settings.\n' >&2
-    exit 78
-    ;;
-esac
-if (( ${#zoho_smtp_password} < 8 || ${#zoho_smtp_password} > 512 )) ||
-  [[ "$zoho_smtp_password" == *$'\n'* || "$zoho_smtp_password" == *$'\r'* ]]; then
-  printf 'ZOHO_SMTP_PASSWORD must be a valid Zoho app password.\n' >&2
   exit 78
 fi
 

@@ -16,8 +16,7 @@ export type ParsedUser = {
   fullName: string | null;
   displayName: string;
   accountId?: string | null;
-  contactEmail?: string | null;
-  authMethod?: "email" | "google" | "evm" | "solana" | "chatgpt";
+  authMethod?: "evm" | "solana" | "chatgpt";
   walletAddress?: string | null;
 };
 

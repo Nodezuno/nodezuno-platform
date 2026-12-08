@@ -3,32 +3,32 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { privateKeyToAccount } from "viem/accounts";
+import { createSiweMessage } from "viem/siwe";
 import { requireAdminRequest } from "../lib/server/admin.ts";
 import { createNodezunoAuth } from "../lib/server/auth.ts";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
 
 const localOrigin = "http://localhost:3000";
+const administrator = privateKeyToAccount(
+  "0x59c6995e998f97a5a0044976f7ad3f3b66c4c35f06bd5f61e92dca5dcf9e85c5",
+);
+const ordinary = privateKeyToAccount(
+  "0x8b3a350cf5c34c9194ca3a545d8c6a7d8e7a8701234567890123456789012345",
+);
 const managedEnvironment = [
   "BETTER_AUTH_SECRET",
   "BETTER_AUTH_URL",
-  "CF_ACCESS_AUDIENCE",
-  "CF_ACCESS_TEAM_DOMAIN",
-  "GOOGLE_CLIENT_ID",
-  "GOOGLE_CLIENT_SECRET",
-  "NODEZUNO_ADMIN_EMAILS",
+  "NODEZUNO_ADMIN_WALLET_ADDRESSES",
   "NODEZUNO_DATABASE_DRIVER",
   "NODEZUNO_LOCAL_PREVIEW",
   "NODEZUNO_RUNTIME",
   "NODEZUNO_SQLITE_PATH",
-  "ZOHO_SMTP_HOST",
-  "ZOHO_SMTP_PASSWORD",
 ];
 
-test("portable administrator access accepts only allowlisted application accounts", async () => {
-  const directory = await mkdtemp(
-    path.join(tmpdir(), "nodezuno-admin-auth-"),
-  );
+test("portable administrator access requires an allowlisted wallet account", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "nodezuno-admin-auth-"));
   const pathname = path.join(directory, "nodezuno.sqlite");
   const previous = Object.fromEntries(
     managedEnvironment.map((name) => [name, process.env[name]]),
@@ -42,57 +42,27 @@ test("portable administrator access accepts only allowlisted application account
     process.env.BETTER_AUTH_URL = localOrigin;
     process.env.BETTER_AUTH_SECRET =
       "portable-admin-auth-secret-with-more-than-32-characters";
-    process.env.NODEZUNO_ADMIN_EMAILS = "info@nodezuno.com";
-    for (const name of [
-      "ZOHO_SMTP_HOST",
-      "ZOHO_SMTP_PASSWORD",
-      "CF_ACCESS_AUDIENCE",
-      "CF_ACCESS_TEAM_DOMAIN",
-      "GOOGLE_CLIENT_ID",
-      "GOOGLE_CLIENT_SECRET",
-    ]) {
-      delete process.env[name];
-    }
+    process.env.NODEZUNO_ADMIN_WALLET_ADDRESSES = administrator.address;
 
     await migrateSqlite({ pathname });
     const auth = await createNodezunoAuth(
-      new Request(`${localOrigin}/api/auth/sign-up/email`),
+      new Request(`${localOrigin}/api/auth/siwe/nonce`),
     );
-    const administratorCookie = await signUp(
-      auth,
-      "info@nodezuno.com",
-      "Portable Operator",
-    );
-    const ordinaryCookie = await signUp(
-      auth,
-      "builder@example.com",
-      "Ordinary Builder",
-    );
+    const administratorCookie = await signIn(auth, administrator);
+    const ordinaryCookie = await signIn(auth, ordinary);
 
     assert.deepEqual(
-      await requireAdminRequest(
-        applicationRequest(administratorCookie),
-      ),
-      { email: "info@nodezuno.com" },
+      await requireAdminRequest(applicationRequest(administratorCookie)),
+      { actorId: `wallet:${administrator.address.toLowerCase()}` },
     );
     await assert.rejects(
       requireAdminRequest(applicationRequest(ordinaryCookie)),
-      (error) =>
-        error?.status === 403 &&
-        error?.code === "admin_access_denied",
+      (error) => error?.status === 403 && error?.code === "admin_access_denied",
     );
     await assert.rejects(
-      requireAdminRequest(
-        new Request(`${localOrigin}/api/v1/admin/submissions`, {
-          headers: {
-            "oai-authenticated-user-email":
-              "info@nodezuno.com",
-          },
-        }),
-      ),
+      requireAdminRequest(new Request(`${localOrigin}/api/v1/admin/submissions`)),
       (error) =>
-        error?.status === 401 &&
-        error?.code === "authentication_required",
+        error?.status === 401 && error?.code === "authentication_required",
     );
   } finally {
     closeSqliteDatabase(pathname);
@@ -104,9 +74,37 @@ test("portable administrator access accepts only allowlisted application account
   }
 });
 
-async function signUp(auth, email, name) {
+async function signIn(auth, account) {
+  const nonceResponse = await auth.handler(
+    new Request(`${localOrigin}/api/auth/siwe/nonce`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Origin: localOrigin,
+        "x-nodezuno-client-ip": "203.0.113.20",
+      },
+      body: "{}",
+    }),
+  );
+  assert.equal(nonceResponse.status, 200);
+  const { nonce } = await nonceResponse.json();
+  const issuedAt = new Date();
+  const message = createSiweMessage({
+    address: account.address,
+    chainId: 1,
+    domain: "localhost:3000",
+    scheme: "http",
+    nonce,
+    uri: localOrigin,
+    version: "1",
+    statement:
+      "Sign in to Nodezuno. This request does not create a transaction or cost gas.",
+    issuedAt,
+    expirationTime: new Date(issuedAt.getTime() + 5 * 60 * 1000),
+  });
   const response = await auth.handler(
-    new Request(`${localOrigin}/api/auth/sign-up/email`, {
+    new Request(`${localOrigin}/api/auth/siwe/verify`, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -115,22 +113,21 @@ async function signUp(auth, email, name) {
         "x-nodezuno-client-ip": "203.0.113.20",
       },
       body: JSON.stringify({
-        callbackURL: "/admin",
-        email,
-        name,
-        password: "correct horse battery staple",
+        message,
+        signature: await account.signMessage({ message }),
       }),
     }),
   );
   assert.equal(response.status, 200);
-  return response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";", 1)[0])
-    .join("; ");
+  return response.headers.getSetCookie().join("; ");
 }
 
-function applicationRequest(cookie) {
+function applicationRequest(setCookie) {
+  const cookie = setCookie
+    .split(/,\s*(?=[^;,]+=)/)
+    .map((part) => part.split(";", 1)[0])
+    .join("; ");
   return new Request(`${localOrigin}/api/v1/admin/submissions`, {
-    headers: { Cookie: cookie },
+    headers: { cookie },
   });
 }

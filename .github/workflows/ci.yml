@@ -94,7 +94,7 @@ jobs:
           export BETTER_AUTH_URL=http://localhost:3000
           export NODEZUNO_LOCAL_PREVIEW=true
           export NODEZUNO_INGRESS_MODE=direct
-          export NODEZUNO_ADMIN_EMAILS=info@nodezuno.com
+          export NODEZUNO_ADMIN_WALLET_ADDRESSES=0x1111111111111111111111111111111111111111
           export NODEZUNO_ENABLE_LEGACY_HOSTING_IDENTITY=true
           export HOSTNAME=127.0.0.1
           export PORT=3000
@@ -189,9 +189,7 @@ jobs:
             --env RATE_LIMIT_SECRET=ci-rate-limit-7c4e91b2f8a563d09e17c42b \
             --env BETTER_AUTH_SECRET=ci-auth-secret-6e2b94f1c8073a5d29e14f68 \
             --env REVIEW_CAPABILITY_SECRET=ci-review-capability-f43a0de76b9512c8e6d70a24 \
-            --env ZOHO_SMTP_HOST=smtp.zoho.in \
-            --env ZOHO_SMTP_PASSWORD=ci-zoho-app-password-placeholder \
-            --env NODEZUNO_ADMIN_EMAILS=info@nodezuno.com \
+            --env NODEZUNO_ADMIN_WALLET_ADDRESSES=0x1111111111111111111111111111111111111111 \
             --env AWS_REGION=ap-south-1 \
             --env NODEZUNO_DELIVERABLE_BUCKET=nodezuno-ci-deliverables \
             --env NODEZUNO_DELIVERABLE_KMS_KEY_ARN=arn:aws:kms:ap-south-1:123456789012:key/11111111-1111-4111-8111-111111111111 \

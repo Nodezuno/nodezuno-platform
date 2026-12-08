@@ -95,7 +95,6 @@ for script in \
   migrate-container.mjs \
   migrate-d1-rest.mjs \
   migrate-sqlite.mjs \
-  process-notification-outbox.mjs \
   process-stablecoin-payments.mjs \
   preflight-review-application.mjs \
   preflight-stablecoin-payments.mjs \
@@ -136,7 +135,7 @@ if [[ -f "$database" && ! -L "$database" && -s "$database" ]]; then
 fi
 
 service_was_loaded=false
-if nodezuno_service_is_loaded || nodezuno_payment_worker_is_loaded || nodezuno_email_worker_is_loaded; then
+if nodezuno_service_is_loaded || nodezuno_payment_worker_is_loaded; then
   service_was_loaded=true
 fi
 # Workers can still be loaded when the web service is down.

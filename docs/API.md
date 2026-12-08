@@ -16,19 +16,14 @@ product. There is no public OpenAPI route.
 | GET | `/api/v1/auth/providers` | Auth methods enabled by deployment configuration |
 | GET | `/api/v1/auth/session` | Current first-party account session |
 | GET | `/api/v1/abuse-challenge` | Short-lived form-abuse challenge |
-| POST | `/api/v1/submissions` | Protected engagement enquiry, press, career, or security contact form |
 | GET | `/api/v1/watchlists` | List authenticated customer's private reference identifiers |
 | POST | `/api/v1/watchlists` | Save a public identifier to the authenticated customer's private watchlist |
 | DELETE | `/api/v1/watchlists/{id}` | Remove an owner-scoped private watchlist entry |
 | POST | `/api/v1/review-orders` | Retired legacy endpoint; returns `410 Gone` |
-| POST | `/api/v1/newsletter/subscriptions` | Request newsletter subscription |
-| POST | `/api/v1/newsletter/confirm` | Confirm an email subscription |
-| POST | `/api/v1/newsletter/unsubscribe` | Unsubscribe using a private token |
 | POST | `/api/v1/account/export` | Export the authenticated account's data |
 
 Better Auth handles account and session operations under `/api/auth/*`.
-Enabled email, Google, EVM-wallet, and Solana-wallet methods depend on runtime
-configuration and browser wallet availability.
+Only EVM-wallet and Solana-wallet authentication are enabled.
 
 ## Private customer portal
 
@@ -48,8 +43,8 @@ by their original records.
 
 ## Restricted administration
 
-All `/api/v1/admin/*` routes require a fresh authenticated administrator
-identity that matches the server-side allowlist. The active endpoints support
+All `/api/v1/admin/*` routes require an authenticated wallet listed in
+`NODEZUNO_ADMIN_WALLET_ADDRESSES`. The endpoints support
 historical engagement and enquiry queues, payment reconciliation for existing
 records, status and chain-catalog administration, deliverable upload and
 finalization, and bounded database maintenance. Administrative controls are

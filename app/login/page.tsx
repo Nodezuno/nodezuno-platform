@@ -38,13 +38,9 @@ export default async function LoginPage({
   return (
     <AuthExperience
       initialError={
-        error === "google"
-          ? "Google sign-in was not completed. Please try again."
-          : error === "verify_email"
-            ? "Check your inbox and verify your email before signing in."
-            : error === "password_reset"
-              ? "Your password was reset. Sign in with the new password."
-              : undefined
+        error === "wallet"
+          ? "Wallet sign-in was not completed. Please try again."
+          : undefined
       }
       mode="login"
       providers={providers}

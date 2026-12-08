@@ -36,7 +36,6 @@
     "db:migrate:container": "node scripts/migrate-container.mjs",
     "db:backup:sqlite": "node scripts/backup-sqlite.mjs",
     "db:restore:sqlite": "node scripts/restore-sqlite.mjs",
-    "outbox:process": "node scripts/process-notification-outbox.mjs --once",
     "payments:preflight": "node scripts/preflight-stablecoin-payments.mjs",
     "payments:process": "node scripts/process-stablecoin-payments.mjs --once",
     "local-mac:toolchain": "bash deploy/local-mac/bootstrap-toolchain.sh",

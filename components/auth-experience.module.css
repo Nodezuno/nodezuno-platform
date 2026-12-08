@@ -207,36 +207,6 @@
   line-height: 1.6;
 }
 
-.card :global(.auth-email-form) {
-  gap: 20px;
-}
-
-.card :global(.auth-email-form label > span) {
-  color: #304b39;
-  font-family: inherit;
-  font-size: .875rem;
-  font-weight: 550;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.card :global(.auth-email-form input) {
-  min-height: 52px;
-  border-color: #cad8ce;
-  border-radius: 8px;
-  background: #fcfdfc;
-  color: var(--auth-ink);
-  font-size: 1rem;
-}
-
-.card :global(.auth-email-form input::placeholder) {
-  color: #758b7c;
-}
-
-.card :global(.auth-email-form input:focus) {
-  border-color: #55775e;
-}
-
 .card :global(.auth-password-field button) {
   min-width: 44px;
   min-height: 44px;
@@ -297,22 +267,6 @@
   color: #91382c;
   font-size: .8125rem;
   overflow-wrap: anywhere;
-}
-
-.card :global(.auth-email-unavailable) {
-  border-color: #e2d6b8;
-  background: #fffbf2;
-}
-
-.card :global(.auth-email-unavailable strong) {
-  color: #785726;
-  font-size: .875rem;
-}
-
-.card :global(.auth-email-unavailable p) {
-  color: #715e3d;
-  font-size: .8125rem;
-  line-height: 1.65;
 }
 
 .page :where(a, button, input):focus-visible {

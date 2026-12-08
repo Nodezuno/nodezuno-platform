@@ -24,8 +24,8 @@ export default async function IdentityRequiredPage({
             <p>
               Review accounts, private engagement pages, and administration
               tools require a verified identity. Sign in with the account that
-              owns the request. Administrators must also use an approved team
-              email.
+              owns the request. Administrators must also use an allowlisted
+              wallet.
             </p>
           </div>
           <Link className="button button-outline" href={loginPath}>

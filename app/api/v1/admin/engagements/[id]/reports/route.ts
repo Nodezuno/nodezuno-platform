@@ -10,7 +10,7 @@ export async function POST(request: Request, context: RouteContext) {
     assertSameOrigin(request);
     const admin = await requireFreshAdminRequest(request);
     const { id } = await context.params;
-    const report = await createReportDraft({ engagementId: id, actorEmail: admin.email, body: await readJsonBody(request) });
+    const report = await createReportDraft({ engagementId: id, actorEmail: admin.actorId, body: await readJsonBody(request) });
     return apiJson({ data: { report }, requestId }, { requestId, status: 201 });
   } catch (error) { return responseFromError(error, requestId); }
 }

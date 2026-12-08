@@ -11,7 +11,7 @@ nodezuno_runtime_acquire_lock() {
     return 64
   fi
   case "$name" in
-    deploy|email-worker|payment-worker) ;;
+    deploy|payment-worker) ;;
     *) printf '%s\n' 'Nodezuno runtime lock: invalid operation name.' >&2; return 64 ;;
   esac
   case "$runtime_root" in

@@ -31,11 +31,6 @@ fi
 
 if nodezuno_service_is_loaded; then
   printf 'Supervisor: loaded\n'
-  if nodezuno_email_worker_is_loaded; then
-    printf 'Email worker: scheduled\n'
-  else
-    printf 'Email worker: stopped\n'
-  fi
   if nodezuno_payment_worker_is_loaded; then
     printf 'Payment worker: scheduled\n'
   else

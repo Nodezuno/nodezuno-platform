@@ -1,10 +1,6 @@
 import { accountIdentityFromRequest } from "./account-identity.ts";
 import { reviewCapabilityHash } from "./crypto.ts";
 import { getDatabase } from "./database-binding.ts";
-import {
-  deterministicNotificationDeliveryId,
-  sealedNotificationPayload,
-} from "./notification-outbox.ts";
 import { HttpProblem } from "./http.ts";
 import { stablecoinPaymentConfiguration } from "./stablecoin-payment-config.ts";
 import { stablecoinPaymentForOrder } from "./stablecoin-payment-store.ts";
@@ -270,10 +266,6 @@ export async function adminUpdateReviewOrder(options: { id: string; actorEmail: 
     ? "Nodezuno manually checked the submitted transaction under the historical accepted agreement."
     : "Nodezuno manually checked the final payment under the historical accepted agreement.";
   const manualPaymentAudit = { claimId: claim.id, transactionHash: claim.transactionHash, note, phase };
-  const [deliveryId, payload] = await Promise.all([
-    deterministicNotificationDeliveryId("review.lifecycle.buyer", order.id, "payment_manually_confirmed", String(order.updatedAt), String(order.proposalVersion ?? 0)),
-    sealedNotificationPayload({ action: "payment_manually_confirmed", message: nextAction, reference: order.reference, reviewOrderId: order.id }),
-  ]);
   const results = await db.batch([
     db.prepare(`UPDATE review_orders SET status = ?, next_action = ?, updated_at = ?
       WHERE id = ? AND status = ? AND EXISTS (
@@ -295,14 +287,6 @@ export async function adminUpdateReviewOrder(options: { id: string; actorEmail: 
       WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ? AND status = ? AND updated_at = ?)`).bind(
         crypto.randomUUID(), options.actorEmail, order.id,
         JSON.stringify({ status: order.status }), JSON.stringify({ status, manualPaymentAudit }), now, order.id, status, now,
-      ),
-    db.prepare(`INSERT OR IGNORE INTO notification_outbox
-      (id, delivery_id, topic, entity_id, state, attempts, template_version,
-       payload_json, payload_hash, available_at, created_at, updated_at)
-      SELECT ?, ?, 'review.lifecycle.buyer', ?, 'pending', 0,
-             'review-lifecycle-buyer-v1', ?, ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_orders WHERE id = ? AND status = ? AND updated_at = ?)`).bind(
-        deliveryId, deliveryId, order.id, payload.json, payload.hash, now, now, now, order.id, status, now,
       ),
   ]);
   if (Number(results[0]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "review_transition_conflict", "The historical payment record changed. Reload it before retrying.");

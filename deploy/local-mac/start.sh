@@ -20,11 +20,6 @@ plist_file="$(nodezuno_plist_file)"
 plutil -lint "$plist_file" >/dev/null || \
   nodezuno_die "LaunchAgent definition is invalid."
 
-email_worker_plist="$(nodezuno_email_worker_plist_file)"
-[[ -f "$email_worker_plist" && ! -L "$email_worker_plist" ]] || \
-  nodezuno_die "Email worker LaunchAgent definition is missing or unsafe. Run install.sh."
-plutil -lint "$email_worker_plist" >/dev/null || \
-  nodezuno_die "Email worker LaunchAgent definition is invalid."
 payment_worker_plist="$(nodezuno_payment_worker_plist_file)"
 [[ -f "$payment_worker_plist" && ! -L "$payment_worker_plist" ]] || \
   nodezuno_die "Payment worker LaunchAgent definition is missing or unsafe. Run install.sh."
@@ -54,7 +49,6 @@ start_job() {
 }
 
 start_job "$(nodezuno_service_target)" "$plist_file" true
-start_job "$(nodezuno_email_worker_target)" "$email_worker_plist" false
 start_job "$(nodezuno_payment_worker_target)" "$payment_worker_plist" false
 
 attempt=1

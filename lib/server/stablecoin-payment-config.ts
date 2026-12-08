@@ -1,5 +1,5 @@
 import {
-  allowsLocalUnverifiedEmailAuthentication,
+  allowsLoopbackLocalPreview,
   runtimeEnvironmentValue,
 } from "./runtime-config.ts";
 
@@ -76,7 +76,7 @@ export async function stablecoinPaymentConfiguration(): Promise<StablecoinPaymen
   const endpoints = parseEthereumRpcEndpoints(endpointsRaw);
   const confirmationsRequired = parseConfirmations(confirmationsRaw);
   const legalLaunchApproved = legalApprovalRaw === "true";
-  const localPreview = allowsLocalUnverifiedEmailAuthentication(
+  const localPreview = allowsLoopbackLocalPreview(
     publicOriginRaw ?? authenticationOriginRaw,
     localPreviewRaw,
   );

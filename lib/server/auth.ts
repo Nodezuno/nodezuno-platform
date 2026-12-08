@@ -1,6 +1,5 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
 import { siwe, twoFactor } from "better-auth/plugins";
 import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { verifyMessage, type Address, type Hex } from "viem";
@@ -18,22 +17,15 @@ import {
   authWalletAddresses,
 } from "../../db/schema.ts";
 import { HttpProblem } from "./http.ts";
-import { sha256Hex } from "./crypto.ts";
 import {
-  allowsLocalUnverifiedEmailAuthentication,
   configuredPublicOrigin,
   INTERNAL_CLIENT_IP_HEADER,
   INTERNAL_ORIGIN_VERIFIED_HEADER,
   isContainerRuntime,
   normalizeApplicationOrigin,
   normalizedRuntimeSecret,
-  optionalGoogleConfigurationIsValid,
   runtimeEnvironmentValue,
 } from "./runtime-config.ts";
-import {
-  isZohoEmailDeliveryConfigured,
-  sendNodezunoEmail,
-} from "./zoho-email.ts";
 import { nodezunoSolanaAuth } from "./solana-auth-plugin.ts";
 
 const SIWE_STATEMENT =
@@ -57,9 +49,6 @@ const authSchema = {
 };
 
 export type AuthProviderAvailability = {
-  email: boolean;
-  emailVerification: boolean;
-  google: boolean;
   evm: true;
   solana: true;
   evmChainIds: number[];
@@ -70,41 +59,10 @@ type AuthRuntimeConfiguration = {
   domain: string;
   scheme: "http" | "https";
   secret: string;
-  googleClientId: string | null;
-  googleClientSecret: string | null;
-  emailDeliveryEnabled: boolean;
-  emailEnabled: boolean;
 };
 
 export async function getAuthProviderAvailability(): Promise<AuthProviderAvailability> {
-  const [
-    googleClientId,
-    googleClientSecret,
-    zohoSmtpHost,
-    zohoSmtpPassword,
-    configuredAuthUrl,
-    localPreview,
-  ] = await Promise.all([
-    runtimeEnvironmentValue("GOOGLE_CLIENT_ID"),
-    runtimeEnvironmentValue("GOOGLE_CLIENT_SECRET"),
-    runtimeEnvironmentValue("ZOHO_SMTP_HOST"),
-    runtimeEnvironmentValue("ZOHO_SMTP_PASSWORD"),
-    runtimeEnvironmentValue("BETTER_AUTH_URL"),
-    runtimeEnvironmentValue("NODEZUNO_LOCAL_PREVIEW"),
-  ]);
-  const emailVerification = isZohoEmailDeliveryConfigured(
-    zohoSmtpPassword,
-    zohoSmtpHost,
-  );
   return {
-    email:
-      emailVerification ||
-      allowsLocalUnverifiedEmailAuthentication(
-        configuredAuthUrl,
-        localPreview,
-      ),
-    emailVerification,
-    google: hasGoogleProvider(googleClientId, googleClientSecret),
     evm: true,
     solana: true,
     evmChainIds: [...ALLOWED_EVM_CHAIN_IDS],
@@ -119,11 +77,6 @@ export async function createNodezunoAuth(
   const db = database
     ? drizzleD1(database, { schema: authSchema })
     : await getDb();
-  const googleEnabled = Boolean(
-    configuration.googleClientId && configuration.googleClientSecret,
-  );
-  const emailDeliveryEnabled = configuration.emailDeliveryEnabled;
-
   return betterAuth({
     appName: "Nodezuno",
     baseURL: configuration.baseURL,
@@ -134,67 +87,8 @@ export async function createNodezunoAuth(
       schema: authSchema,
       transaction: false,
     }),
-    emailAndPassword: {
-      enabled: configuration.emailEnabled,
-      minPasswordLength: 12,
-      maxPasswordLength: 128,
-      requireEmailVerification: emailDeliveryEnabled,
-      autoSignIn: !emailDeliveryEnabled,
-      revokeSessionsOnPasswordReset: true,
-      ...(emailDeliveryEnabled
-        ? {
-            sendResetPassword: async ({
-              user,
-              url,
-            }: {
-              user: { email: string; name: string };
-              url: string;
-            }) =>
-              sendAuthenticationEmail({
-                to: user.email,
-                subject: "Reset your Nodezuno password",
-                preview:
-                  "Use this secure link to choose a new Nodezuno password.",
-                url,
-              }),
-          }
-        : {}),
-    },
-    ...(emailDeliveryEnabled
-      ? {
-          emailVerification: {
-            sendOnSignUp: true,
-            sendOnSignIn: true,
-            autoSignInAfterVerification: true,
-            expiresIn: 60 * 60,
-            sendVerificationEmail: async ({
-              user,
-              url,
-            }: {
-              user: { email: string; name: string };
-              url: string;
-            }) =>
-              sendAuthenticationEmail({
-                to: user.email,
-                subject: "Verify your Nodezuno email",
-                preview:
-                  "Confirm this email address to activate your Nodezuno account.",
-                url,
-              }),
-          },
-        }
-      : {}),
-    socialProviders: googleEnabled
-      ? {
-          google: {
-            clientId: configuration.googleClientId!,
-            clientSecret: configuration.googleClientSecret!,
-            accessType: "online",
-            disableDefaultScope: true,
-            scope: ["openid", "email", "profile"],
-          },
-        }
-      : {},
+    emailAndPassword: { enabled: false },
+    socialProviders: {},
     account: {
       encryptOAuthTokens: true,
       updateAccountOnSignIn: false,
@@ -284,20 +178,6 @@ export async function createNodezunoAuth(
     verification: {
       storeIdentifier: "hashed",
     },
-    hooks: {
-      before: createAuthMiddleware(async (context) => {
-        if (context.path !== "/sign-up/email") return;
-        const email =
-          typeof context.body.email === "string"
-            ? context.body.email.trim().toLowerCase()
-            : "";
-        if (isReservedWalletEmail(email)) {
-          throw APIError.fromStatus("BAD_REQUEST", {
-            message: "Use a public email address or sign in with your wallet.",
-          });
-        }
-      }),
-    },
     trustedOrigins: [configuration.baseURL],
     rateLimit: {
       enabled: true,
@@ -305,8 +185,6 @@ export async function createNodezunoAuth(
       window: 60,
       max: 30,
       customRules: {
-        "/sign-in/email": { window: 60, max: 8 },
-        "/sign-up/email": { window: 60, max: 5 },
         "/siwe/nonce": { window: 60, max: 12 },
         "/siwe/verify": { window: 60, max: 8 },
         "/solana/nonce": { window: 60, max: 12 },
@@ -360,31 +238,12 @@ export async function createNodezunoAuth(
   });
 }
 
-function isReservedWalletEmail(email: string): boolean {
-  return (
-    email.endsWith("@evm.wallet.nodezuno.invalid") ||
-    email.endsWith("@sol.wallet.nodezuno.invalid")
-  );
-}
-
 async function readAuthRuntimeConfiguration(
   request?: Request,
 ): Promise<AuthRuntimeConfiguration> {
-  const [
-    secretValue,
-    configuredAuthUrl,
-    googleClientId,
-    googleClientSecret,
-    zohoSmtpHost,
-    zohoSmtpPassword,
-    localPreview,
-  ] = await Promise.all([
+  const [secretValue, configuredAuthUrl, localPreview] = await Promise.all([
       runtimeEnvironmentValue("BETTER_AUTH_SECRET"),
       runtimeEnvironmentValue("BETTER_AUTH_URL"),
-      runtimeEnvironmentValue("GOOGLE_CLIENT_ID"),
-      runtimeEnvironmentValue("GOOGLE_CLIENT_SECRET"),
-      runtimeEnvironmentValue("ZOHO_SMTP_HOST"),
-      runtimeEnvironmentValue("ZOHO_SMTP_PASSWORD"),
       runtimeEnvironmentValue("NODEZUNO_LOCAL_PREVIEW"),
     ]);
   const secret = normalizedRuntimeSecret(secretValue);
@@ -430,69 +289,12 @@ async function readAuthRuntimeConfiguration(
     );
   }
   const url = new URL(baseURL);
-  const googleEnabled = hasGoogleProvider(
-    googleClientId,
-    googleClientSecret,
-  );
-  const emailDeliveryEnabled = isZohoEmailDeliveryConfigured(
-    zohoSmtpPassword,
-    zohoSmtpHost,
-  );
   return {
     baseURL,
     domain: url.host,
     scheme: url.protocol === "https:" ? "https" : "http",
     secret,
-    googleClientId: googleEnabled ? googleClientId!.trim() : null,
-    googleClientSecret: googleEnabled
-      ? googleClientSecret!.trim()
-      : null,
-    emailDeliveryEnabled,
-    emailEnabled:
-      emailDeliveryEnabled ||
-      allowsLocalUnverifiedEmailAuthentication(
-        baseURL,
-        localPreview,
-      ),
   };
-}
-
-function hasGoogleProvider(
-  clientId: string | undefined,
-  clientSecret: string | undefined,
-): boolean {
-  return Boolean(
-    clientId?.trim() &&
-      clientSecret?.trim() &&
-      optionalGoogleConfigurationIsValid(clientId, clientSecret),
-  );
-}
-
-async function sendAuthenticationEmail(options: {
-  to: string;
-  subject: string;
-  preview: string;
-  url: string;
-}): Promise<void> {
-  const idempotencyHash = await sha256Hex(
-    `authentication-email\u0000${options.subject}\u0000${options.url}`,
-  );
-  await sendNodezunoEmail({
-    to: options.to,
-    subject: options.subject,
-    text: `${options.preview}\n\n${options.url}\n\nThis link expires soon. If you did not request it, you can ignore this email.`,
-    html: `<p>${escapeHtml(options.preview)}</p><p><a href="${escapeHtml(options.url)}">Continue securely</a></p><p>This link expires soon. If you did not request it, you can ignore this email.</p>`,
-    messageId: `nodezuno-${idempotencyHash}`,
-  });
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 async function verifyStrictSiweMessage(options: {

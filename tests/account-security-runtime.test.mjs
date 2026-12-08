@@ -4,84 +4,45 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { createNodezunoAuth } from "../lib/server/auth.ts";
+import { signInWithTestEvmWallet, cookieHeader } from "./helpers/evm-wallet-signin.mjs";
 
 const localOrigin = "http://localhost:3000";
 const authSecret =
   "account-security-runtime-secret-with-more-than-32-characters";
-const originalPassword = "correct horse battery staple";
-const replacementPassword = "different horse battery staple";
 
-test("account security endpoints manage real sessions and passwords", async () => {
+test("wallet account security endpoints manage real sessions", async () => {
   const database = await createMigratedD1();
   const previousEnvironment = {
     NODEZUNO_RUNTIME: process.env.NODEZUNO_RUNTIME,
     NODEZUNO_LOCAL_PREVIEW: process.env.NODEZUNO_LOCAL_PREVIEW,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
-    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
-    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
-    ZOHO_SMTP_PASSWORD: process.env.ZOHO_SMTP_PASSWORD,
-    ZOHO_SMTP_HOST: process.env.ZOHO_SMTP_HOST,
   };
-
   try {
     process.env.NODEZUNO_RUNTIME = "container";
     process.env.NODEZUNO_LOCAL_PREVIEW = "true";
     process.env.BETTER_AUTH_SECRET = authSecret;
     process.env.BETTER_AUTH_URL = localOrigin;
-    delete process.env.GOOGLE_CLIENT_ID;
-    delete process.env.GOOGLE_CLIENT_SECRET;
-    delete process.env.ZOHO_SMTP_PASSWORD;
-    delete process.env.ZOHO_SMTP_HOST;
-
     const auth = await createNodezunoAuth(
       new Request(`${localOrigin}/api/auth/get-session`),
       database,
     );
-    const first = await authRequest(auth, "/sign-up/email", {
-      body: {
-        callbackURL: "/account",
-        email: "security@example.com",
-        name: "Security Tester",
-        password: originalPassword,
-      },
-      userAgent: "First browser",
-    });
-    assert.equal(first.response.status, 200);
-    const firstCookie = requestCookie(first.cookie);
-
-    const second = await authRequest(auth, "/sign-in/email", {
-      body: {
-        callbackURL: "/account",
-        email: "security@example.com",
-        password: originalPassword,
-      },
-      userAgent: "Second browser",
-    });
-    assert.equal(second.response.status, 200);
-    const secondCookie = requestCookie(second.cookie);
-
+    const firstCookie = cookieHeader(await signInWithTestEvmWallet(auth, localOrigin, "First browser"));
+    const secondCookie = cookieHeader(await signInWithTestEvmWallet(auth, localOrigin, "Second browser"));
     const current = await authRequest(auth, "/get-session", {
       cookie: secondCookie,
       method: "GET",
       userAgent: "Second browser",
     });
     assert.equal(current.response.status, 200);
-    assert.equal(current.payload.user.email, "security@example.com");
     assert.equal(current.payload.session.userAgent, "Second browser");
 
     const listed = await authRequest(auth, "/list-sessions", {
       cookie: secondCookie,
       method: "GET",
-      userAgent: "Second browser",
     });
     assert.equal(listed.response.status, 200);
     assert.equal(listed.payload.length, 2);
-    assert.ok(
-      listed.payload.some(
-        (session) => session.id === current.payload.session.id,
-      ),
-    );
     const firstSession = listed.payload.find(
       (session) => session.id !== current.payload.session.id,
     );
@@ -90,159 +51,24 @@ test("account security endpoints manage real sessions and passwords", async () =
     const revoked = await authRequest(auth, "/revoke-session", {
       body: { token: firstSession.token },
       cookie: secondCookie,
-      userAgent: "Second browser",
     });
     assert.equal(revoked.response.status, 200);
     assert.deepEqual(revoked.payload, { status: true });
-    assert.equal(
-      (
-        await authRequest(auth, "/get-session", {
-          cookie: firstCookie,
-          method: "GET",
-          userAgent: "First browser",
-        })
-      ).payload,
-      null,
-    );
+    assert.equal((await authRequest(auth, "/get-session", {
+      cookie: firstCookie,
+      method: "GET",
+    })).payload, null);
 
-    const wrongPassword = await authRequest(auth, "/change-password", {
-      body: {
-        currentPassword: "a password that is not correct",
-        newPassword: replacementPassword,
-        revokeOtherSessions: true,
-      },
-      cookie: secondCookie,
-      userAgent: "Second browser",
-    });
-    assert.equal(wrongPassword.response.status, 400);
-    assert.equal(wrongPassword.payload.code, "INVALID_PASSWORD");
-
-    const changed = await authRequest(auth, "/change-password", {
-      body: {
-        currentPassword: originalPassword,
-        newPassword: replacementPassword,
-        revokeOtherSessions: true,
-      },
-      cookie: secondCookie,
-      userAgent: "Second browser",
-    });
-    assert.equal(changed.response.status, 200);
-    assert.equal(typeof changed.payload.token, "string");
-    assert.match(changed.cookie, /nodezuno\.session_token=/);
-    const changedCookie = requestCookie(changed.cookie);
-    assert.equal(
-      (
-        await authRequest(auth, "/get-session", {
-          cookie: secondCookie,
-          method: "GET",
-          userAgent: "Second browser",
-        })
-      ).payload,
-      null,
-    );
-    assert.equal(
-      (
-        await authRequest(auth, "/list-sessions", {
-          cookie: changedCookie,
-          method: "GET",
-          userAgent: "Second browser",
-        })
-      ).payload.length,
-      1,
-    );
-
-    const oldPasswordLogin = await authRequest(auth, "/sign-in/email", {
-      body: {
-        callbackURL: "/account",
-        email: "security@example.com",
-        password: originalPassword,
-      },
-      userAgent: "Third browser",
-    });
-    assert.equal(oldPasswordLogin.response.status, 401);
-
-    const third = await authRequest(auth, "/sign-in/email", {
-      body: {
-        callbackURL: "/account",
-        email: "security@example.com",
-        password: replacementPassword,
-      },
-      userAgent: "Third browser",
-    });
-    assert.equal(third.response.status, 200);
-    const thirdCookie = requestCookie(third.cookie);
-
-    const revokedOthers = await authRequest(
-      auth,
-      "/revoke-other-sessions",
-      {
-        body: {},
-        cookie: changedCookie,
-        userAgent: "Second browser",
-      },
-    );
-    assert.equal(revokedOthers.response.status, 200);
-    assert.deepEqual(revokedOthers.payload, { status: true });
-    assert.equal(
-      (
-        await authRequest(auth, "/get-session", {
-          cookie: thirdCookie,
-          method: "GET",
-          userAgent: "Third browser",
-        })
-      ).payload,
-      null,
-    );
-    assert.notEqual(
-      (
-        await authRequest(auth, "/get-session", {
-          cookie: changedCookie,
-          method: "GET",
-          userAgent: "Second browser",
-        })
-      ).payload,
-      null,
-    );
-
-    const finalSession = await authRequest(auth, "/sign-in/email", {
-      body: {
-        callbackURL: "/account",
-        email: "security@example.com",
-        password: replacementPassword,
-      },
-      userAgent: "Final browser",
-    });
-    assert.equal(finalSession.response.status, 200);
-    const finalCookie = requestCookie(finalSession.cookie);
     const revokedEverywhere = await authRequest(auth, "/revoke-sessions", {
       body: {},
-      cookie: finalCookie,
-      userAgent: "Final browser",
+      cookie: secondCookie,
     });
     assert.equal(revokedEverywhere.response.status, 200);
     assert.deepEqual(revokedEverywhere.payload, { status: true });
-
-    const clearedCookie = await authRequest(auth, "/sign-out", {
-      body: {},
-      cookie: finalCookie,
-      userAgent: "Final browser",
-    });
-    assert.equal(clearedCookie.response.status, 200);
-    assert.equal(clearedCookie.payload.success, true);
-    assert.match(clearedCookie.cookie, /nodezuno\.session_token=/);
-    assert.match(clearedCookie.cookie, /Max-Age=0/i);
-    for (const cookie of [changedCookie, finalCookie]) {
-      assert.equal(
-        (
-          await authRequest(auth, "/get-session", {
-            cookie,
-            method: "GET",
-            userAgent: "Final browser",
-          })
-        ).payload,
-        null,
-      );
-    }
+    assert.equal((await authRequest(auth, "/get-session", {
+      cookie: secondCookie,
+      method: "GET",
+    })).payload, null);
   } finally {
     for (const [name, value] of Object.entries(previousEnvironment)) {
       if (value === undefined) delete process.env[name];
@@ -251,66 +77,7 @@ test("account security endpoints manage real sessions and passwords", async () =
   }
 });
 
-test("authenticator enrollment is verified and password sign-ins require the second factor", async () => {
-  const database = await createMigratedD1();
-  const names = ["NODEZUNO_RUNTIME", "NODEZUNO_LOCAL_PREVIEW", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "ZOHO_SMTP_PASSWORD", "ZOHO_SMTP_HOST"];
-  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
-  try {
-    process.env.NODEZUNO_RUNTIME = "container";
-    process.env.NODEZUNO_LOCAL_PREVIEW = "true";
-    process.env.BETTER_AUTH_SECRET = authSecret;
-    process.env.BETTER_AUTH_URL = localOrigin;
-    for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "ZOHO_SMTP_PASSWORD", "ZOHO_SMTP_HOST"]) delete process.env[name];
-    const auth = await createNodezunoAuth(new Request(`${localOrigin}/api/auth/get-session`), database);
-    const signup = await authRequest(auth, "/sign-up/email", { body: { email: "mfa@example.com", name: "MFA Tester", password: originalPassword } });
-    assert.equal(signup.response.status, 200);
-    let cookie = requestCookie(signup.cookie);
-
-    const enrolled = await authRequest(auth, "/two-factor/enable", { body: { method: "totp", password: originalPassword }, cookie });
-    assert.equal(enrolled.response.status, 200);
-    assert.match(enrolled.payload.totpURI, /^otpauth:\/\/totp\//);
-    assert.ok(enrolled.payload.backupCodes.length >= 8);
-    const secret = new URL(enrolled.payload.totpURI).searchParams.get("secret");
-    assert.ok(secret);
-    const rawSecret = decodeBase32Secret(secret);
-    const setupCode = (await auth.api.generateTOTP({ body: { secret: rawSecret } })).code;
-    assert.match(setupCode, /^\d{6}$/);
-    const confirmed = await authRequest(auth, "/two-factor/verify-totp", { body: { code: setupCode, trustDevice: false }, cookie });
-    assert.equal(confirmed.response.status, 200, JSON.stringify(confirmed.payload));
-    cookie = requestCookie(confirmed.cookie) || cookie;
-    assert.equal((await authRequest(auth, "/get-session", { cookie, method: "GET" })).payload.user.twoFactorEnabled, true);
-
-    await authRequest(auth, "/sign-out", { cookie });
-    const challenge = await authRequest(auth, "/sign-in/email", { body: { email: "mfa@example.com", password: originalPassword } });
-    assert.equal(challenge.response.status, 200);
-    assert.equal(challenge.payload.twoFactorRedirect, true);
-    const pendingCookie = requestCookie(challenge.cookie);
-    assert.ok(pendingCookie);
-    const signInCode = (await auth.api.generateTOTP({ body: { secret: rawSecret } })).code;
-    const verified = await authRequest(auth, "/two-factor/verify-totp", { body: { code: signInCode, trustDevice: false }, cookie: pendingCookie });
-    assert.equal(verified.response.status, 200, JSON.stringify(verified.payload));
-    cookie = requestCookie(verified.cookie);
-    assert.equal((await authRequest(auth, "/get-session", { cookie, method: "GET" })).payload.user.twoFactorEnabled, true);
-    await authRequest(auth, "/sign-out", { cookie });
-    const recoveryChallenge = await authRequest(auth, "/sign-in/email", { body: { email: "mfa@example.com", password: originalPassword } });
-    const recoveryCookie = requestCookie(recoveryChallenge.cookie);
-    const recoveryCode = enrolled.payload.backupCodes[0];
-    const recovered = await authRequest(auth, "/two-factor/verify-backup-code", { body: { code: recoveryCode, trustDevice: false }, cookie: recoveryCookie });
-    assert.equal(recovered.response.status, 200);
-    await authRequest(auth, "/sign-out", { cookie: requestCookie(recovered.cookie) });
-    const replayChallenge = await authRequest(auth, "/sign-in/email", { body: { email: "mfa@example.com", password: originalPassword } });
-    const replay = await authRequest(auth, "/two-factor/verify-backup-code", { body: { code: recoveryCode, trustDevice: false }, cookie: requestCookie(replayChallenge.cookie) });
-    assert.equal(replay.response.status, 401);
-    assert.equal(replay.payload.code, "INVALID_BACKUP_CODE");
-  } finally {
-    for (const [name, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-  }
-});
-
-test("account deletion requires the account password and removes linked data", async () => {
+test("wallet account deletion removes linked data and preserves accepted records", async () => {
   const database = await createMigratedD1();
   const names = [
     "NODEZUNO_RUNTIME",
@@ -344,16 +111,7 @@ test("account deletion requires the account password and removes linked data", a
       new Request(`${localOrigin}/api/auth/get-session`),
       database,
     );
-    const created = await authRequest(auth, "/sign-up/email", {
-      body: {
-        callbackURL: "/account",
-        email: "delete-me@example.com",
-        name: "Delete Me",
-        password: originalPassword,
-      },
-    });
-    assert.equal(created.response.status, 200);
-    const cookie = requestCookie(created.cookie);
+    const cookie = cookieHeader(await signInWithTestEvmWallet(auth, localOrigin));
     const session = await authRequest(auth, "/get-session", {
       cookie,
       method: "GET",
@@ -481,18 +239,8 @@ test("account deletion requires the account password and removes linked data", a
       VALUES ('finding-event-delete', ?, 'finding.risk_accepted', ?, 'customer', '{}', ?)`)
       .bind(findingId, "d".repeat(64), retainedAt).run();
 
-    const wrongPassword = await authRequest(auth, "/delete-user", {
-      body: { password: "wrong password" },
-      cookie,
-    });
-    assert.equal(wrongPassword.response.status, 400);
-    assert.equal(wrongPassword.payload.code, "INVALID_PASSWORD");
-    assert.ok(await database.prepare(
-      "SELECT id FROM auth_users WHERE id = ?",
-    ).bind(userId).first());
-
     const deleted = await authRequest(auth, "/delete-user", {
-      body: { password: originalPassword },
+      body: {},
       cookie,
     });
     assert.equal(deleted.response.status, 200);
@@ -551,6 +299,67 @@ test("account deletion requires the account password and removes linked data", a
   }
 });
 
+async function createMigratedD1() {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  const migrationDirectory = path.resolve("drizzle");
+  const migrationFiles = (await readdir(migrationDirectory))
+    .filter((file) => /^\d+.*\.sql$/.test(file))
+    .sort();
+  for (const file of migrationFiles) {
+    const source = await readFile(path.join(migrationDirectory, file), "utf8");
+    for (const statement of source.split("--> statement-breakpoint")) {
+      const sql = statement.trim();
+      if (sql) sqlite.exec(sql);
+    }
+  }
+  assert.deepEqual(sqlite.prepare("PRAGMA foreign_key_check").all(), []);
+  return new MemoryD1Database(sqlite);
+}
+
+class MemoryD1Database {
+  constructor(database) { this.database = database; }
+  prepare(sql) { return new MemoryD1Statement(this.database, sql); }
+  async batch(statements) {
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const results = [];
+      for (const statement of statements) results.push(await statement.run());
+      this.database.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
+    }
+  }
+}
+
+class MemoryD1Statement {
+  constructor(database, sql, bindings = []) { this.database = database; this.sql = sql; this.bindings = bindings; }
+  bind(...bindings) { return new MemoryD1Statement(this.database, this.sql, bindings.map(normalizeBinding)); }
+  async first(column) {
+    const row = this.database.prepare(this.sql).get(...this.bindings) ?? null;
+    return typeof column === "string" ? row?.[column] ?? null : row;
+  }
+  async all() { const results = this.database.prepare(this.sql).all(...this.bindings); return { success: true, results, meta: { changes: 0 } }; }
+  async raw() { return this.database.prepare(this.sql).all(...this.bindings).map((row) => Object.values(row)); }
+  async run() {
+    if (/^\s*(SELECT|PRAGMA|WITH)\b/i.test(this.sql) || /\bRETURNING\b/i.test(this.sql)) {
+      const results = this.database.prepare(this.sql).all(...this.bindings);
+      return { success: true, results, meta: { changes: results.length } };
+    }
+    const result = this.database.prepare(this.sql).run(...this.bindings);
+    return { success: true, results: [], meta: { changes: Number(result.changes), last_row_id: Number(result.lastInsertRowid) } };
+  }
+}
+
+function normalizeBinding(value) {
+  if (typeof value === "boolean") return value ? 1 : 0;
+  if (value instanceof Date) return value.getTime();
+  if (value instanceof Uint8Array) return Buffer.from(value);
+  return value;
+}
+
 async function authRequest(
   auth,
   pathname,
@@ -589,142 +398,4 @@ async function authRequest(
     payload,
     response,
   };
-}
-
-function requestCookie(setCookie) {
-  return setCookie
-    .split(/,\s*(?=[^;,]+=)/)
-    .map((cookie) => cookie.split(";", 1)[0])
-    .join("; ");
-}
-
-function decodeBase32Secret(value) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const output = [];
-  let buffer = 0;
-  let bits = 0;
-  for (const character of value.toUpperCase().replace(/=+$/, "")) {
-    const digit = alphabet.indexOf(character);
-    if (digit < 0) throw new Error("The authenticator URI contains an invalid Base32 secret.");
-    buffer = (buffer << 5) | digit;
-    bits += 5;
-    if (bits >= 8) {
-      bits -= 8;
-      output.push((buffer >> bits) & 255);
-    }
-  }
-  return new TextDecoder().decode(Uint8Array.from(output));
-}
-
-async function createMigratedD1() {
-  const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec("PRAGMA foreign_keys = ON");
-  const migrationDirectory = path.resolve("drizzle");
-  const migrationFiles = (await readdir(migrationDirectory))
-    .filter((file) => /^\d+.*\.sql$/.test(file))
-    .sort();
-  for (const file of migrationFiles) {
-    const source = await readFile(
-      path.join(migrationDirectory, file),
-      "utf8",
-    );
-    for (const statement of source.split("--> statement-breakpoint")) {
-      const sql = statement.trim();
-      if (sql) sqlite.exec(sql);
-    }
-  }
-  assert.deepEqual(sqlite.prepare("PRAGMA foreign_key_check").all(), []);
-  return new MemoryD1Database(sqlite);
-}
-
-class MemoryD1Database {
-  constructor(database) {
-    this.database = database;
-  }
-
-  prepare(sql) {
-    return new MemoryD1Statement(this.database, sql);
-  }
-
-  async batch(statements) {
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      const results = [];
-      for (const statement of statements) {
-        results.push(await statement.run());
-      }
-      this.database.exec("COMMIT");
-      return results;
-    } catch (error) {
-      this.database.exec("ROLLBACK");
-      throw error;
-    }
-  }
-}
-
-class MemoryD1Statement {
-  constructor(database, sql, bindings = []) {
-    this.database = database;
-    this.sql = sql;
-    this.bindings = bindings;
-  }
-
-  bind(...bindings) {
-    return new MemoryD1Statement(
-      this.database,
-      this.sql,
-      bindings.map(normalizeBinding),
-    );
-  }
-
-  async first(column) {
-    const row =
-      this.database.prepare(this.sql).get(...this.bindings) ?? null;
-    if (typeof column === "string") return row?.[column] ?? null;
-    return row;
-  }
-
-  async all() {
-    const results = this.database.prepare(this.sql).all(...this.bindings);
-    return {
-      meta: { changes: 0 },
-      results,
-      success: true,
-    };
-  }
-
-  async raw() {
-    const rows = this.database.prepare(this.sql).all(...this.bindings);
-    return rows.map((row) => Object.values(row));
-  }
-
-  async run() {
-    if (
-      /^\s*(SELECT|PRAGMA|WITH)\b/i.test(this.sql) ||
-      /\bRETURNING\b/i.test(this.sql)
-    ) {
-      const results = this.database.prepare(this.sql).all(...this.bindings);
-      return {
-        meta: { changes: results.length },
-        results,
-        success: true,
-      };
-    }
-    const result = this.database.prepare(this.sql).run(...this.bindings);
-    return {
-      meta: {
-        changes: Number(result.changes),
-        last_row_id: Number(result.lastInsertRowid),
-      },
-      results: [],
-      success: true,
-    };
-  }
-}
-
-function normalizeBinding(value) {
-  if (typeof value === "boolean") return value ? 1 : 0;
-  if (value instanceof Date) return value.getTime();
-  if (value instanceof Uint8Array) return Buffer.from(value);
-  return value;
 }

@@ -3,7 +3,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const ROLES = new Set(["web", "email-worker", "payment-worker"]);
+const ROLES = new Set(["web", "payment-worker"]);
 
 export class DeploymentTopologyError extends Error {}
 
@@ -13,7 +13,7 @@ export function validateSingleHostSqliteTopology(
 ) {
   if (!ROLES.has(expectedRole)) {
     throw new DeploymentTopologyError(
-      "Expected process role must be web, email-worker, or payment-worker.",
+      "Expected process role must be web or payment-worker.",
     );
   }
 

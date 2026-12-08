@@ -65,10 +65,7 @@ test("worker role cannot impersonate the web or another worker", () => {
   );
   assert.throws(
     () =>
-      validateSingleHostSqliteTopology(
-        paymentEnvironment,
-        "email-worker",
-      ),
+    validateSingleHostSqliteTopology(paymentEnvironment, "web"),
     DeploymentTopologyError,
   );
 });
@@ -104,10 +101,10 @@ test("AWS runtime has an enforced singleton and observable worker owner", async 
   );
   assert.match(activator, /ExecStartPost=[^\n]+last-success/);
   assert.match(activator, /run_worker_and_verify/);
-  assert.match(activator, /email-worker\.last-success/);
   assert.match(activator, /payment-worker\.last-success/);
+  assert.doesNotMatch(activator, /email-worker/);
   assert.match(metrics, /BackgroundWorkersHealthy/);
-  assert.match(metrics, /email_worker_age_seconds <= 300/);
+  assert.doesNotMatch(metrics, /email_worker/);
   assert.match(metrics, /payment_worker_age_seconds <= 300/);
   assert.match(
     monitoring,

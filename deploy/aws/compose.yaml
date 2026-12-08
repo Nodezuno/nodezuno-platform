@@ -109,48 +109,6 @@ services:
     mem_limit: 256m
     cpus: 0.5
 
-  email-worker:
-    build:
-      context: ../..
-      dockerfile: Dockerfile
-    profiles:
-      - operations
-    environment:
-      NODEZUNO_BACKGROUND_WORKER_OWNER: systemd-single-host
-      NODEZUNO_DATABASE_DRIVER: sqlite
-      NODEZUNO_DEPLOYMENT_TOPOLOGY: single-host-sqlite
-      NODEZUNO_LOCAL_PREVIEW: "false"
-      NODEZUNO_PROCESS_ROLE: email-worker
-      NODEZUNO_RUNTIME: container
-      NODEZUNO_SQLITE_PATH: /var/lib/nodezuno/nodezuno.sqlite
-      NODEZUNO_WEB_REPLICA_COUNT: "1"
-      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN}
-      REVIEW_CAPABILITY_SECRET: ${REVIEW_CAPABILITY_SECRET:?Set REVIEW_CAPABILITY_SECRET}
-      ZOHO_SMTP_HOST: ${ZOHO_SMTP_HOST:?Set ZOHO_SMTP_HOST}
-      ZOHO_SMTP_PASSWORD: ${ZOHO_SMTP_PASSWORD:?Set ZOHO_SMTP_PASSWORD}
-    entrypoint:
-      - sh
-      - -c
-      - node scripts/preflight-deployment-topology.mjs email-worker && exec node scripts/process-notification-outbox.mjs --once
-    volumes:
-      - /opt/nodezuno/data:/var/lib/nodezuno
-    init: true
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=32m
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    pids_limit: 64
-    mem_limit: 192m
-    cpus: 0.25
-    logging:
-      driver: json-file
-      options:
-        max-file: "3"
-        max-size: 10m
-
   payment-worker:
     build:
       context: ../..
@@ -198,7 +156,6 @@ services:
   caddy:
     image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
     environment:
-      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL:?Set CADDY_ACME_EMAIL}
       NODEZUNO_DOMAIN: ${NODEZUNO_DOMAIN:?Set NODEZUNO_DOMAIN}
     depends_on:
       nodezuno:

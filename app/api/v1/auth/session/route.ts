@@ -16,7 +16,6 @@ export async function GET(request: Request) {
             ? {
                 id: user.accountId ?? null,
                 displayName: user.displayName,
-                contactEmail: user.contactEmail ?? null,
                 authMethod: user.authMethod ?? "chatgpt",
                 walletAddress: user.walletAddress ?? null,
               }

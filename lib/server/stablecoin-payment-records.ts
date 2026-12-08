@@ -1,9 +1,5 @@
 import { privateHash, sha256Hex, stableStringify } from "./crypto.ts";
 import { getDatabase } from "./database-binding.ts";
-import {
-  deterministicNotificationDeliveryId,
-  sealedNotificationPayload,
-} from "./notification-outbox.ts";
 import { HttpProblem } from "./http.ts";
 import { STABLECOIN_ASSETS } from "./stablecoin-payment-config.ts";
 
@@ -282,21 +278,6 @@ export async function applyReconciledStablecoinPayment(options: {
     receiptReference,
     transactionHash: reconciliation.transactionHash,
   });
-  const notificationId = await deterministicNotificationDeliveryId(
-    "review.lifecycle.buyer",
-    reconciliation.reviewOrderId,
-    reconciliation.id,
-    "payment_reconciled",
-  );
-  const notification = await sealedNotificationPayload({
-    action: "payment_reconciled",
-    confirmationId,
-    message: reconciliation.phase === "deposit"
-      ? "Your finalized Ethereum transfer was reconciled and applied to the scheduling deposit. Do not send another payment for this phase."
-      : "Your finalized Ethereum transfer was reconciled and applied to the final balance. Do not send another payment for this phase.",
-    reference: reconciliation.orderReference,
-    reviewOrderId: reconciliation.reviewOrderId,
-  });
 
   await db.batch([
     db.prepare(`UPDATE review_stablecoin_reconciliation_cases
@@ -391,16 +372,6 @@ export async function applyReconciledStablecoinPayment(options: {
           JSON.stringify({ state: reconciliation.state, caseType: reconciliation.caseType }),
           JSON.stringify({ state: "resolved", resolutionCode: "applied_to_obligation", receiptReference }),
           now, confirmationId,
-        ),
-    db.prepare(`INSERT OR IGNORE INTO notification_outbox
-      (id, delivery_id, topic, entity_id, state, attempts, template_version,
-       payload_json, payload_hash, available_at, created_at, updated_at)
-      SELECT ?, ?, 'review.lifecycle.buyer', ?, 'pending', 0,
-             'review-lifecycle-buyer-v1', ?, ?, ?, ?, ?
-      WHERE EXISTS (SELECT 1 FROM review_stablecoin_payment_confirmations
-        WHERE id = ?)`).bind(
-          notificationId, notificationId, reconciliation.reviewOrderId,
-          notification.json, notification.hash, now, now, now, confirmationId,
         ),
     db.prepare(`UPDATE review_stablecoin_reconciliation_cases
       SET state = 'resolved', resolved_at = ?, updated_at = ?

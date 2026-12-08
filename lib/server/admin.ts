@@ -1,22 +1,25 @@
-import {
-  HttpProblem,
-  parseAdminAllowlist,
-} from "./http.ts";
+import { HttpProblem } from "./http.ts";
 import { accountIdentityFromRequest } from "./account-identity.ts";
 import { requireFreshApplicationAccountSession } from "./account-data-export.ts";
-import { runtimeEnvironmentValue } from "./runtime-config.ts";
+import {
+  parseAdministratorWalletAllowlist,
+  normalizeAdministratorWalletAddress,
+  runtimeEnvironmentValue,
+} from "./runtime-config.ts";
 
-export async function isAdminEmail(email: string): Promise<boolean> {
-  return parseAdminAllowlist(
-    await runtimeEnvironmentValue("NODEZUNO_ADMIN_EMAILS"),
-  ).has(
-    email.trim().toLowerCase(),
+export async function isAdminWalletAuthorized(
+  walletAddress: string | null | undefined,
+): Promise<boolean> {
+  if (!walletAddress) return false;
+  const allowlist = parseAdministratorWalletAllowlist(
+    await runtimeEnvironmentValue("NODEZUNO_ADMIN_WALLET_ADDRESSES"),
   );
+  return allowlist.has(normalizeAdministratorWalletAddress(walletAddress));
 }
 
 export async function requireAdminRequest(
   request: Request,
-): Promise<{ email: string }> {
+): Promise<{ actorId: string }> {
   const user = await accountIdentityFromRequest(request);
   if (!user) {
     throw new HttpProblem(
@@ -25,23 +28,27 @@ export async function requireAdminRequest(
       "Sign in to access this endpoint.",
     );
   }
-  const email =
-    user.contactEmail ??
-    (user.authMethod === "chatgpt" ? user.email : null);
-  const normalizedEmail = email?.trim().toLowerCase() ?? "";
-  if (!normalizedEmail || !(await isAdminEmail(normalizedEmail))) {
+  if (
+    (user.authMethod !== "evm" && user.authMethod !== "solana") ||
+    !user.accountId ||
+    !(await isAdminWalletAuthorized(user.walletAddress))
+  ) {
     throw new HttpProblem(
       403,
       "admin_access_denied",
-      "This identity is not authorized for Nodezuno administration.",
+      "This wallet is not authorized for Nodezuno administration.",
     );
   }
-  return { email: normalizedEmail };
+  // Audit schemas retain actor_email for historical compatibility. New
+  // records store a wallet marker in that legacy column, never an email.
+  return {
+    actorId: `wallet:${normalizeAdministratorWalletAddress(user.walletAddress!)}`,
+  };
 }
 
 export async function requireFreshAdminRequest(
   request: Request,
-): Promise<{ email: string }> {
+): Promise<{ actorId: string }> {
   const admin = await requireAdminRequest(request);
   await requireFreshApplicationAccountSession(request);
   return admin;

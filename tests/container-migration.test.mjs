@@ -23,25 +23,17 @@ const migrationFileCount = (await readdir(migrationDirectory)).filter((file) =>
 const requiredTables = [
   "admin_audit_events",
   "chains",
-  "newsletter_subscriptions",
-  "notification_outbox",
   "rate_limit_windows",
   "status_incident_updates",
   "status_incidents",
   "status_services",
   "security_watchlists",
-  "submission_events",
-  "submissions",
 ];
 const requiredIndexes = [
   "admin_audit_actor_created_idx",
   "admin_audit_entity_created_idx",
   "chains_name_unique",
   "chains_visible_sort_idx",
-  "newsletter_subscriptions_email_unique",
-  "newsletter_subscriptions_state_created_idx",
-  "notification_outbox_topic_entity_unique",
-  "notification_outbox_state_available_idx",
   "rate_limit_scope_subject_window_unique",
   "rate_limit_expiry_idx",
   "status_incident_updates_incident_created_idx",
@@ -51,12 +43,6 @@ const requiredIndexes = [
   "security_watchlists_owner_idempotency_unique",
   "security_watchlists_owner_target_unique",
   "security_watchlists_owner_created_idx",
-  "submission_events_received_unique",
-  "submission_events_submission_created_idx",
-  "submissions_kind_idempotency_unique",
-  "submissions_status_created_idx",
-  "submissions_email_created_idx",
-  "submissions_expiry_idx",
 ];
 const environment = {
   CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
@@ -1043,9 +1029,9 @@ test("container migration refuses to baseline an incomplete schema", async () =>
     }
     if (body.sql?.startsWith("PRAGMA table_info")) {
       const result = completeTableInfo(body.sql);
-      if (body.sql.includes('"submissions"')) {
+      if (body.sql.includes('"chains"')) {
         result[0].results = result[0].results.filter(
-          (column) => column.name !== "submitted_by_email",
+          (column) => column.name !== "family",
         );
       }
       return result;

@@ -65,12 +65,11 @@ initial containment. Preserve them for investigation.
 
 When exposure scope is uncertain, rotate in this order:
 
-1. Google OAuth client secret and Zoho SMTP app password;
-2. `BETTER_AUTH_SECRET`, followed by revocation of existing sessions;
-3. `RATE_LIMIT_SECRET`;
-4. any optional payment-verifier endpoint credential, if used by a non-
+1. `BETTER_AUTH_SECRET`, followed by revocation of existing sessions;
+2. `RATE_LIMIT_SECRET`;
+3. any optional payment-verifier endpoint credential, if used by a non-
    Cloudflare deployment;
-5. GitHub repository and Cloudflare account access if the source-control or
+4. GitHub repository and Cloudflare account access if the source-control or
    deployment boundary is involved.
 
 Generate every replacement independently. Update the relevant provider secret

@@ -15,7 +15,7 @@ const CHALLENGE_TIMEOUT_MS = 15_000;
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
 export async function solveAbuseChallenge(
-  purpose: "submission" | "newsletter",
+  purpose: "submission",
 ): Promise<string> {
   const controller = new AbortController();
   const timeout = globalThis.setTimeout(

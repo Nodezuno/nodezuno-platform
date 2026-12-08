@@ -31,14 +31,10 @@
     "PUBLIC_ORIGIN": "https://nodezuno.com",
     "BETTER_AUTH_URL": "https://nodezuno.com",
     "NODEZUNO_DOMAIN": "nodezuno.com",
-    "ZOHO_SMTP_HOST": "smtp.zoho.in",
     "NODEZUNO_LOCAL_PREVIEW": "false",
     "NODEZUNO_LEGAL_LAUNCH_APPROVED": "false",
     "NODEZUNO_PUBLIC_INDEXING": "false",
     "NODEZUNO_STABLECOIN_PAYMENT_MODE": "disabled"
-  },
-  "triggers": {
-    "crons": ["* * * * *"]
   },
   "d1_databases": [
     {

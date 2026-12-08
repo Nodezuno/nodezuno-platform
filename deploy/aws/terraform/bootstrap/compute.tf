@@ -50,7 +50,6 @@ resource "aws_instance" "web" {
     ecr_repository_uri     = aws_ecr_repository.web.repository_url
     host_bundle_id         = local.host_bundle_id
     host_metrics_base64    = base64encode(file("${path.module}/../../scripts/nodezuno-host-metrics.sh"))
-    operator_email         = var.operator_email
     parameter_name         = local.parameter_name
   }))
 

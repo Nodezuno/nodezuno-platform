@@ -128,7 +128,7 @@ function createContentSecurityPolicy(nonce: string): string {
     "base-uri 'self'",
     `connect-src 'self'${deliverableOrigin ? ` ${deliverableOrigin}` : ""}`,
     "font-src 'self'",
-    "form-action 'self' mailto:",
+    "form-action 'self'",
     "frame-ancestors 'none'",
     "frame-src 'none'",
     "img-src 'self' data: blob:",

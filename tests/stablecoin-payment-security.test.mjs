@@ -304,11 +304,10 @@ test("direct Ethereum stablecoin settlement is attributable and fail closed", as
       assert.equal(projection.status, "deposit_paid");
       assert.equal(projection.stablecoinPayment.claim.state, "manual_review");
       assert.equal(projection.stablecoinPayment.intent.state, "manual_review");
-      const buyerMessages = await database.prepare(`SELECT payload_json FROM notification_outbox
-        WHERE topic = 'review.lifecycle.buyer' AND entity_id = ? ORDER BY created_at ASC`)
-        .bind(buyer.id).all();
-      assert.ok(buyerMessages.results.some(({ payload_json }) => JSON.parse(payload_json).action === "payment_submission_received"));
-      assert.ok(buyerMessages.results.some(({ payload_json }) => JSON.parse(payload_json).action === "payment_manually_confirmed"));
+      const pendingNotifications = await database.prepare(
+        "SELECT COUNT(*) AS count FROM notification_outbox WHERE entity_id = ?",
+      ).bind(buyer.id).first("count");
+      assert.equal(pendingNotifications, 0, "Payment processing must not queue outbound email.");
     }, "manual_ethereum");
   });
 

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { DetailPageData } from "@/lib/site-data";
 import styles from "./information-page.module.css";
 
@@ -12,9 +11,8 @@ const titles: Record<string, string> = {
   "resources/research": "Research and insights.",
 };
 
-export function InformationPage({ page, children, showOverview = true }: {
+export function InformationPage({ page, showOverview = true }: {
   page: DetailPageData;
-  children?: ReactNode;
   showOverview?: boolean;
 }) {
   const isSecurity = page.path === "security";
@@ -46,7 +44,6 @@ export function InformationPage({ page, children, showOverview = true }: {
             </div>
           </aside>
           <div className={styles.body}>
-            {children ? <div className={styles.embedded}>{children}</div> : null}
             {showOverview ? (
               <div id={isSecurity ? "ai-and-human-review" : undefined} className={styles.sections}>
                 {page.capabilities.map((item, index) => (
@@ -61,36 +58,13 @@ export function InformationPage({ page, children, showOverview = true }: {
               </div>
             ) : null}
             {page.note ? <p className={styles.note}>{page.note}</p> : null}
+            {page.kind === "contact" ? (
+              <p className={styles.note}>
+                Secure request intake is paused. This site does not collect or
+                store contact details; no submission channel is available yet.
+              </p>
+            ) : null}
           </div>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-export function ContactPage({ children }: { children: ReactNode }) {
-  return (
-    <main className={styles.page} id="main-content">
-      <div className={styles.container}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><span>Contact</span></nav>
-        <div className={styles.contactLayout}>
-          <div className={styles.contactIntro}>
-            <span className={styles.kicker}>CONTACT NODEZUNO</span>
-            <h1>Let’s talk.</h1>
-            <p>Questions, partnerships, or a conversation about what you are building. Send us a message or email the right contact below.</p>
-            <div className={styles.emailList}>
-              {[
-                ["General enquiries", "info@nodezuno.com"],
-                ["Press and research", "info@nodezuno.com"],
-                ["Security reports", "info@nodezuno.com"],
-              ].map(([label, email]) => <a key={email} href={`mailto:${email}`}><span>{label}</span><strong>{email}</strong><i aria-hidden="true">↗</i></a>)}
-            </div>
-            <p className={styles.contactNote}>For an existing order, use the contact details in your client portal. Please keep private code, credentials, and exploit details out of your first message.</p>
-          </div>
-          <section className={styles.formCard} aria-labelledby="contact-form-title">
-            <div className={styles.formHeading}><h2 id="contact-form-title">Send a message</h2><span>All fields are required</span></div>
-            <div className={styles.formHost}>{children}</div>
-          </section>
         </div>
       </div>
     </main>

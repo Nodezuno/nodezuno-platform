@@ -52,7 +52,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const chain = await updateChainStage({
       slug,
       stage,
-      actorEmail: admin.email,
+      actorEmail: admin.actorId,
     });
     if (!chain) {
       throw new HttpProblem(

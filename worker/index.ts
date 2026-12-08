@@ -1,6 +1,5 @@
 /** Cloudflare Worker entry point for the Nodezuno application. */
 import handler from "vinext/server/app-router-entry";
-import { processOneCloudflareNotification } from "../lib/server/cloudflare-notification-worker";
 
 interface Env {
   ASSETS: Fetcher;
@@ -11,11 +10,6 @@ interface Env {
 interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
   passThroughOnException(): void;
-}
-
-interface ScheduledController {
-  cron: string;
-  scheduledTime: number;
 }
 
 const worker = {
@@ -33,30 +27,6 @@ const worker = {
       contentSecurityPolicy,
     );
   },
-
-  async scheduled(
-    controller: ScheduledController,
-  ): Promise<void> {
-    if (controller.cron !== "* * * * *") return;
-    try {
-      const state = await processOneCloudflareNotification();
-      console.log(JSON.stringify({
-        event: "cloudflare_outbox_pass",
-        scheduledTime: controller.scheduledTime,
-        state,
-      }));
-      if (state === "failed") {
-        throw new Error("Cloudflare outbox item reached terminal failure.");
-      }
-    } catch (error) {
-      console.error(JSON.stringify({
-        event: "cloudflare_outbox_failed",
-        scheduledTime: controller.scheduledTime,
-        error: error instanceof Error ? error.name : "UnknownError",
-      }));
-      throw new Error("Cloudflare outbox scheduled pass failed.");
-    }
-  },
 };
 
 function createNonce(): string {
@@ -70,7 +40,7 @@ function createContentSecurityPolicy(nonce: string): string {
     "base-uri 'self'",
     "connect-src 'self'",
     "font-src 'self'",
-    "form-action 'self' mailto:",
+    "form-action 'self'",
     "frame-ancestors 'none'",
     "frame-src 'none'",
     "img-src 'self' data:",

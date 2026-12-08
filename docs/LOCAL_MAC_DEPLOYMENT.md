@@ -6,11 +6,10 @@ one supervised web process, and separately supervised bounded background
 workers. It does not use Docker, Cloudflare Pages, or an ephemeral
 development server.
 
-The profile is appropriate for local integration, operator rehearsal, and a
-private founder environment. It is not a public production launch by itself.
-The generated origin is loopback HTTP, external email delivery is disabled by
-default, there is no TLS load balancer, and one SQLite process cannot be
-scaled horizontally. The AWS mapping later in this document identifies the
+The profile is appropriate for local integration and private operator
+rehearsal. It is not a public production launch by itself. The generated origin
+is loopback HTTP, there is no TLS load balancer, and one SQLite process cannot
+be scaled horizontally. The AWS mapping later in this document identifies the
 production replacements.
 
 ## What the installer creates
@@ -40,30 +39,23 @@ Three user LaunchAgents are installed at:
 
 ```text
 ~/Library/LaunchAgents/com.nodezuno.web.plist
-~/Library/LaunchAgents/com.nodezuno.email-worker.plist
 ~/Library/LaunchAgents/com.nodezuno.payment-worker.plist
 ```
 
 launchd restarts the web process after a crash. The service runner uses an
 absolute Node.js path and refuses a missing environment, unsafe permissions,
-or a release link outside the private releases directory. The email and
-payment agents each run one bounded worker pass every 60 seconds under separate
-kernel locks that prevent overlapping passes. Each worker replaces its shell
-with the Node.js process while retaining the lock descriptor. macOS releases
-the lock when its last process exits, including after a forced stop or reboot.
-The empty lock files stay on disk; their presence does not block a later pass.
-When any required email value is absent, its runner exits successfully and
-leaves queued work untouched.
-When stablecoin mode is disabled, the payment runner exits successfully. When
-enabled, it requires valid dedicated Ethereum endpoints and leaves unresolved
-claims fail closed.
+or a release link outside the private releases directory. The payment agent
+runs one bounded worker pass every 60 seconds under a kernel lock that prevents
+overlapping passes. When stablecoin mode is disabled, the payment runner exits
+successfully. When enabled, it requires valid dedicated Ethereum endpoints
+and leaves unresolved claims fail closed. Outbound notifications are removed.
 
 ## Prerequisites
 
 - macOS on Apple Silicon or Intel
 - `curl`, `openssl`, `shasum`, `tar`, `plutil`, `launchctl`, and macOS
   `/usr/bin/lockf`
-- a real administrator mailbox controlled by the operator
+- an EVM or Solana wallet address for the optional administrator allowlist
 - Node.js 22.18 or newer with `node:sqlite`
 - pnpm 11.9.0, matching `package.json`
 
@@ -88,32 +80,31 @@ the version or digest without reviewing the official Node.js release checksum.
 
 ## First installation
 
-From the repository root, provide a mailbox you actually control:
+From the repository root, provide the operator wallet address:
 
 ```bash
 bash deploy/local-mac/install.sh \
-  --admin-email 'info@nodezuno.com'
+  --admin-wallet '<operator-wallet-address>'
 ```
 
-Replace the example organizational address with the real mailbox before
-running the command. A comma-separated minimal allowlist is supported.
+Set the wallet address to a wallet controlled by the operator. A comma-separated
+allowlist is supported.
 
 If Node.js and pnpm are managed elsewhere, pass immutable absolute paths:
 
 ```bash
 bash deploy/local-mac/install.sh \
-  --admin-email 'info@nodezuno.com' \
+  --admin-wallet '<operator-wallet-address>' \
   --node '/absolute/path/to/node' \
   --pnpm '/absolute/path/to/pnpm'
 ```
 
 The installer performs these gates in order:
 
-1. Validate the runtime, package manager, port, and administrator mailbox.
+1. Validate the runtime, package manager, port, and administrator wallet allowlist.
 2. Create persistent directories and three independent application secrets.
 3. Preserve an existing environment unchanged on repeated runs.
-4. Render and validate the secret-free web, email-worker, and payment-worker
-   LaunchAgents.
+4. Render and validate the secret-free web and payment-worker LaunchAgents.
 5. Install the frozen dependency graph and create a standalone Next.js build
    in a sanitized build environment with no runtime secrets.
 6. Validate application configuration.
@@ -162,7 +153,6 @@ bash deploy/local-mac/logs.sh --lines 200
 bash deploy/local-mac/logs.sh --follow
 
 # Run one bounded pass through the installed owner-only runner
-"$HOME/Library/Application Support/Nodezuno/bin/run-email-worker"
 "$HOME/Library/Application Support/Nodezuno/bin/run-payment-worker"
 
 # Online SQLite backup followed by manifest verification
@@ -185,7 +175,7 @@ The native profile uses macOS `lockf` against descriptor `9` in the calling
 shell. The same descriptor stays open in the worker's Node.js process and in
 deployment subprocesses. Lock acquisition has no wait: contention exits with
 a failure code and records a small redacted diagnostic. The existing database
-leases, payment idempotency, and email delivery guards remain independent.
+leases and payment idempotency remain independent.
 Acquire the deployment lock once in the current shell. Command substitution
 and other subshell acquisition are rejected because they would lose the
 owning descriptor when that subshell exits.
@@ -194,7 +184,7 @@ while services may run. A new inode would allow two operations to take
 different locks for the same job.
 
 Releases before this change used ownerless directories named `deploy.lock`,
-`email-worker.lock`, and `payment-worker.lock`. The new runners refuse to
+and `payment-worker.lock`. The new runners refuse to
 ignore or delete these legacy paths because a directory alone cannot prove
 whether an old process remains active.
 
@@ -240,10 +230,7 @@ it, create a backup and stop the service. Keep these invariants:
 - `RATE_LIMIT_SECRET`, `BETTER_AUTH_SECRET`, and
   `REVIEW_CAPABILITY_SECRET` are distinct.
 - Node.js and pnpm paths are absolute and stable.
-- Google variables are configured as a complete pair or left empty.
-- External notification delivery uses `ZOHO_SMTP_HOST` and
-  `ZOHO_SMTP_PASSWORD`. Mail is sent from and operator notices go to
-  `info@nodezuno.com`. The worker supports this SQLite profile only.
+- Configure `NODEZUNO_ADMIN_WALLET_ADDRESSES` only for trusted operator wallets.
 
 After editing, run:
 
@@ -253,10 +240,6 @@ bash deploy/local-mac/deploy.sh
 ```
 
 The deploy command runs preflight checks before stopping the active service.
-Zoho SMTP acceptance from a Mac proves only that Zoho accepted the request.
-The app has no delivery callback, so confirm receipt directly in the Zoho
-mailbox before launch.
-
 ## Backup and restore rehearsal
 
 Create a verified online backup while the app is running:
@@ -280,7 +263,7 @@ backup and manifest pairs to a separately controlled encrypted destination.
 | This Mac profile | One-host AWS equivalent | Production responsibility |
 | --- | --- | --- |
 | Mac login user | Dedicated unprivileged EC2 service user | Deny interactive access except audited operations |
-| web LaunchAgent plus one-minute email and payment worker LaunchAgents | web systemd service plus one-minute email and payment timers | Restart policy, boot start, exclusive one-shot workers, deployment health gate |
+| web LaunchAgent plus one-minute payment worker LaunchAgent | web systemd service plus one-minute payment timer | Restart policy, boot start, exclusive one-shot workers, deployment health gate |
 | `127.0.0.1:3000` | Private application listener | Never expose the raw Next.js port publicly |
 | Local browser | Existing Caddy edge on the same EC2 host | HTTPS certificate, canonical host, forwarded header policy |
 | `Application Support/Nodezuno/data` | Encrypted EBS volume mounted at `/var/lib/nodezuno` | Capacity alarms, snapshots, tested restore |
@@ -295,8 +278,7 @@ The first low-cost AWS deployment may use the same SQLite single-instance
 shape on encrypted EBS, but it must keep exactly one writer. Move the database
 to a managed multi-instance design before autoscaling the web tier. The
 existing AWS bundle uses Caddy on the same host, avoiding a separate paid load
-balancer for the initial deployment. Configure HTTPS, the Zoho SMTP app password,
-Secrets Manager,
+balancer for the initial deployment. Configure HTTPS, Secrets Manager,
 CloudWatch, alarms, off-host backups, and named incident owners before public
 self-service traffic.
 

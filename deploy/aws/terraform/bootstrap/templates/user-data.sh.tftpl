@@ -111,7 +111,6 @@ chmod 0600 \
 
 printf '%s\n' \
   'AWS_REGION=${aws_region}' \
-  'CADDY_ACME_EMAIL=${operator_email}' \
   'NODEZUNO_DOMAIN=${domain_name}' \
   'NODEZUNO_BACKUP_BUCKET=${backup_bucket}' \
   'NODEZUNO_BACKUP_PREFIX=production' \
@@ -147,7 +146,6 @@ printf '%s\n' \
   'RequiresMountsFor=/opt/nodezuno' \
   'ConditionPathExists=/opt/nodezuno/runtime.env' \
   'ConditionPathExists=/opt/nodezuno/config/.env.production' \
-  'ConditionPathExists=/opt/nodezuno/config/.env.email-worker' \
   'ConditionPathExists=/opt/nodezuno/config/.env.payment-worker' \
   '' \
   '[Service]' \

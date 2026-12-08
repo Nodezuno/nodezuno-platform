@@ -38,7 +38,7 @@ test("production image uses the locked workspace policy and a non-root runtime",
   assert.match(dockerfile, /scripts\/migrate-sqlite\.mjs/);
   assert.match(dockerfile, /scripts\/backup-sqlite\.mjs/);
   assert.match(dockerfile, /scripts\/restore-sqlite\.mjs/);
-  assert.match(dockerfile, /scripts\/process-notification-outbox\.mjs/);
+  assert.doesNotMatch(dockerfile, /process-notification-outbox/);
   assert.match(dockerfile, /scripts\/process-stablecoin-payments\.mjs/);
   assert.match(dockerfile, /scripts\/preflight-stablecoin-payments\.mjs/);
   assert.match(dockerfile, /scripts\/start-single-container\.mjs/);
@@ -133,7 +133,7 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
     releaseGuide,
     /D1 contained\s+53 application tables and all 36 repository migrations\s+\(`0000` through\s+`0035`\) in its migration ledger/,
   );
-  assert.match(releaseGuide, /missing `ZOHO_SMTP_PASSWORD`/);
+  assert.match(releaseGuide, /Contact intake and outbound messaging are unavailable/);
   assert.match(releaseGuide, /seven-day\s+recovery window/);
   assert.match(localConfig, /"database_name": "nodezuno-local"/);
   assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
@@ -190,12 +190,10 @@ test("native build permissions stay version scoped and match the lockfile", asyn
   );
 });
 
-test("local Mac releases include every scheduled worker artifact", async () => {
+test("local Mac releases include the payment worker and no email worker", async () => {
   const [
     deployment,
     installer,
-    workerRunner,
-    workerPlist,
     paymentWorkerRunner,
     paymentWorkerPlist,
     common,
@@ -205,8 +203,6 @@ test("local Mac releases include every scheduled worker artifact", async () => {
   ] = await Promise.all([
     source("deploy/local-mac/deploy.sh"),
     source("deploy/local-mac/install.sh"),
-    source("deploy/local-mac/run-email-worker.sh"),
-    source("deploy/local-mac/com.nodezuno.email-worker.plist.template"),
     source("deploy/local-mac/run-payment-worker.sh"),
     source("deploy/local-mac/com.nodezuno.payment-worker.plist.template"),
     source("deploy/local-mac/_common.sh"),
@@ -217,14 +213,11 @@ test("local Mac releases include every scheduled worker artifact", async () => {
 
   assert.match(deployment, /preflight-review-application\.mjs/);
   assert.doesNotMatch(deployment, /preflight-node-attachments|rpc-node-preflight|ethereum-rpc\.ts/);
-  assert.match(deployment, /process-notification-outbox\.mjs/);
+  assert.doesNotMatch(deployment, /process-notification-outbox|email-worker/);
   assert.match(deployment, /process-stablecoin-payments\.mjs/);
   assert.match(deployment, /preflight-stablecoin-payments\.mjs/);
-  assert.match(installer, /render_email_worker_launch_agent/);
+  assert.doesNotMatch(installer, /render_email_worker_launch_agent/);
   assert.match(installer, /render_payment_worker_launch_agent/);
-  assert.match(workerRunner, /process-notification-outbox\.mjs --once/);
-  assert.doesNotMatch(workerRunner, /RESEND|AUTH_EMAIL_FROM|NODEZUNO_REVIEW_EMAIL/);
-  assert.match(workerPlist, /<key>StartInterval<\/key>\s*<integer>60<\/integer>/);
   assert.match(paymentWorkerRunner, /process-stablecoin-payments\.mjs --once/);
   assert.match(paymentWorkerRunner, /NODEZUNO_STABLECOIN_PAYMENT_MODE/);
   assert.match(paymentWorkerRunner, /NODEZUNO_ETHEREUM_RPC_ENDPOINTS_JSON/);
@@ -625,16 +618,9 @@ test("AWS production deployment is immutable, secret-isolated, and recoverable",
   assert.match(userData, /20-nodezuno-container-firewall\.conf/);
   assert.match(userData, /nodezuno\.service\.d\/20-nodezuno-container-firewall\.conf/);
   assert.match(userData, /ExecStartPre=\/usr\/bin\/bash \/usr\/local\/sbin\/nodezuno-container-firewall/);
-  assert.match(compose, /email-worker:/);
-  assert.match(compose, /process-notification-outbox\.mjs/);
+  assert.doesNotMatch(compose, /email-worker:|process-notification-outbox\.mjs/);
   assert.match(compose, /payment-worker:/);
   assert.match(compose, /process-stablecoin-payments\.mjs/);
-  const emailWorker = compose.slice(
-    compose.indexOf("  email-worker:"),
-    compose.indexOf("  payment-worker:"),
-  );
-  assert.match(emailWorker, /NODEZUNO_EMAIL_ENV_FILE/);
-  assert.doesNotMatch(emailWorker, /NODEZUNO_APP_ENV_FILE|\.env\.production/);
   const isolatedPaymentWorker = compose.slice(
     compose.indexOf("  payment-worker:"),
     compose.indexOf("  caddy:"),
@@ -644,15 +630,7 @@ test("AWS production deployment is immutable, secret-isolated, and recoverable",
     isolatedPaymentWorker,
     /NODEZUNO_APP_ENV_FILE|\.env\.production/,
   );
-  assert.match(deployment, /write_email_environment/);
   assert.match(deployment, /write_payment_environment/);
-  assert.doesNotMatch(
-    deployment.slice(
-      deployment.indexOf("write_email_environment()"),
-      deployment.indexOf("write_payment_environment()"),
-    ),
-    /RESEND|AUTH_EMAIL_FROM|NODEZUNO_REVIEW_EMAIL/,
-  );
   assert.doesNotMatch(
     deployment.slice(
       deployment.indexOf("write_payment_environment()"),
@@ -660,12 +638,10 @@ test("AWS production deployment is immutable, secret-isolated, and recoverable",
     ),
     /BETTER_AUTH_URL|PUBLIC_ORIGIN/,
   );
-  assert.match(deployment, /\.env\.email-worker/);
   assert.match(deployment, /\.env\.payment-worker/);
-  assert.match(activator, /previous_email_secret/);
   assert.match(activator, /previous_payment_secret/);
   assert.match(compose, /profiles:\s*\n\s*- operations/);
-  assert.match(activator, /nodezuno-email-worker\.timer/);
+  assert.doesNotMatch(activator, /enable --now[\s\S]{0,100}nodezuno-email-worker/);
   assert.match(activator, /nodezuno-payment-worker\.timer/);
   assert.match(activator, /OnUnitActiveSec=1min/);
   assert.match(activator, /flock --exclusive --nonblock/);
@@ -683,7 +659,7 @@ test("AWS production deployment is immutable, secret-isolated, and recoverable",
   assert.match(paymentWorker, /read_only:\s*true/);
   assert.match(paymentWorker, /cap_drop:\s*\n\s*- ALL/);
   assert.doesNotMatch(paymentWorker, /network_mode:\s*none/);
-  assert.match(emailWorker, /nodezuno-email-egress/);
+  assert.doesNotMatch(compose, /email-worker|email-egress|ZOHO_SMTP/);
   assert.match(paymentWorker, /nodezuno-payment-egress/);
   assert.match(compose, /nodezuno-web-egress:[\s\S]*gw_priority:\s*1/);
   assert.match(compute, /stage-host-bundle\.sh\.tftpl/);

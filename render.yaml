@@ -45,16 +45,6 @@ services:
         sync: false
       - key: BETTER_AUTH_URL
         sync: false
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: ZOHO_SMTP_HOST
-        value: smtp.zoho.in
-      - key: ZOHO_SMTP_PASSWORD
-        sync: false
-      - key: NODEZUNO_ADMIN_EMAILS
-        sync: false
       - key: AWS_REGION
         sync: false
       - key: NODEZUNO_DELIVERABLE_BUCKET

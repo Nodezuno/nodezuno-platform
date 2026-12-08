@@ -23,7 +23,7 @@ export async function POST(request: Request, context: RouteContext) {
     const deliverable = await finalizeReviewDeliverableUpload({
       reviewOrderId: id,
       deliverableId,
-      actorEmail: admin.email,
+      actorEmail: admin.actorId,
     });
     return apiJson({ data: { deliverable }, requestId }, { requestId });
   } catch (error) {

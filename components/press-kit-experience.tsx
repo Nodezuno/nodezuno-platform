@@ -89,7 +89,7 @@ export function PressKitExperience() {
         </div>
         <div>
           <small>Stage</small>
-            <strong>Engagement enquiries accepted</strong>
+            <strong>Secure request intake is paused</strong>
         </div>
         <div>
           <small>Initial focus</small>

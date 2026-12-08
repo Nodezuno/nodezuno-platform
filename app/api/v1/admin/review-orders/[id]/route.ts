@@ -24,7 +24,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (!REVIEW_ORDER_ID_PATTERN.test(id)) throw new HttpProblem(400, "review_order_id_invalid", "The review request identifier is invalid.");
     const order = await adminUpdateReviewOrder({
       id,
-      actorEmail: admin.email,
+      actorEmail: admin.actorId,
       body: await readJsonBody(request),
     });
     return apiJson(

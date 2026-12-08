@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AccountTwoFactor } from "@/components/account-two-factor";
 import {
   type FormEvent,
   type RefObject,
@@ -12,12 +11,11 @@ import {
   useState,
 } from "react";
 
-type AuthMethod = "email" | "google" | "evm" | "solana" | "chatgpt";
+type AuthMethod = "evm" | "solana" | "chatgpt";
 
 type AccountSecurityProps = {
   authMethod: AuthMethod;
   betterAuthManaged: boolean;
-  emailRecoveryAvailable: boolean;
   hostSignOutPath: string | null;
   identifier: string;
 };
@@ -36,7 +34,6 @@ type StoredSession = {
 type CurrentSessionPayload = {
   session: StoredSession;
   user: {
-    email: string;
     id: string;
     name: string;
   };
@@ -62,7 +59,6 @@ const requestTimeoutMs = 15_000;
 export function AccountSecurity({
   authMethod,
   betterAuthManaged,
-  emailRecoveryAvailable,
   hostSignOutPath,
   identifier,
 }: AccountSecurityProps) {
@@ -76,15 +72,8 @@ export function AccountSecurity({
   const [confirmSessionToken, setConfirmSessionToken] =
     useState<string | null>(null);
   const [confirmEverywhere, setConfirmEverywhere] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showChangedPassword, setShowChangedPassword] = useState(false);
-  const [revokeAfterPasswordChange, setRevokeAfterPasswordChange] =
-    useState(true);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
-  const [deletePassword, setDeletePassword] = useState("");
   const deleteConfirmationRef = useRef<HTMLInputElement | null>(null);
   const revokeConfirmRef = useRef<HTMLButtonElement | null>(null);
   const revokeEverywhereConfirmRef = useRef<HTMLButtonElement | null>(null);
@@ -174,7 +163,6 @@ export function AccountSecurity({
       setConfirmEverywhere(false);
       setConfirmDeleteAccount(false);
       setDeleteConfirmation("");
-      setDeletePassword("");
       const trigger = confirmationTriggerRef.current;
       confirmationTriggerRef.current = null;
       window.requestAnimationFrame(() => trigger?.focus());
@@ -192,7 +180,6 @@ export function AccountSecurity({
     setConfirmEverywhere(false);
     setConfirmDeleteAccount(false);
     setDeleteConfirmation("");
-    setDeletePassword("");
     const trigger = confirmationTriggerRef.current;
     confirmationTriggerRef.current = null;
     window.requestAnimationFrame(() => trigger?.focus());
@@ -300,63 +287,6 @@ export function AccountSecurity({
     }
   }
 
-  async function changePassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice(null);
-    if (newPassword.length < 12 || newPassword.length > 128) {
-      setNotice({
-        message: "Choose a password between 12 and 128 characters.",
-        tone: "error",
-      });
-      return;
-    }
-    if (newPassword === currentPassword) {
-      setNotice({
-        message: "Choose a new password that differs from the current one.",
-        tone: "error",
-      });
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setNotice({
-        message: "The new password and confirmation do not match.",
-        tone: "error",
-      });
-      return;
-    }
-
-    setPendingAction("password");
-    try {
-      await postAuth(
-        "/api/auth/change-password",
-        {
-          currentPassword,
-          newPassword,
-          revokeOtherSessions: revokeAfterPasswordChange,
-        },
-        "We could not change your password.",
-      );
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setShowChangedPassword(false);
-      setNotice({
-        message: revokeAfterPasswordChange
-          ? "Your password changed and every other session was signed out."
-          : "Your password changed.",
-        tone: "success",
-      });
-      await loadSessions();
-    } catch (error) {
-      setNotice({
-        message: passwordErrorMessage(error),
-        tone: "error",
-      });
-    } finally {
-      setPendingAction(null);
-    }
-  }
-
   async function deleteAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
@@ -367,19 +297,11 @@ export function AccountSecurity({
       });
       return;
     }
-    if (authMethod === "email" && !deletePassword) {
-      setNotice({
-        message: "Enter your current password to confirm account deletion.",
-        tone: "error",
-      });
-      return;
-    }
-
     setPendingAction("delete-account");
     try {
       await postAuth(
         "/api/auth/delete-user",
-        authMethod === "email" ? { password: deletePassword } : {},
+        {},
         "We could not delete this account.",
       );
       window.location.replace("/account/deleted");
@@ -406,7 +328,7 @@ export function AccountSecurity({
             <h3>ChatGPT manages this session.</h3>
             <p>
               Nodezuno receives a verified hosted identity for this visit. Your
-              password, recovery methods, and session controls remain in your
+              recovery methods and session controls remain in your
               ChatGPT account.
             </p>
             {hostSignOutPath ? (
@@ -417,7 +339,6 @@ export function AccountSecurity({
           </article>
           <ProviderGuidance
             authMethod={authMethod}
-            emailRecoveryAvailable={emailRecoveryAvailable}
           />
         </div>
       </section>
@@ -442,8 +363,6 @@ export function AccountSecurity({
       id="security"
     >
       <SecurityHeading authMethod={authMethod} identifier={identifier} />
-
-      <AccountTwoFactor />
 
       {notice ? (
         <div
@@ -604,107 +523,7 @@ export function AccountSecurity({
           )}
         </article>
 
-        {authMethod === "email" ? (
-          <article className="security-panel">
-            <span className="security-panel-label">Password</span>
-            <h3>Change your password.</h3>
-            <p>
-              Use a unique password with 12 to 128 characters. Nodezuno will
-              verify your current password before saving a replacement.
-            </p>
-            <button
-              aria-pressed={showChangedPassword}
-              className="security-text-button"
-              disabled={pendingAction !== null}
-              onClick={() =>
-                setShowChangedPassword((current) => !current)
-              }
-              type="button"
-            >
-              {showChangedPassword ? "Hide passwords" : "Show passwords"}
-            </button>
-            <form
-              className="security-password-form"
-              onSubmit={(event) => void changePassword(event)}
-            >
-              <label>
-                <span>Current password</span>
-                <input
-                  autoComplete="current-password"
-                  disabled={pendingAction !== null}
-                  maxLength={128}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                  required
-                  type={showChangedPassword ? "text" : "password"}
-                  value={currentPassword}
-                />
-              </label>
-              <label>
-                <span>New password</span>
-                <input
-                  aria-describedby="new-password-guidance"
-                  autoComplete="new-password"
-                  disabled={pendingAction !== null}
-                  maxLength={128}
-                  minLength={12}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  required
-                  type={showChangedPassword ? "text" : "password"}
-                  value={newPassword}
-                />
-              </label>
-              <label>
-                <span>Confirm new password</span>
-                <input
-                  autoComplete="new-password"
-                  disabled={pendingAction !== null}
-                  maxLength={128}
-                  minLength={12}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  required
-                  type={showChangedPassword ? "text" : "password"}
-                  value={confirmPassword}
-                />
-              </label>
-              <small id="new-password-guidance">
-                Passwords can include spaces and symbols. Store the new value
-                in a password manager.
-              </small>
-              <label className="security-check-field">
-                <input
-                  checked={revokeAfterPasswordChange}
-                  disabled={pendingAction !== null}
-                  onChange={(event) =>
-                    setRevokeAfterPasswordChange(event.target.checked)
-                  }
-                  type="checkbox"
-                />
-                <span>Sign out every other session after this change</span>
-              </label>
-              <button
-                className="button button-solid"
-                disabled={pendingAction !== null}
-                type="submit"
-              >
-                {pendingAction === "password"
-                  ? "Changing password..."
-                  : "Change password"}
-              </button>
-            </form>
-          </article>
-        ) : (
-          <ProviderGuidance
-            authMethod={authMethod}
-            emailRecoveryAvailable={emailRecoveryAvailable}
-          />
-        )}
-
-        {authMethod === "email" ? (
-          <ProviderGuidance
-            authMethod={authMethod}
-            emailRecoveryAvailable={emailRecoveryAvailable}
-          />
-        ) : null}
+        <ProviderGuidance authMethod={authMethod} />
 
         <article className="security-panel security-danger-panel">
           <span className="security-panel-label">Account-wide sign out</span>
@@ -772,9 +591,8 @@ export function AccountSecurity({
             Existing review orders and payment records are not cancelled or
             erased. They may be retained for delivery, disputes, abuse
             prevention, or legal and accounting needs. Saved private order links
-            may remain usable. Email accounts must confirm with their current
-            password. Wallet and Google accounts need a sign-in from the last
-            15 minutes.
+            may remain usable. Confirm account deletion with a wallet
+            sign-in from the last 15 minutes.
           </small>
           {confirmDeleteAccount ? (
             <form
@@ -794,29 +612,12 @@ export function AccountSecurity({
                   value={deleteConfirmation}
                 />
               </label>
-              {authMethod === "email" ? (
-                <label>
-                  <span>Current password</span>
-                  <input
-                    autoComplete="current-password"
-                    disabled={pendingAction !== null}
-                    maxLength={128}
-                    onChange={(event) =>
-                      setDeletePassword(event.target.value)
-                    }
-                    required
-                    type="password"
-                    value={deletePassword}
-                  />
-                </label>
-              ) : null}
               <div className="security-inline-actions">
                 <button
                   className="button security-danger-button"
                   disabled={
                     pendingAction !== null ||
-                    deleteConfirmation !== "DELETE" ||
-                    (authMethod === "email" && !deletePassword)
+                    deleteConfirmation !== "DELETE"
                   }
                   type="submit"
                 >
@@ -844,7 +645,6 @@ export function AccountSecurity({
                     ? document.activeElement
                     : null;
                 setDeleteConfirmation("");
-                setDeletePassword("");
                 setConfirmDeleteAccount(true);
                 setConfirmEverywhere(false);
                 setConfirmSessionToken(null);
@@ -889,67 +689,9 @@ function SecurityHeading({
 
 function ProviderGuidance({
   authMethod,
-  emailRecoveryAvailable,
 }: {
   authMethod: AuthMethod;
-  emailRecoveryAvailable: boolean;
 }) {
-  if (authMethod === "email") {
-    return (
-      <article className="security-panel">
-        <span className="security-panel-label">Recovery</span>
-        <h3>
-          {emailRecoveryAvailable
-            ? "Recovery email is available."
-            : "Protect your only recovery path."}
-        </h3>
-        <p>
-          {emailRecoveryAvailable
-            ? "Nodezuno can send a time-limited password recovery link to this account email."
-            : "Automated recovery email is not configured on this deployment. Confirm your password before signing out and keep it in a trusted password manager."}
-        </p>
-        {emailRecoveryAvailable ? (
-          <Link
-            className="security-text-link"
-            href="/forgot-password?return_to=%2Faccount"
-          >
-            Start password recovery
-          </Link>
-        ) : null}
-        <small>
-          Additional provider linking is not available in the review portal yet. Use
-          this same email identity when you return.
-        </small>
-      </article>
-    );
-  }
-
-  if (authMethod === "google") {
-    return (
-      <article className="security-panel">
-        <span className="security-panel-label">Google identity</span>
-        <h3>Google controls password and recovery.</h3>
-        <p>
-          Nodezuno does not store a local password for this identity. Review
-          recovery methods and suspicious activity in the Google account used
-          here.
-        </p>
-        <a
-          className="security-text-link"
-          href="https://myaccount.google.com/security"
-          rel="noreferrer"
-          target="_blank"
-        >
-          Open Google security <span aria-hidden="true">↗</span>
-        </a>
-        <small>
-          Provider linking is not available in the review portal yet. Continue with
-          this same Google identity to avoid creating a separate account.
-        </small>
-      </article>
-    );
-  }
-
   if (authMethod === "evm" || authMethod === "solana") {
     return (
       <article className="security-panel">
@@ -961,9 +703,8 @@ function ProviderGuidance({
           request that asks for more than the sign-in message.
         </p>
         <small>
-          Email password recovery does not apply to this account. Provider
-          linking is not available in the review portal yet, so return with the same
-          wallet.
+          Provider linking is not available in the review portal yet, so return
+          with the same wallet.
         </small>
       </article>
     );
@@ -1079,9 +820,7 @@ function SessionRow({
 function authMethodLabel(authMethod: AuthMethod): string {
   const labels: Record<AuthMethod, string> = {
     chatgpt: "ChatGPT hosted identity",
-    email: "Email and password",
     evm: "EVM wallet",
-    google: "Google",
     solana: "Solana wallet",
   };
   return labels[authMethod];
@@ -1238,35 +977,9 @@ function problemMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-function passwordErrorMessage(error: unknown): string {
-  if (error instanceof AuthRequestError) {
-    if (error.code === "INVALID_PASSWORD") {
-      return "The current password is incorrect.";
-    }
-    if (error.code === "PASSWORD_TOO_SHORT") {
-      return "Choose a password with at least 12 characters.";
-    }
-    if (error.code === "PASSWORD_TOO_LONG") {
-      return "Choose a password with no more than 128 characters.";
-    }
-    if (error.code === "CREDENTIAL_ACCOUNT_NOT_FOUND") {
-      return "This identity does not have a Nodezuno password.";
-    }
-  }
-  return errorMessage(error, "We could not change your password.");
-}
-
 function accountDeletionErrorMessage(error: unknown): string {
-  if (error instanceof AuthRequestError) {
-    if (error.code === "INVALID_PASSWORD") {
-      return "The current password is incorrect. Check it and try again.";
-    }
-    if (error.code === "SESSION_EXPIRED") {
-      return "For your security, sign in again and retry account deletion.";
-    }
-    if (error.code === "CREDENTIAL_ACCOUNT_NOT_FOUND") {
-      return "This identity has no Nodezuno password. Sign in again to confirm deletion.";
-    }
+  if (error instanceof AuthRequestError && error.code === "SESSION_EXPIRED") {
+    return "For your security, sign in again and retry account deletion.";
   }
   return errorMessage(error, "We could not delete this account.");
 }

@@ -5,10 +5,9 @@ import { AdminDashboard } from "@/components/admin-dashboard";
 import { AdminEngagements } from "@/components/admin-engagements";
 import { AdminFindings } from "@/components/admin-findings";
 import { AdminReports } from "@/components/admin-reports";
-import { isAdminEmail } from "@/lib/server/admin";
+import { isAdminWalletAuthorized } from "@/lib/server/admin";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import {
-  listAdminSubmissions,
   listPublicChains,
   listPublicStatus,
 } from "@/lib/server/database";
@@ -21,13 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const user = await accountIdentityFromHeaders(await headers());
   if (!user) redirect("/login?return_to=%2Fadmin");
-  const email = (
-    user.contactEmail ??
-    (user.authMethod === "chatgpt" ? user.email : "")
-  )
-    .trim()
-    .toLowerCase();
-  const authorized = Boolean(email && (await isAdminEmail(email)));
+  const authorized = await isAdminWalletAuthorized(user.walletAddress);
 
   if (!authorized) {
     return (
@@ -38,8 +31,7 @@ export default async function AdminPage() {
               <span className="section-kicker">Restricted operations</span>
               <h1>Admin access is not enabled.</h1>
               <p>
-                Your identity is verified, but it is not on the server-side
-                Nodezuno administrator allowlist.
+                This wallet is not on the configured administrator allowlist.
               </p>
             </div>
             <Link className="button button-outline" href="/">
@@ -53,7 +45,6 @@ export default async function AdminPage() {
 
   let operations:
     | {
-        submissions: Awaited<ReturnType<typeof listAdminSubmissions>>;
         status: Awaited<ReturnType<typeof listPublicStatus>>;
         chains: Awaited<ReturnType<typeof listPublicChains>>;
         engagements: Awaited<ReturnType<typeof listAdminEngagements>>;
@@ -63,8 +54,7 @@ export default async function AdminPage() {
     | undefined;
 
   try {
-    const [submissions, status, chains, engagements, findings, reports] = await Promise.all([
-      listAdminSubmissions(),
+    const [status, chains, engagements, findings, reports] = await Promise.all([
       listPublicStatus(),
       listPublicChains(),
       listAdminEngagements(),
@@ -72,7 +62,6 @@ export default async function AdminPage() {
       listAdminReports(),
     ]);
     operations = {
-      submissions,
       status,
       chains,
       engagements,
@@ -109,8 +98,8 @@ export default async function AdminPage() {
             <span className="section-kicker">Nodezuno operations</span>
             <h1>Platform operations center.</h1>
             <p>
-              Manage security enquiries, retained customer records,
-              and published website status. Signed in as <strong>{email}</strong>.
+              Manage retained customer records,
+              and published website status.
             </p>
           </div>
           <Link className="button button-outline" href="/status">
@@ -123,7 +112,6 @@ export default async function AdminPage() {
           <AdminDashboard
             initialChains={operations.chains}
             initialServices={operations.status.services}
-            initialSubmissions={operations.submissions}
           />
           <AdminEngagements initialEngagements={operations.engagements} />
           <AdminFindings initialFindings={operations.findings} engagements={operations.engagements} />

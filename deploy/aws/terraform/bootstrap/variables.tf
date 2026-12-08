@@ -50,15 +50,6 @@ variable "domain_name" {
   }
 }
 
-variable "operator_email" {
-  description = "Email that receives infrastructure alarms and budget notices."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,63}$", var.operator_email))
-    error_message = "operator_email must be a valid email address."
-  }
-}
 
 variable "instance_type" {
   description = "ARM burstable instance. Start with micro and resize only from metrics."

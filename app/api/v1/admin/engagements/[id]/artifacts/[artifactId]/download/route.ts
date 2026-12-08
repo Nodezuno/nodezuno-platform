@@ -9,6 +9,6 @@ export async function GET(request: Request, context: RouteContext) {
   try {
     const admin = await requireFreshAdminRequest(request);
     const { id, artifactId } = await context.params;
-    return await downloadAdminEngagementArtifact({ engagementId: id, artifactId, actorEmail: admin.email });
+    return await downloadAdminEngagementArtifact({ engagementId: id, artifactId, actorEmail: admin.actorId });
   } catch (error) { return responseFromError(error, requestId); }
 }

@@ -58,12 +58,6 @@ resource "aws_sns_topic" "operations" {
   name = "${local.name_prefix}-operations"
 }
 
-resource "aws_sns_topic_subscription" "operations_email" {
-  topic_arn = aws_sns_topic.operations.arn
-  protocol  = "email"
-  endpoint  = var.operator_email
-}
-
 resource "aws_cloudwatch_metric_alarm" "system_status" {
   alarm_name          = "${local.name_prefix}-ec2-system-status"
   alarm_description   = "The EC2 host has failed a system status check."
@@ -483,35 +477,7 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 50
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.operator_email]
-  }
 
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 80
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.operator_email]
-  }
 
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 100
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.operator_email]
-  }
 
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 100
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "FORECASTED"
-    subscriber_email_addresses = [var.operator_email]
-  }
 }

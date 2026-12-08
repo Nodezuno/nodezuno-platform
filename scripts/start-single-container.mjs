@@ -4,7 +4,6 @@ import { spawn } from "node:child_process";
 
 const node = process.execPath;
 const workerCommands = [
-  ["scripts/process-notification-outbox.mjs", "--once"],
   ["scripts/process-stablecoin-payments.mjs", "--once"],
 ];
 let stopping = false;

@@ -32,7 +32,7 @@ export async function POST(request: Request, context: RouteContext) {
     const result = await applyReconciledStablecoinPayment({
       reviewOrderId: id,
       paymentClaimId: claimId,
-      actorEmail: admin.email,
+      actorEmail: admin.actorId,
       idempotencyKey,
       body: await readJsonBody(request),
     });
