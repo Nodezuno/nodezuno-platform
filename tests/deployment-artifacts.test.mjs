@@ -131,7 +131,7 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(freeTierGuide, new RegExp(productionDatabaseId));
   assert.match(
     releaseGuide,
-    /D1 contained\s+53 application tables and all 36 repository migrations\s+(`0000` through `0035`) in its migration ledger/,
+    /D1 contained\s+53 application tables and all 36 repository migrations\s+\(`0000` through `0035`\) in its migration ledger/,
   );
   assert.match(releaseGuide, /missing `ZOHO_SMTP_PASSWORD`/);
   assert.match(releaseGuide, /seven-day\s+recovery window/);
