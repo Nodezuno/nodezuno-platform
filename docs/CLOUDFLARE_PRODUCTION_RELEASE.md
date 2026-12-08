@@ -51,8 +51,9 @@ ready. Keep the public route disabled until those items are verified and the
 release owner records the evidence.
 
 The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
-`0037_artifact_scan_quarantine.sql`, and `0038_artifact_revocation_quota.sql`.
-The isolated local D1 has applied through `0038`; production remains at `0035`.
+`0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`, and
+`0039_research_publication_workflow.sql`. Verify the isolated local D1 migration
+state before release; production remains at `0035`.
 Do not deploy this candidate until those exact SQL files are reviewed and a new
 encrypted pre-migration export has been created and verified outside the
 repository.

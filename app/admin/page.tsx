@@ -5,6 +5,7 @@ import { AdminDashboard } from "@/components/admin-dashboard";
 import { AdminEngagements } from "@/components/admin-engagements";
 import { AdminFindings } from "@/components/admin-findings";
 import { AdminReports } from "@/components/admin-reports";
+import { AdminResearchPublications } from "@/components/admin-research-publications";
 import { isAdminWalletAuthorized } from "@/lib/server/admin";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import {
@@ -14,6 +15,7 @@ import {
 import { listAdminEngagements } from "@/lib/server/engagements";
 import { listAdminFindings } from "@/lib/server/findings";
 import { listAdminReports } from "@/lib/server/reports";
+import { listAdminResearchPublications } from "@/lib/server/research-publications";
 
 export const dynamic = "force-dynamic";
 
@@ -50,16 +52,18 @@ export default async function AdminPage() {
         engagements: Awaited<ReturnType<typeof listAdminEngagements>>;
         findings: Awaited<ReturnType<typeof listAdminFindings>>;
         reports: Awaited<ReturnType<typeof listAdminReports>>;
+        researchPublications: Awaited<ReturnType<typeof listAdminResearchPublications>>;
       }
     | undefined;
 
   try {
-    const [status, chains, engagements, findings, reports] = await Promise.all([
+    const [status, chains, engagements, findings, reports, researchPublications] = await Promise.all([
       listPublicStatus(),
       listPublicChains(),
       listAdminEngagements(),
       listAdminFindings(),
       listAdminReports(),
+      listAdminResearchPublications(),
     ]);
     operations = {
       status,
@@ -67,6 +71,7 @@ export default async function AdminPage() {
       engagements,
       findings,
       reports,
+      researchPublications,
     };
   } catch {
     return (
@@ -116,6 +121,7 @@ export default async function AdminPage() {
           <AdminEngagements initialEngagements={operations.engagements} />
           <AdminFindings initialFindings={operations.findings} engagements={operations.engagements} />
           <AdminReports initialReports={operations.reports} engagements={operations.engagements} />
+          <AdminResearchPublications initialPublications={operations.researchPublications} />
         </div>
       </section>
     </main>

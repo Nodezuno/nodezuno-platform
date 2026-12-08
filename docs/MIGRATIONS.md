@@ -5,8 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0038`. Production remains on
-`0035` until a separately reviewed release applies `0036` through `0038`.
+**Current repository sequence:** `0000` through `0039`. Production remains on
+`0035` until a separately reviewed release applies `0036` through `0039`.
 
 ## One migration authority
 
@@ -48,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0038` before the first application
+A new database can apply `0000` through `0039` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -165,6 +165,14 @@ upload's R2 object has been successfully reclaimed. Revoked, verified evidence
 remains counted against per-engagement file and byte limits while its object is
 retained. Failed cleanup remains counted as stored data. This prevents repeated
 revocation from bypassing quotas without deleting retained evidence.
+
+## Research publication workflow migration 0039
+
+`0039_research_publication_workflow.sql` adds private research drafts, source
+citations, provenance and limitation fields, immutable lifecycle events, and
+independent review and publication states. Reviewed content is immutable, and
+public reads are limited to published records. It makes no research output or
+operational capacity claims.
 
 ## Release verification
 

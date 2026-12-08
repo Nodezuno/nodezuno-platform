@@ -83,6 +83,7 @@ const requiredReleaseFiles = [
   "drizzle/0036_web3_advisory_intelligence.sql",
   "drizzle/0037_artifact_scan_quarantine.sql",
   "drizzle/0038_artifact_revocation_quota.sql",
+  "drizzle/0039_research_publication_workflow.sql",
   "worker/threat-intelligence.ts",
   "lib/security-intelligence-scope.ts",
   "lib/server/security-intelligence.ts",

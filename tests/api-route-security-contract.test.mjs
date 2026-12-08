@@ -52,6 +52,8 @@ const routeContracts = new Map(
     "admin/engagements/[id]/reports": contract(["POST"], "admin", { body: "json", origin: "required" }),
     "admin/reports": contract(["GET"], "admin"),
     "admin/reports/[id]": contract(["POST"], "admin", { origin: "required" }),
+    "admin/research-publications": contract(["GET", "POST", "PATCH"], "admin", { body: "json", origin: "required" }),
+    "admin/research-publications/[id]/actions/[action]": contract(["POST"], "admin", { origin: "required" }),
     "admin/review-orders/[id]": contract(["PATCH"], "admin", {
       body: "json",
       origin: "required",
@@ -105,6 +107,8 @@ const routeContracts = new Map(
     live: contract(["GET"], "public", { errors: false }),
     ready: contract(["GET"], "public", { errors: false }),
     "public/reports/[id]": contract(["GET"], "public"),
+    "research-publications": contract(["GET"], "public"),
+    "research-publications/[slug]": contract(["GET"], "public"),
     "reports/[id]/publish": contract(["POST"], "admin", { origin: "required" }),
     "review-orders": contract(["POST"], "public", {
       origin: "required",
