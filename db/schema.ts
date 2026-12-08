@@ -265,7 +265,7 @@ export const securityWatchlists = sqliteTable(
     createdAt: integer("created_at").notNull(),
   },
   (table) => [
-    check("security_watchlists_target_type_check", sql`${table.targetType} IN ('address','contract','domain','transaction','project','other')`),
+    check("security_watchlists_target_type_check", sql`${table.targetType} IN ('address','contract','domain','transaction','project','package','other')`),
     uniqueIndex("security_watchlists_owner_idempotency_unique").on(table.ownerAccountId, table.idempotencyKey),
     uniqueIndex("security_watchlists_owner_target_unique").on(table.ownerAccountId, table.network, table.targetType, table.targetValue),
     index("security_watchlists_owner_created_idx").on(table.ownerAccountId, table.createdAt),

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AccountDataExport } from "@/components/account-data-export";
 import { AccountSecurity } from "@/components/account-security";
 import { CustomerWatchlists } from "@/components/customer-watchlists";
+import { CustomerPackageAlerts } from "@/components/customer-package-alerts";
 import { CustomerDisclosures } from "@/components/customer-disclosures";
 import { SecurityWorkspace } from "@/components/security-workspace";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
@@ -13,6 +14,7 @@ import { listCustomerReports } from "@/lib/server/reports";
 import { listWatchlistEntries } from "@/lib/server/watchlists";
 import { listOrganizations } from "@/lib/server/organizations";
 import { listCustomerDisclosures } from "@/lib/server/disclosures";
+import { getCustomerPackageAdvisoryAlerts } from "@/lib/server/security-intelligence";
 
 export const dynamic = "force-dynamic";
 
@@ -24,16 +26,20 @@ export default async function AccountPage() {
   let workspaceUnavailable = false;
   let watchlistsUnavailable = false;
   let disclosuresUnavailable = false;
+  let packageAlertsUnavailable = false;
   let projects: Awaited<ReturnType<typeof listProjects>> = [];
   let organizations: Awaited<ReturnType<typeof listOrganizations>> = [];
   let engagements: Array<Awaited<ReturnType<typeof getCustomerEngagement>>> = [];
   let watchlistEntries: Awaited<ReturnType<typeof listWatchlistEntries>> = [];
   let disclosures: Awaited<ReturnType<typeof listCustomerDisclosures>> = [];
+  let packageAlerts: Awaited<ReturnType<typeof getCustomerPackageAdvisoryAlerts>> | null = null;
   let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
   let reportsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerReports>>> = {};
   if (user.accountId) {
     try { watchlistEntries = await listWatchlistEntries(user.accountId); }
     catch { watchlistsUnavailable = true; }
+    try { packageAlerts = await getCustomerPackageAdvisoryAlerts(user.accountId); }
+    catch { packageAlertsUnavailable = true; }
     try { disclosures = await listCustomerDisclosures(user.accountId); }
     catch { disclosuresUnavailable = true; }
     try {
@@ -93,6 +99,7 @@ export default async function AccountPage() {
       <section className="section-pad" id="requests">
         <div className="container">
           <CustomerDisclosures available={Boolean(user.accountId) && !disclosuresUnavailable} initialDisclosures={disclosures} />
+          <CustomerPackageAlerts initialFeed={packageAlerts} initiallyUnavailable={!user.accountId || packageAlertsUnavailable} />
           <div id="watchlists">
             <CustomerWatchlists available={Boolean(user.accountId) && !watchlistsUnavailable} initialEntries={watchlistEntries} />
           </div>

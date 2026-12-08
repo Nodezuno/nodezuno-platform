@@ -3,6 +3,7 @@ import {
   SECURITY_INTELLIGENCE_FRESHNESS_HOURS,
   SECURITY_INTELLIGENCE_MAX_PUBLIC_ADVISORIES,
 } from "../security-intelligence-scope.ts";
+import { listWatchlistEntries } from "./watchlists/index.ts";
 
 export type SecurityIntelligenceAdvisory = {
   ghsaId: string;
@@ -99,4 +100,29 @@ export async function getPublicSecurityIntelligenceFeed(): Promise<PublicSecurit
       return [{ ...row, confidence: "unassessed", packages: parsePackages(row.packagesJson) }];
     }),
   };
+}
+
+export async function getCustomerPackageAdvisoryAlerts(accountId: string) {
+  const [watchlists, feed] = await Promise.all([
+    listWatchlistEntries(accountId),
+    getPublicSecurityIntelligenceFeed(),
+  ]);
+  const packages = watchlists.filter((entry) => entry.targetType === "package" && entry.network === "npm");
+  const alerts = feed.advisories.flatMap((advisory) => {
+    if (advisory.withdrawnAt) return [];
+    const matches = advisory.packages.flatMap((affected) => {
+      const entries = packages.filter((entry) => entry.targetValue === affected.name);
+      return entries.length ? [{ name: affected.name, vulnerableVersionRange: affected.vulnerableVersionRange,
+        firstPatchedVersion: affected.firstPatchedVersion,
+        watchlistLabels: entries.map((entry) => entry.label).slice(0, 10) }] : [];
+    });
+    return matches.length ? [{
+      ghsaId: advisory.ghsaId, cveId: advisory.cveId, summary: advisory.summary,
+      severity: advisory.severity, sourceUrl: advisory.sourceUrl, publishedAt: advisory.publishedAt,
+      sourceUpdatedAt: advisory.sourceUpdatedAt, sourceReviewedAt: advisory.sourceReviewedAt,
+      recordSha256: advisory.recordSha256, retrievedAt: advisory.retrievedAt, matches,
+    }] : [];
+  });
+  return { source: feed.source, feedStatus: feed.status, retrievedAt: feed.retrievedAt,
+    freshnessWindowHours: feed.freshnessWindowHours, alerts: alerts.slice(0, 50) };
 }

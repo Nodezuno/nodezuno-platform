@@ -2,8 +2,9 @@ import { getDatabase } from "../database-binding.ts";
 import { consumeRateLimit } from "../database.ts";
 import { privateHash, sha256Hex, stableStringify } from "../crypto.ts";
 import { HttpProblem } from "../http.ts";
+import { SECURITY_INTELLIGENCE_NPM_PACKAGES } from "../../security-intelligence-scope.ts";
 
-export const watchlistTargetTypes = ["address", "contract", "domain", "transaction", "project", "other"] as const;
+export const watchlistTargetTypes = ["address", "contract", "domain", "transaction", "project", "package", "other"] as const;
 export const MAX_WATCHLIST_ENTRIES = 100;
 export type WatchlistTargetType = typeof watchlistTargetTypes[number];
 
@@ -47,13 +48,17 @@ function parseBody(body: unknown) {
   const allowed = new Set(["label", "network", "targetType", "targetValue", "notes"]);
   if (Object.keys(body).some((key) => !allowed.has(key))) throw new HttpProblem(422, "validation_failed", "The watchlist entry contains unsupported fields.");
   if (!watchlistTargetTypes.includes(body.targetType as WatchlistTargetType)) throw new HttpProblem(422, "validation_failed", "Choose a supported target type.");
-  return {
+  const result = {
     label: boundedText(body.label, "Label", 2, 120),
     network: boundedText(body.network, "Network", 1, 80),
     targetType: body.targetType as WatchlistTargetType,
     targetValue: boundedText(body.targetValue, "Target", 2, 256),
     notes: body.notes === undefined || body.notes === "" ? "" : boundedText(body.notes, "Notes", 1, 500),
   };
+  if (result.targetType === "package" && (result.network !== "npm" || !SECURITY_INTELLIGENCE_NPM_PACKAGES.includes(result.targetValue as typeof SECURITY_INTELLIGENCE_NPM_PACKAGES[number]))) {
+    throw new HttpProblem(422, "package_monitoring_unavailable", "Package alerts are currently limited to the curated npm package list. Choose npm and an exact package name from that list.");
+  }
+  return result;
 }
 
 function fromRow(row: WatchlistRow): WatchlistEntry {

@@ -5,8 +5,8 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0043`. Production remains on
-`0035` until a separately reviewed release applies `0036` through `0043`.
+**Current repository sequence:** `0000` through `0044`. Production remains on
+`0035` until a separately reviewed release applies `0036` through `0044`.
 
 ## One migration authority
 
@@ -48,7 +48,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0043` before the first application
+A new database can apply `0000` through `0044` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -204,6 +204,16 @@ guarded state transitions. Reporter identity is HMAC-scoped to the account and
 the application secret. Report content is text-only; attachments, bounty
 payments, email, and anonymous public intake are not supported. The migration
 does not alter historical order, agreement, payment, or customer records.
+
+## Package advisory watchlists migration 0044
+
+`0044_package_advisory_watchlists.sql` expands the existing customer watchlist
+constraint to permit curated npm package subscriptions while copying existing
+reference entries intact. The account alert endpoint intersects those
+subscriptions with current, non-withdrawn GitHub-reviewed advisory records and
+returns private in-app review signals. It does not inspect customer manifests
+or determine affected installed versions; alert access uses the existing
+wallet-authenticated account boundary and has no email delivery dependency.
 
 ## Release verification
 

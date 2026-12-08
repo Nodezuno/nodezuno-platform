@@ -6,6 +6,7 @@ import { rm } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { createWatchlistEntry, deleteWatchlistEntry, listWatchlistEntries } from "../lib/server/watchlists/index.ts";
+import { getCustomerPackageAdvisoryAlerts } from "../lib/server/security-intelligence.ts";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
 
@@ -48,6 +49,31 @@ test("customer watchlists are owner-scoped, idempotent, bounded, and removable",
     assert.deepEqual(await listWatchlistEntries(owner), []);
     await assert.rejects(deleteWatchlistEntry({ accountId: owner, id: first.entry.id }), (error) => error?.status === 404);
     await assert.rejects(createWatchlistEntry({ accountId: owner, idempotencyKey: "watchlist-entry-idempotency-0003", body: { ...input, targetValue: `0x${"f".repeat(300)}` } }), (error) => error?.status === 422);
+
+    await assert.rejects(createWatchlistEntry({ accountId: owner, idempotencyKey: "watchlist-package-idempotency-01", body: { label: "Uncurated package", network: "npm", targetType: "package", targetValue: "unknown-package" } }), (error) => error?.status === 422 && error?.code === "package_monitoring_unavailable");
+    await assert.rejects(createWatchlistEntry({ accountId: owner, idempotencyKey: "watchlist-package-idempotency-02", body: { label: "Wrong ecosystem", network: "Ethereum", targetType: "package", targetValue: "viem" } }), (error) => error?.status === 422 && error?.code === "package_monitoring_unavailable");
+    await createWatchlistEntry({ accountId: owner, idempotencyKey: "watchlist-package-idempotency-03", body: { label: "Frontend dependencies", network: "npm", targetType: "package", targetValue: "viem" } });
+    const db = new DatabaseSync(pathname);
+    const now = Date.now();
+    db.prepare(`INSERT INTO security_intelligence_sync_runs (run_id, source, status, scope_json, fetched_count, imported_count, started_at, completed_at)
+      VALUES ('alert-run', 'github-advisory-database', 'complete', '{"version":"web3-npm-packages-v1"}', 1, 1, ?, ?)`)
+      .run(now - 1000, now);
+    db.prepare(`INSERT INTO security_intelligence_advisories
+      (ghsa_id, cve_id, summary, severity, published_at, source_updated_at, source_reviewed_at, withdrawn_at, packages_json, source_url, record_sha256, retrieved_at)
+      VALUES ('GHSA-abcd-1234-efgh', 'CVE-2026-12345', 'Reviewed viem advisory', 'high', '2026-12-01T10:00:00.000Z', '2026-12-02T10:00:00.000Z', '2026-12-02T09:00:00.000Z', NULL, ?, 'https://github.com/advisories/GHSA-abcd-1234-efgh', ?, ?)`)
+      .run(JSON.stringify([{ name: "viem", vulnerableVersionRange: "< 2.57.0", firstPatchedVersion: "2.57.0" }]), "a".repeat(64), now);
+    db.prepare(`INSERT INTO security_intelligence_advisories
+      (ghsa_id, cve_id, summary, severity, published_at, source_updated_at, source_reviewed_at, withdrawn_at, packages_json, source_url, record_sha256, retrieved_at)
+      VALUES ('GHSA-wxyz-5678-abcd', NULL, 'Withdrawn advisory', 'critical', '2026-12-01T10:00:00.000Z', '2026-12-02T10:00:00.000Z', '2026-12-02T09:00:00.000Z', '2026-12-03T10:00:00.000Z', ?, 'https://github.com/advisories/GHSA-wxyz-5678-abcd', ?, ?)`)
+      .run(JSON.stringify([{ name: "viem", vulnerableVersionRange: "< 2.0.0", firstPatchedVersion: null }]), "b".repeat(64), now);
+    db.close();
+    const alerts = await getCustomerPackageAdvisoryAlerts(owner);
+    assert.equal(alerts.feedStatus, "current");
+    assert.equal(alerts.alerts.length, 1);
+    assert.equal(alerts.alerts[0].ghsaId, "GHSA-abcd-1234-efgh");
+    assert.equal(alerts.alerts[0].matches[0].vulnerableVersionRange, "< 2.57.0");
+    assert.deepEqual(alerts.alerts[0].matches[0].watchlistLabels, ["Frontend dependencies"]);
+    assert.deepEqual((await getCustomerPackageAdvisoryAlerts(stranger)).alerts, []);
   } finally {
     closeSqliteDatabase(pathname);
     for (const [key, value] of Object.entries(previous)) {

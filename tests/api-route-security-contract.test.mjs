@@ -93,6 +93,7 @@ const routeContracts = new Map(
     "auth/session": contract(["GET"], "public"),
     chains: contract(["GET"], "public"),
     "intelligence/advisories": contract(["GET"], "public"),
+    "intelligence/alerts": contract(["GET"], "account"),
     disclosures: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
     "disclosures/[id]": contract(["GET"], "account"),
     "disclosures/[id]/messages": contract(["POST"], "account", { body: "json", origin: "required" }),
