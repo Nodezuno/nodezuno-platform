@@ -26,21 +26,27 @@ D1 Time Travel returns a current bookmark with a seven-day recovery window. A
 pre-migration export was encrypted and verified outside the repository; the
 temporary plaintext was removed and its key is in macOS Keychain.
 
-The guarded no-route bootstrap created `nodezuno-production`. At the latest
-inspection, Worker version `d45da0b7-5112-489c-bfda-9bf3009f194c` was uploaded;
-the Worker has no domain binding, routes, `workers.dev` or preview hostname,
-and no scheduled jobs. The unrelated `path-to-moksha` Worker was left
-unchanged. The R2 bucket is private and empty, with `r2.dev` access disabled.
-Three required secrets are configured (`BETTER_AUTH_SECRET`,
-`RATE_LIMIT_SECRET`, and `REVIEW_CAPABILITY_SECRET`). The zone currently has no
-DNS records, so the public domain and TLS have not been verified. The
+The guarded no-route bootstrap deployed the merged email-removal release to
+`nodezuno-production` on December 8, 2026. Worker version
+`2e336901-5e7c-433a-8d7d-76f89fea2a82` contains Git commit
+`13f9636109403ff64064ba66e1726576b955660b`. Wrangler reported “No targets
+deployed”; the Worker has no domain binding, routes, `workers.dev` or preview
+hostname, and no scheduled jobs. The stale `ZOHO_SMTP_HOST` binding is absent.
+The unrelated `path-to-moksha` Worker was left unchanged. The R2 bucket is
+private and empty, with `r2.dev` access disabled. Three required secrets are
+configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
+`REVIEW_CAPABILITY_SECRET`). The zone currently has no DNS records, so the
+public domain and TLS have not been verified. The
 `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is not configured; administration
-therefore remains fail-closed.
+therefore remains fail-closed. The deployed variables keep public indexing off,
+payments disabled, and legal launch approval false.
 
 The latest Wrangler checks recognize all 36 migrations as applied, and the
-production D1 contains its application tables. The read-only preflight verifies
-account resource names and secret names, but it does not prove that the Worker
-domain, DNS, dashboard variables, administrator wallet, or external TLS are
+production D1 contains its application tables. A read-only aggregate check on
+December 8 found no users, submissions, newsletter entries, notification
+outbox entries, historical orders, or security engagements. The read-only
+preflight verifies account resource names and secret names, but it does not
+prove that dashboard variables, the administrator wallet, or external TLS are
 ready. Keep the public route disabled until those items are verified and the
 release owner records the evidence.
 
