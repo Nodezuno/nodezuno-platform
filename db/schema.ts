@@ -578,6 +578,68 @@ export const r2OperationBudgetCounters = sqliteTable(
   ],
 );
 
+export const securityDisclosures = sqliteTable(
+  "security_disclosures",
+  {
+    id: text("id").primaryKey(),
+    reporterHash: text("reporter_hash").notNull(),
+    title: text("title").notNull(),
+    ecosystem: text("ecosystem").notNull(),
+    affectedAsset: text("affected_asset").notNull(),
+    summary: text("summary").notNull(),
+    impact: text("impact").notNull(),
+    reproductionSteps: text("reproduction_steps").notNull(),
+    state: text("state").notNull().default("submitted"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check("security_disclosures_reporter_hash_check", sql`length(${table.reporterHash}) = 64 AND ${table.reporterHash} NOT GLOB '*[^a-f0-9]*'`),
+    check("security_disclosures_state_check", sql`${table.state} IN ('submitted','triage','needs_researcher','accepted','declined','closed')`),
+    uniqueIndex("security_disclosures_reporter_idempotency_unique").on(table.reporterHash, table.idempotencyKey),
+    index("security_disclosures_reporter_created_idx").on(table.reporterHash, table.createdAt),
+    index("security_disclosures_state_created_idx").on(table.state, table.createdAt),
+  ],
+);
+
+export const securityDisclosureMessages = sqliteTable(
+  "security_disclosure_messages",
+  {
+    id: text("id").primaryKey(),
+    disclosureId: text("disclosure_id").notNull().references(() => securityDisclosures.id, { onDelete: "restrict" }),
+    actorType: text("actor_type").notNull(),
+    actorHash: text("actor_hash").notNull(),
+    body: text("body").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    check("security_disclosure_messages_actor_type_check", sql`${table.actorType} IN ('reporter','admin')`),
+    check("security_disclosure_messages_actor_hash_check", sql`length(${table.actorHash}) = 64 AND ${table.actorHash} NOT GLOB '*[^a-f0-9]*'`),
+    index("security_disclosure_messages_case_created_idx").on(table.disclosureId, table.createdAt, table.id),
+  ],
+);
+
+export const securityDisclosureEvents = sqliteTable(
+  "security_disclosure_events",
+  {
+    id: text("id").primaryKey(),
+    disclosureId: text("disclosure_id").notNull().references(() => securityDisclosures.id, { onDelete: "restrict" }),
+    actorType: text("actor_type").notNull(),
+    actorHash: text("actor_hash").notNull(),
+    eventType: text("event_type").notNull(),
+    detailJson: text("detail_json").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    check("security_disclosure_events_actor_type_check", sql`${table.actorType} IN ('reporter','admin')`),
+    check("security_disclosure_events_actor_hash_check", sql`length(${table.actorHash}) = 64 AND ${table.actorHash} NOT GLOB '*[^a-f0-9]*'`),
+    check("security_disclosure_events_type_check", sql`${table.eventType} IN ('disclosure.submitted','disclosure.message_added','disclosure.state_changed')`),
+    index("security_disclosure_events_case_created_idx").on(table.disclosureId, table.createdAt, table.id),
+  ],
+);
+
 export const rateLimitWindows = sqliteTable(
   "rate_limit_windows",
   {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AccountDataExport } from "@/components/account-data-export";
 import { AccountSecurity } from "@/components/account-security";
 import { CustomerWatchlists } from "@/components/customer-watchlists";
+import { CustomerDisclosures } from "@/components/customer-disclosures";
 import { SecurityWorkspace } from "@/components/security-workspace";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import { getCustomerEngagement, listEngagements, listProjects } from "@/lib/server/engagements";
@@ -11,6 +12,7 @@ import { listCustomerFindings } from "@/lib/server/findings";
 import { listCustomerReports } from "@/lib/server/reports";
 import { listWatchlistEntries } from "@/lib/server/watchlists";
 import { listOrganizations } from "@/lib/server/organizations";
+import { listCustomerDisclosures } from "@/lib/server/disclosures";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +23,19 @@ export default async function AccountPage() {
     user.walletAddress ?? user.displayName ?? "Secure Nodezuno account";
   let workspaceUnavailable = false;
   let watchlistsUnavailable = false;
+  let disclosuresUnavailable = false;
   let projects: Awaited<ReturnType<typeof listProjects>> = [];
   let organizations: Awaited<ReturnType<typeof listOrganizations>> = [];
   let engagements: Array<Awaited<ReturnType<typeof getCustomerEngagement>>> = [];
   let watchlistEntries: Awaited<ReturnType<typeof listWatchlistEntries>> = [];
+  let disclosures: Awaited<ReturnType<typeof listCustomerDisclosures>> = [];
   let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
   let reportsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerReports>>> = {};
   if (user.accountId) {
     try { watchlistEntries = await listWatchlistEntries(user.accountId); }
     catch { watchlistsUnavailable = true; }
+    try { disclosures = await listCustomerDisclosures(user.accountId); }
+    catch { disclosuresUnavailable = true; }
     try {
       const [accountProjects, engagementList, accountOrganizations] = await Promise.all([
         listProjects(user.accountId), listEngagements(user.accountId), listOrganizations(user.accountId),
@@ -57,6 +63,7 @@ export default async function AccountPage() {
             </Link>
             <Link href="/account#engagements">Engagements</Link>
             <Link href="/account#watchlists">Watchlists</Link>
+            <Link href="/account">Disclosures</Link>
             <Link href="/account#data-export">Data export</Link>
             <Link href="/account#security">Security</Link>
             <Link href="#engagements">Request an Audit</Link>
@@ -85,6 +92,7 @@ export default async function AccountPage() {
 
       <section className="section-pad" id="requests">
         <div className="container">
+          <CustomerDisclosures available={Boolean(user.accountId) && !disclosuresUnavailable} initialDisclosures={disclosures} />
           <div id="watchlists">
             <CustomerWatchlists available={Boolean(user.accountId) && !watchlistsUnavailable} initialEntries={watchlistEntries} />
           </div>

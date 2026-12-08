@@ -53,9 +53,11 @@ release owner records the evidence.
 The current candidate adds migrations `0036_web3_advisory_intelligence.sql`,
 `0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`,
 `0039_research_publication_workflow.sql`, `0040_r2_free_tier_storage_budget.sql`,
-and `0041_r2_free_tier_operation_budget.sql`. Verify the isolated local D1
-migration state before release; production remains at `0035` with six
-migrations pending.
+`0041_r2_free_tier_operation_budget.sql`, and
+`0042_confidential_security_disclosures.sql`. Verify the isolated local D1
+migration state before release; production remains at `0035` with seven
+migrations pending. Disclosure intake must remain unavailable until migration
+`0042` is deployed with a verified release.
 Do not deploy this candidate until those exact SQL files are reviewed and a new
 encrypted pre-migration export has been created and verified outside the
 repository.

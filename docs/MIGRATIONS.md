@@ -196,6 +196,15 @@ allowances, respectively, even across a 31-day month. The counters cover
 Nodezuno's Worker paths only, so account-wide usage still requires dashboard
 review before uploads are enabled.
 
+## Confidential disclosure migration 0042
+
+`0042_confidential_security_disclosures.sql` adds private wallet-authenticated
+vulnerability report cases, immutable in-app messages and audit events, and
+guarded state transitions. Reporter identity is HMAC-scoped to the account and
+the application secret. Report content is text-only; attachments, bounty
+payments, email, and anonymous public intake are not supported. The migration
+does not alter historical order, agreement, payment, or customer records.
+
 ## Release verification
 
 Before an approved release:
