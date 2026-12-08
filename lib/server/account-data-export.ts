@@ -15,6 +15,7 @@ export const accountDataExportLimits = {
   submissions: 50,
   reviewOrders: 50,
   securityProjects: 50,
+  securityWatchlists: 100,
   securityEngagements: 50,
   securityEngagementEvents: 250,
   securityEngagementArtifacts: 250,
@@ -609,6 +610,11 @@ export async function buildAccountDataExport(options: {
       WHERE p.owner_account_id = ?
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
       .bind(accountId, accountDataExportLimits.securityFindingEvents + 1),
+    database.prepare(`SELECT id, label, network, target_type AS targetType,
+        target_value AS targetValue, notes, created_at AS createdAt
+      FROM security_watchlists WHERE owner_account_id = ?
+      ORDER BY created_at DESC, id DESC LIMIT ?`)
+      .bind(accountId, accountDataExportLimits.securityWatchlists + 1),
   ];
   const results = await database.batch(statements);
 
@@ -680,10 +686,14 @@ export async function buildAccountDataExport(options: {
     results[16]?.results,
     accountDataExportLimits.securityFindingEvents,
   );
+  const securityWatchlists = boundedRows<Record<string, unknown>>(
+    results[17]?.results,
+    accountDataExportLimits.securityWatchlists,
+  );
   const syntheticEmail = isSyntheticWalletEmail(email);
 
   return {
-    schemaVersion: "8",
+    schemaVersion: "9",
     exportedAt: isoTimestamp(exportedAt),
     account: {
       id: account.id,
@@ -777,6 +787,10 @@ export async function buildAccountDataExport(options: {
       retentionExpiresAt: isoTimestamp(row.expiresAt),
     })),
     securityProjects: securityProjects.rows,
+    securityWatchlists: securityWatchlists.rows.map((row) => ({
+      ...row,
+      createdAt: isoTimestamp(Number(row.createdAt)),
+    })),
     securityEngagements: securityEngagements.rows.map((row) => ({
       ...row,
       quote: typeof row.quoteJson === "string" ? safelyParseJson(row.quoteJson) : null,
@@ -945,6 +959,7 @@ export async function buildAccountDataExport(options: {
         submissions: submissions.truncated,
         reviewOrders: reviewOrders.truncated,
         securityProjects: securityProjects.truncated,
+        securityWatchlists: securityWatchlists.truncated,
         securityEngagements: securityEngagements.truncated,
         securityEngagementEvents: securityEngagementEvents.truncated,
         securityEngagementArtifacts: securityEngagementArtifacts.truncated,

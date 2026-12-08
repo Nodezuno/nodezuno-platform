@@ -239,6 +239,8 @@ export async function createNodezunoAuth(
             accountDatabase.prepare(`UPDATE security_projects SET owner_account_id = 'deleted:' || id
               WHERE owner_account_id = ?`)
               .bind(user.id),
+            accountDatabase.prepare(`DELETE FROM security_watchlists WHERE owner_account_id = ?`)
+              .bind(user.id),
             accountDatabase
               .prepare(
                 `DELETE FROM submissions WHERE submitted_by_account_id = ?`,

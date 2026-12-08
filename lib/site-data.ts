@@ -176,11 +176,11 @@ const pages: DetailPageData[] = [
     path: "platform/intelligence",
     eyebrow: "Security intelligence",
     title: "A security platform built with clear evidence and coverage boundaries.",
-    intro: "Nodezuno's existing application provides identity, protected customer requests, administrative workflows, historical payment records, and private deliverable handling. Continuous chain monitoring, threat detection, watchlists, and customer intelligence dashboards are in development and are not represented as live customer services.",
+    intro: "Nodezuno's existing application provides identity, protected customer requests, administrative workflows, historical payment records, private deliverable handling, and private customer-managed watchlist records. Automated chain monitoring, threat detection, evidence-linked alerts, and intelligence dashboards are in development and are not represented as live customer services.",
     kind: "product", accent: "blue", primaryCta: auditCta,
     capabilities: [
       { index: "01", title: "Operational foundation", description: "The current web application includes authentication, account security, protected submissions, administrative access controls, and private deliverable workflows." },
-      { index: "02", title: "Planned intelligence capabilities", description: "Watchlists, evidence-linked alerts, incident timelines, and configurable monitoring require implementation and operational validation." },
+      { index: "02", title: "Reference watchlists and planned intelligence", description: "Customers can save public identifiers privately for reference. Automated watchlist monitoring, evidence-linked alerts, incident timelines, and configurable monitoring require separate implementation and operational validation." },
       { index: "03", title: "Provenance and limitations", description: "Future observations must identify source, freshness, confidence, coverage, and known limitations. Missing data is not proof of safety." },
     ],
     workflow: [

@@ -370,6 +370,12 @@ test("account deletion requires the account password and removes linked data", a
     const engagementId = "b2222222-2222-4222-8222-222222222222";
     const findingId = "c3333333-3333-4333-8333-333333333333";
     const retainedAt = Date.now();
+    await database.prepare(`INSERT INTO security_watchlists
+      (id, owner_account_id, label, network, target_type, target_value, notes,
+       idempotency_key, request_hash, created_at)
+      VALUES ('d4444444-4444-4444-8444-444444444444', ?, 'Delete me', 'Ethereum',
+       'address', '0x1111111111111111111111111111111111111111', '', ?, ?, ?)`)
+      .bind(userId, "delete-watchlist-idempotency-key", "f".repeat(64), retainedAt).run();
     await database.prepare(`INSERT INTO security_projects
       (id, owner_account_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
       VALUES (?, ?, 'Deletion retention project', 'Contract record retained after account deletion', ?, ?, ?, ?)`)
@@ -433,6 +439,9 @@ test("account deletion requires the account password and removes linked data", a
     assert.equal(await database.prepare(
       "SELECT id FROM submissions WHERE id = ?",
     ).bind("submission-account-delete").first(), null);
+    assert.equal(await database.prepare(
+      "SELECT id FROM security_watchlists WHERE owner_account_id = ?",
+    ).bind(userId).first(), null);
     assert.equal(await database.prepare(
       "SELECT id FROM notification_outbox WHERE id = ?",
     ).bind("submission-outbox-account-delete").first(), null);

@@ -133,6 +133,30 @@ export const securityProjects = sqliteTable(
   ],
 );
 
+export const securityWatchlists = sqliteTable(
+  "security_watchlists",
+  {
+    id: text("id").primaryKey(),
+    ownerAccountId: text("owner_account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    label: text("label").notNull(),
+    network: text("network").notNull(),
+    targetType: text("target_type").notNull(),
+    targetValue: text("target_value").notNull(),
+    notes: text("notes").notNull().default(""),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    check("security_watchlists_target_type_check", sql`${table.targetType} IN ('address','contract','domain','transaction','project','other')`),
+    uniqueIndex("security_watchlists_owner_idempotency_unique").on(table.ownerAccountId, table.idempotencyKey),
+    uniqueIndex("security_watchlists_owner_target_unique").on(table.ownerAccountId, table.network, table.targetType, table.targetValue),
+    index("security_watchlists_owner_created_idx").on(table.ownerAccountId, table.createdAt),
+  ],
+);
+
 export const securityEngagements = sqliteTable(
   "security_engagements",
   {

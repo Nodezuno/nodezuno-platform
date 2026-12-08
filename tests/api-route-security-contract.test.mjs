@@ -84,6 +84,8 @@ const routeContracts = new Map(
       body: true,
       origin: "required",
     }),
+    "watchlists": contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
+    "watchlists/[id]": contract(["DELETE"], "account", { origin: "required" }),
     "auth/providers": contract(["GET"], "public"),
     "auth/session": contract(["GET"], "public"),
     chains: contract(["GET"], "public"),

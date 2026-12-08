@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { identitySignOutPath } from "@/app/chatgpt-auth";
 import { AccountDataExport } from "@/components/account-data-export";
 import { AccountSecurity } from "@/components/account-security";
+import { CustomerWatchlists } from "@/components/customer-watchlists";
 import { SecurityWorkspace } from "@/components/security-workspace";
 import { accountIdentityFromHeaders } from "@/lib/server/account-identity";
 import { getAuthProviderAvailability } from "@/lib/server/auth";
@@ -15,6 +16,7 @@ import {
 import { listEngagements, listProjects } from "@/lib/server/engagements";
 import { listCustomerFindings } from "@/lib/server/findings";
 import { listCustomerReports } from "@/lib/server/reports";
+import { listWatchlistEntries } from "@/lib/server/watchlists";
 
 export const dynamic = "force-dynamic";
 
@@ -56,13 +58,17 @@ export default async function AccountPage() {
     contactEmail ?? user.walletAddress ?? "Secure Nodezuno account";
   const providers = await getAuthProviderAvailability();
   let workspaceUnavailable = false;
+  let watchlistsUnavailable = false;
   let submissionsUnavailable = false;
   let submissions: SubmissionSummary[] = [];
   let projects: Awaited<ReturnType<typeof listProjects>> = [];
   let engagements: Awaited<ReturnType<typeof listEngagements>> = [];
+  let watchlistEntries: Awaited<ReturnType<typeof listWatchlistEntries>> = [];
   let findingsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerFindings>>> = {};
   let reportsByEngagement: Record<string, Awaited<ReturnType<typeof listCustomerReports>>> = {};
   if (user.accountId) {
+    try { watchlistEntries = await listWatchlistEntries(user.accountId); }
+    catch { watchlistsUnavailable = true; }
     try {
       [projects, engagements] = await Promise.all([
         listProjects(user.accountId), listEngagements(user.accountId),
@@ -95,6 +101,7 @@ export default async function AccountPage() {
               Security workspace
             </Link>
             <Link href="/account#engagements">Engagements</Link>
+            <Link href="/account#watchlists">Watchlists</Link>
             <Link href="/account#data-export">Data export</Link>
             <Link href="/account#security">Security</Link>
             <Link href="#engagements">Request an Audit</Link>
@@ -123,6 +130,9 @@ export default async function AccountPage() {
 
       <section className="section-pad" id="requests">
         <div className="container">
+          <div id="watchlists">
+            <CustomerWatchlists available={Boolean(user.accountId) && !watchlistsUnavailable} initialEntries={watchlistEntries} />
+          </div>
           <div id="engagements">
             <SecurityWorkspace
               available={Boolean(user.accountId) && !workspaceUnavailable}

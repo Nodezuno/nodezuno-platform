@@ -29,6 +29,7 @@ const requiredTables = [
   "status_incident_updates",
   "status_incidents",
   "status_services",
+  "security_watchlists",
   "submission_events",
   "submissions",
 ];
@@ -47,6 +48,9 @@ const requiredIndexes = [
   "status_incidents_slug_unique",
   "status_incidents_state_started_idx",
   "status_services_visible_sort_idx",
+  "security_watchlists_owner_idempotency_unique",
+  "security_watchlists_owner_target_unique",
+  "security_watchlists_owner_created_idx",
   "submission_events_received_unique",
   "submission_events_submission_created_idx",
   "submissions_kind_idempotency_unique",

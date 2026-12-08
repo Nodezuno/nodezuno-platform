@@ -17,6 +17,9 @@ product. There is no public OpenAPI route.
 | GET | `/api/v1/auth/session` | Current first-party account session |
 | GET | `/api/v1/abuse-challenge` | Short-lived form-abuse challenge |
 | POST | `/api/v1/submissions` | Protected engagement enquiry, press, career, or security contact form |
+| GET | `/api/v1/watchlists` | List authenticated customer's private reference identifiers |
+| POST | `/api/v1/watchlists` | Save a public identifier to the authenticated customer's private watchlist |
+| DELETE | `/api/v1/watchlists/{id}` | Remove an owner-scoped private watchlist entry |
 | POST | `/api/v1/review-orders` | Retired legacy endpoint; returns `410 Gone` |
 | POST | `/api/v1/newsletter/subscriptions` | Request newsletter subscription |
 | POST | `/api/v1/newsletter/confirm` | Confirm an email subscription |

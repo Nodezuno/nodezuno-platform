@@ -47,7 +47,7 @@ test("account export contains current account and review data, excluding legacy 
     data.submissions.map((submission) => submission.id),
     ["submission-a"],
   );
-  assert.equal(data.schemaVersion, "8");
+  assert.equal(data.schemaVersion, "9");
   for (const retiredField of [
     "workspaces",
     "memberships",
@@ -63,6 +63,8 @@ test("account export contains current account and review data, excluding legacy 
     data.reviewOrders.map((order) => order.id),
     ["review-order-a"],
   );
+  assert.deepEqual(data.securityWatchlists.map((entry) => entry.id), ["watchlist-export-a"]);
+  assert.equal(data.securityWatchlists[0].targetValue, "0x1111111111111111111111111111111111111111");
   assert.equal(data.reviewOrders[0].telegramUsername, "@callerops");
   assert.deepEqual(data.securityProjects.map((project) => project.id), ["project-export-a"]);
   assert.deepEqual(data.securityEngagements.map((engagement) => engagement.id), ["engagement-export-a"]);
@@ -864,6 +866,16 @@ async function seedAccountExportFixture(sqlite) {
         (id, owner_account_id, name, summary, idempotency_key, request_hash, created_at, updated_at)
         VALUES (?, ?, ?, 'Private project summary', ?, ?, ?, ?)`,
       id, ownerAccountId, name, key, requestHash, recordedAt, recordedAt + 1000);
+    }
+    for (const [id, ownerAccountId, value] of [
+      ["watchlist-export-a", accountA, "0x1111111111111111111111111111111111111111"],
+      ["watchlist-export-b", accountB, "FOREIGN_TENANT_MARKER"],
+    ]) {
+      insert(`INSERT INTO security_watchlists
+        (id, owner_account_id, label, network, target_type, target_value,
+         notes, idempotency_key, request_hash, created_at)
+        VALUES (?, ?, 'Saved target', 'Ethereum Mainnet', 'address', ?, '', ?, ?, ?)`,
+      id, ownerAccountId, value, `WATCHLIST_EXPORT_${ownerAccountId}`, "f".repeat(64), recordedAt);
     }
     for (const [id, projectId, accountId, quoteHash] of [
       ["engagement-export-a", "project-export-a", accountA, "c".repeat(64)],
