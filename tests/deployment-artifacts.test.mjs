@@ -119,11 +119,12 @@ test("Cloudflare releases require explicit production workflow gates", async () 
 });
 
 test("Cloudflare release evidence matches the verified production D1 and plan", async () => {
-  const [productionConfig, localConfig, releaseGuide, freeTierGuide] = await Promise.all([
+  const [productionConfig, localConfig, releaseGuide, freeTierGuide, capabilityGuide] = await Promise.all([
     source("wrangler.jsonc"),
     source("wrangler.local.jsonc"),
     source("docs/CLOUDFLARE_PRODUCTION_RELEASE.md"),
     source("docs/CLOUDFLARE_FREE_TIER.md"),
+    source("docs/CYBERSECURITY_PLATFORM.md"),
   ]);
   const productionDatabaseId = "e3b0411c-c751-4fbb-8e81-34fd1e607ca5";
   assert.match(productionConfig, new RegExp(productionDatabaseId));
@@ -140,6 +141,10 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /Contact intake and outbound messaging are unavailable/);
   assert.match(releaseGuide, /seven-day\s+recovery window/);
   assert.match(releaseGuide, /Public routing remains BLOCKED/);
+  assert.match(freeTierGuide, /through migration `0044`, applied on December 9, 2026/);
+  assert.doesNotMatch(freeTierGuide, /Migrations `0036` through `0044` are pending/);
+  assert.match(capabilityGuide, /production migration applied; public launch validation pending/);
+  assert.match(capabilityGuide, /production migrations applied; public launch validation pending/);
   assert.match(localConfig, /"database_name": "nodezuno-local"/);
   assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
 });
