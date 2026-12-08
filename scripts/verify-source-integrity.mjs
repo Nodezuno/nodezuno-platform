@@ -54,7 +54,6 @@ const requiredReleaseFiles = [
   "lib/public-navigation.ts",
   "lib/review-targets.ts",
   "lib/client/review-order-request.ts",
-  "lib/server/reviews/input.ts",
   "lib/api/shared.ts",
   "lib/server/notification-outbox.ts",
   "lib/server/zoho-email.ts",
