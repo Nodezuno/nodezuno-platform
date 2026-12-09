@@ -106,6 +106,8 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   assert.match(workflow, /type: choice[\s\S]*- bootstrap[\s\S]*- deploy/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /inputs\.confirm_bootstrap/);
+  assert.match(workflow, /inputs\.confirm_script_api_adoption/);
+  assert.match(workflow, /bootstrap:cloudflare -- --confirm-bootstrap --allow-script-api-adoption/);
   assert.match(workflow, /inputs\.confirm_production/);
   assert.match(workflow, /environment:[\s\S]*name: production/);
   assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
@@ -120,6 +122,8 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   assert.match(gitWorkflow, /D1 backup and migrations remain separate/);
   assert.match(releaseScript, /Could not read the Cloudflare R2 bucket inventory/);
   assert.match(releaseScript, /databaseList\.status === 0 && !bootstrap/);
+  assert.match(releaseScript, /allowScriptApiAdoption && action !== "bootstrap"/);
+  assert.match(releaseScript, /deploy\(config, \{ strict: !allowScriptApiAdoption \}\)/);
   assert.doesNotMatch(releaseScript, /Cloudflare R2 is unavailable for this account\. Enable R2/);
 });
 
