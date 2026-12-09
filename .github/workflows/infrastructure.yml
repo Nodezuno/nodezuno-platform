@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - deploy/aws/**
-      - .github/workflows/aws-release.yml
       - .github/workflows/infrastructure.yml
       - .env.production.example
   push:
@@ -12,7 +11,6 @@ on:
       - main
     paths:
       - deploy/aws/**
-      - .github/workflows/aws-release.yml
       - .github/workflows/infrastructure.yml
       - .env.production.example
 
