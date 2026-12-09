@@ -79,11 +79,15 @@ target environment and rollback boundary before applying those changes.
 
 ## Current deployment boundary
 
-The CI workflow validates the application and deployment artifacts. Production
-publishing is available only through the manual `Release Nodezuno to Cloudflare`
-workflow on `main`; pushing code or merging a pull request does not deploy it.
-The workflow has separate confirmations for no-route bootstrap and production
-publication, and uses the guarded Cloudflare release scripts.
+The CI workflow validates the application and deployment artifacts. Pushing code
+or merging a pull request does not deploy it. Production publishing is available
+on `main` through the manual `Release Nodezuno to Cloudflare` workflow or the
+documented guarded local `pnpm run deploy:cloudflare -- --confirm-production
+--acknowledge-dashboard-config` command. Both use the same release guard and
+target; a local release must start from the clean, CI-verified `main` commit and
+record the same checks. The local command does not validate the GitHub Actions
+production secret. The workflow has separate confirmations for no-route
+bootstrap and production publication.
 
 The GitHub `production` environment restricts deployment branches to `main`
 and stores `CLOUDFLARE_ACCOUNT_ID` as an environment-scoped variable. The
@@ -103,9 +107,7 @@ that passed the R2 inventory check but could not read D1; neither reached
 deployment or tested route writes. Cloudflare dashboard inspection now shows
 Workers Routes Write scoped to `nodezuno.com`, Workers Editor, D1 Read, and R2
 Storage Read. The D1 permission is read-only. Merged PR #54 changes the migration
-gate to query the existing ledger without creating it. A successful guarded
-GitHub Actions deployment with the current secret is still required before
-claiming CI production deployment readiness. See Cloudflare's [R2 token
+gate to query the existing ledger without creating it. A guarded GitHub Actions production deployment succeeded on December 10, 2026 in run 48403156016 using the current secret. It passed remote preflight and published the Worker, confirming that the GitHub production secret has the effective account, D1, R2-read, and Worker-deploy permissions required by this release. See Cloudflare's [R2 token
 permission definitions](https://developers.cloudflare.com/r2/api/tokens/).
 
 The bootstrap operation creates a Worker with no public route and retains only
