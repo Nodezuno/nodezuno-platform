@@ -103,12 +103,26 @@ pnpm exec wrangler whoami
 The production D1 database is `nodezuno-production` in APAC with ID
 `e3b0411c-c751-4fbb-8e81-34fd1e607ca5`. Wrangler and the Cloudflare account
 have been verified against this identity. The production database contains
-the application schema through migration `0045`, applied on December 9, 2026. The private
-`nodezuno-deliverables` R2 bucket already exists. As checked on December 9,
-2026, D1 was 1,171,456 bytes and its prior 24-hour usage was 25,175 rows read
-and 1,014 rows written; R2 contained no objects or stored bytes. The public
-domain and Worker route are active. Confirm current state before future
-releases because usage and configuration can change.
+the application schema through migration `0045`, applied on December 9, 2026.
+The private `nodezuno-deliverables` R2 bucket already exists. A later Wrangler
+check on December 9 reported 65 D1 tables, 1,351,680 database bytes, 17,134
+rows read in the prior 24 hours, and 268 rows written. The public domain and
+Worker route are active. Confirm current state before future releases because
+usage and configuration can change.
+
+The December 9 Cloudflare account review showed Workers Free active and the
+`nodezuno.com` zone on Free Plan. R2 is enabled under a subscription labeled
+`R2 Paid`; Cloudflare describes R2 as usage billed beyond its monthly free
+allowance, and Standard storage includes 10 GB-month, 1 million Class A, and
+10 million Class B operations per month. The billable-usage view showed 77
+Class A and 21 Class B operations, zero billable operations, and `$0.00` R2
+operation cost. That view did not show storage volume, so check bucket storage
+before enabling uploads. The invoices page listed one `$13.18` `nodezuno.com`
+registrar-transfer invoice with Paid status; its downloaded PDF still showed
+an amount due. Treat this as a domain-transfer charge, separate from Worker,
+D1, and R2 usage, and resolve any invoice-status discrepancy in Cloudflare
+Billing. [R2 pricing](https://developers.cloudflare.com/r2/pricing/) documents
+the free allowance and usage rates.
 
 The ten migrations `0036` through `0045` are applied. Migration `0045` adds
 engagement-specific access roles. A verified encrypted pre-migration export and
