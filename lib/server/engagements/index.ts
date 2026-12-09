@@ -120,7 +120,7 @@ function parseDate(value: unknown, now: number) {
   return timestamp;
 }
 
-async function readOwnedProject(projectId: string, accountId: string) {
+async function readOrganizationProject(projectId: string, accountId: string) {
   if (!projectIdPattern.test(projectId)) throw new HttpProblem(400, "invalid_project_id", "The project identifier is invalid.");
   const db = await getDatabase();
   const project = await db.prepare(`SELECT p.id, p.name, p.summary, p.state, p.organization_id AS organizationId FROM security_projects p
@@ -237,7 +237,7 @@ export async function createEngagement(options: { accountId: string; key: string
   const normalized = { projectId, serviceArea, ecosystem, scope, authorizationStatement };
   const requestHash = await sha256Hex(stableStringify(normalized));
   await rateLimitAccount(options.accountId, "security_engagement:create", 8, 24 * 60 * 60 * 1000);
-  const project = await readOwnedProject(projectId, options.accountId);
+  const project = await readOrganizationProject(projectId, options.accountId);
   const db = await getDatabase();
   const existing = await db.prepare(`${engagementSelect}
     WHERE e.created_by_account_id = ? AND e.idempotency_key = ? LIMIT 1`)
@@ -461,7 +461,7 @@ export async function adminUpdateEngagement(options: { id: string; actorEmail: s
   return view(updated);
 }
 
-export async function isProjectOwner(projectId: string, accountId: string) {
+export async function isOrganizationProjectMember(projectId: string, accountId: string) {
   if (!projectIdPattern.test(projectId)) return false;
   const db = await getDatabase();
   const row = await db.prepare(`SELECT 1 AS allowed FROM security_projects p
