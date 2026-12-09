@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import test from "node:test";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { createSignInMessage } from "@solana/wallet-standard-util";
 import bs58 from "bs58";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { createSiweMessage } from "viem/siwe";
 import {
   createNodezunoAuth,
@@ -218,9 +218,7 @@ test("wallet-only authentication works with EVM and Solana", async () => {
     });
     assert.notEqual(wrongPassword.response.status, 200);
 
-    const evm = privateKeyToAccount(
-      "0x59c6995e998f97a5a0044976f7ad3f3b66c4c35f06bd5f61e92dca5dcf9e85c5",
-    );
+    const evm = privateKeyToAccount(generatePrivateKey());
     const evmNonce = await authRequest(auth, "/siwe/nonce", {});
     assert.equal(evmNonce.response.status, 200);
     assert.match(evmNonce.payload.nonce, /^[0-9a-f]{32}$/);
@@ -283,10 +281,7 @@ test("wallet-only authentication works with EVM and Solana", async () => {
     });
     assert.equal(evmReplay.response.status, 401);
 
-    const solanaPrivateKey = Uint8Array.from(
-      { length: 32 },
-      (_, index) => index + 1,
-    );
+    const solanaPrivateKey = randomBytes(32);
     const solanaPublicKey = ed25519.getPublicKey(solanaPrivateKey);
     const solanaAddress = bs58.encode(solanaPublicKey);
     const solanaNonce = await authRequest(auth, "/solana/nonce", {
@@ -415,9 +410,7 @@ test("wallet sign-ins require TOTP or a backup code for enrolled accounts", asyn
       database,
     );
 
-    const evm = privateKeyToAccount(
-      "0x8b3a350cf5c34c9194ca3a545d5b43de0a4f6ce8c53e6b1ad5a2a5fcb4bd53a1",
-    );
+    const evm = privateKeyToAccount(generatePrivateKey());
     const evmInitial = await signInEvm(auth, evm);
     assert.equal(evmInitial.response.status, 200);
     const evmFactor = await enrollTotp(auth, evmInitial);
@@ -457,10 +450,7 @@ test("wallet sign-ins require TOTP or a backup code for enrolled accounts", asyn
       }),
     );
 
-    const solanaPrivateKey = Uint8Array.from(
-      { length: 32 },
-      (_, index) => 101 + index,
-    );
+    const solanaPrivateKey = randomBytes(32);
     const solanaPublicKey = ed25519.getPublicKey(solanaPrivateKey);
     const solanaAddress = bs58.encode(solanaPublicKey);
     const solanaInitial = await signInSolana(auth, solanaPrivateKey, solanaAddress);

@@ -1,11 +1,12 @@
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { createSiweMessage } from "viem/siwe";
 
-const testPrivateKey =
-  "0x59c6995e998f97a5a0044976f7ad3f3b66c4c35f06bd5f61e92dca5dcf9e85c5";
+const testAccount = privateKeyToAccount(generatePrivateKey());
+
+export const testEvmAddress = testAccount.address;
 
 export async function signInWithTestEvmWallet(auth, origin, userAgent = "Wallet browser") {
-  const account = privateKeyToAccount(testPrivateKey);
+  const account = testAccount;
   const nonceResponse = await auth.handler(new Request(`${origin}/api/auth/siwe/nonce`, {
     method: "POST",
     headers: {

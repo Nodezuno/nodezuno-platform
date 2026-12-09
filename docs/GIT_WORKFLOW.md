@@ -97,10 +97,15 @@ permission allows listing all account buckets, viewing bucket configuration,
 and reading/listing objects; it does not allow writes or deletes. Keep the
 Worker application secrets in Cloudflare, never in GitHub Actions. Recheck the
 token's effective permissions before the next GitHub Actions production
-release. On December 9, the initial CI token could not read the R2 inventory;
-the replacement token passed that check, then the workflow stopped at D1
-inventory without deploying. The replacement now has D1 Read, which is
-read-only, but its route-write scope does not include `nodezuno.com`. Merged PR #54 changes the migration gate to query the existing ledger without creating it. Validate a `nodezuno.com`-scoped route permission before claiming CI production deployment readiness. See Cloudflare's [R2 token
+release. On December 9, the first recorded workflow attempt ran with an empty
+Cloudflare token and could not read account resources. The second used a token
+that passed the R2 inventory check but could not read D1; neither reached
+deployment or tested route writes. Cloudflare dashboard inspection now shows
+Workers Routes Write scoped to `nodezuno.com`, Workers Editor, D1 Read, and R2
+Storage Read. The D1 permission is read-only. Merged PR #54 changes the migration
+gate to query the existing ledger without creating it. A successful guarded
+GitHub Actions deployment with the current secret is still required before
+claiming CI production deployment readiness. See Cloudflare's [R2 token
 permission definitions](https://developers.cloudflare.com/r2/api/tokens/).
 
 The bootstrap operation creates a Worker with no public route and retains only

@@ -5,6 +5,7 @@ import {
   monitoredNpmPackages,
   normalizeAdvisory,
   readBoundedJson,
+  scheduledThreatIntelligence,
   syncThreatIntelligence,
 } from "../worker/threat-intelligence.ts";
 
@@ -149,6 +150,31 @@ test("failed source sync records failure without storing unvalidated records", a
   assert.ok(statements.some((statement) => statement.sql.includes("DELETE FROM security_intelligence_sync_runs")));
 });
 
+test("history pruning failure does not downgrade a successfully ingested run", async () => {
+  const { database, sqlite } = sqliteD1Database();
+  const failingMaintenanceDatabase = {
+    prepare(sql) {
+      if (sql.includes("DELETE FROM security_intelligence_sync_runs")) {
+        return { bind() { return this; }, async run() { throw new Error("maintenance_unavailable"); } };
+      }
+      return database.prepare(sql);
+    },
+    batch: (statements) => database.batch(statements),
+  };
+
+  const result = await syncThreatIntelligence(failingMaintenanceDatabase, {
+    now: 1_800_000_000_000,
+    fetcher: async () => new Response(JSON.stringify([advisory()]), { status: 200 }),
+  });
+
+  const run = sqlite.prepare("SELECT status, imported_count AS importedCount FROM security_intelligence_sync_runs WHERE run_id = ?").get(result.runId);
+  const stored = sqlite.prepare("SELECT COUNT(*) AS count FROM security_intelligence_advisories WHERE ghsa_id = ?").get("GHSA-abcd-1234-efgh");
+  assert.equal(run.status, "complete");
+  assert.equal(run.importedCount, 1);
+  assert.equal(stored.count, 1);
+  sqlite.close();
+});
+
 test("scheduled sync prunes D1 run history to the newest 100 rows", async () => {
   const { database, sqlite } = sqliteD1Database();
   const insertRun = sqlite.prepare(`INSERT INTO security_intelligence_sync_runs
@@ -167,4 +193,35 @@ test("scheduled sync prunes D1 run history to the newest 100 rows", async () => 
   assert.equal(oldest, 7);
   assert.equal(current.status, "complete");
   sqlite.close();
+});
+
+test("scheduled handler accepts only the configured Cron and records its D1 run", async () => {
+  const { database, sqlite } = sqliteD1Database();
+  const originalFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return new Response("[]", { status: 200 });
+  };
+
+  try {
+    assert.throws(
+      () => scheduledThreatIntelligence({ cron: "0 0 * * *" }, { DB: database }),
+      /unexpected_intelligence_cron/,
+    );
+    assert.equal(fetchCount, 0);
+
+    const result = await scheduledThreatIntelligence(
+      { cron: "17 4 * * *" },
+      { DB: database },
+    );
+    const run = sqlite.prepare("SELECT status, fetched_count AS fetchedCount FROM security_intelligence_sync_runs WHERE run_id = ?").get(result.runId);
+    assert.equal(result.fetched, 0);
+    assert.equal(fetchCount, 1);
+    assert.equal(run.status, "complete");
+    assert.equal(run.fetchedCount, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    sqlite.close();
+  }
 });

@@ -537,7 +537,7 @@ test("direct Ethereum stablecoin settlement is attributable and fail closed", as
         reviewOrderId: buyer.id,
         paymentClaimId: claim.claim.id,
         actorEmail: "info@nodezuno.com",
-        idempotencyKey: "safe-reconciliation-decision-2026",
+        idempotencyKey: "test-reconciliation-000000000000",
         body: {
           action: "apply_to_obligation",
           note: "The finalized official USDC transfer equals the exact contractual deposit amount.",
@@ -562,7 +562,7 @@ test("direct Ethereum stablecoin settlement is attributable and fail closed", as
         reviewOrderId: buyer.id,
         paymentClaimId: claim.claim.id,
         actorEmail: "info@nodezuno.com",
-        idempotencyKey: "safe-reconciliation-decision-2026",
+        idempotencyKey: "test-reconciliation-000000000000",
         body: {
           action: "apply_to_obligation",
           note: "The finalized official USDC transfer equals the exact contractual deposit amount.",
@@ -575,7 +575,7 @@ test("direct Ethereum stablecoin settlement is attributable and fail closed", as
           reviewOrderId: buyer.id,
           paymentClaimId: claim.claim.id,
           actorEmail: "info@nodezuno.com",
-          idempotencyKey: "safe-reconciliation-decision-2026",
+          idempotencyKey: "test-reconciliation-000000000000",
           body: {
             action: "apply_to_obligation",
             note: "A different resolution note must not overwrite the immutable first decision.",

@@ -25,7 +25,11 @@ import {
   migrateSqlite,
 } from "../scripts/migrate-sqlite.mjs";
 import { migrateContainer } from "../scripts/migrate-container.mjs";
-import { signInWithTestEvmWallet, cookieHeader } from "./helpers/evm-wallet-signin.mjs";
+import {
+  cookieHeader,
+  signInWithTestEvmWallet,
+  testEvmAddress,
+} from "./helpers/evm-wallet-signin.mjs";
 
 test("SQLite migrations are complete, repeatable, and application-readable", async () => {
   const directory = await mkdtemp(
@@ -425,11 +429,11 @@ test("wallet authentication persists an account and session through the SQLite a
     const session = await auth.api.getSession({
       headers: new Headers({ cookie }),
     });
-    assert.match(session?.user.email ?? "", /^0x[0-9a-f]{40}@siwe\.placeholder\.invalid$/i);
     assert.equal(
-      session?.user.name.toLowerCase(),
-      "0xbfe99f2d514b55ffb5d8979ffa5b9f841a465784",
+      session?.user.email,
+      `${testEvmAddress.toLowerCase()}@siwe.placeholder.invalid`,
     );
+    assert.equal(session?.user.name.toLowerCase(), testEvmAddress.toLowerCase());
     assert.equal(
       await database
         .prepare(

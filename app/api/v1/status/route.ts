@@ -20,7 +20,7 @@ export async function GET(request: Request) {
             ...service,
             state: "operational" as const,
             description:
-              "The public cybersecurity website and enquiry experience answered this request.",
+              "The public cybersecurity website responded to this availability check. No customer enquiry or response channel is monitored by this status service.",
             updatedAt,
           };
       }

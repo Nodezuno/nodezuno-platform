@@ -115,6 +115,7 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
     privacy,
     disclosure,
     status,
+    globalError,
     sitemap,
     securityText,
     terms,
@@ -126,6 +127,7 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
       render("/legal/privacy").then((response) => response.text()),
       render("/security/responsible-disclosure").then((response) => response.text()),
       render("/status").then((response) => response.text()),
+      readFile(new URL("../app/global-error.tsx", import.meta.url), "utf8"),
       render("/sitemap.xml"),
       readFile(new URL("../public/.well-known/security.txt", import.meta.url), "utf8"),
       render("/legal/terms").then((response) => response.text()),
@@ -154,6 +156,9 @@ test("documentation, whitepaper, press kit, and legal policies publish real arti
   assert.match(disclosure, /No bounty or safe harbor/);
 
   assert.match(status, /Public website availability/);
+  assert.doesNotMatch(status, /enquiry|inquiry/i);
+  assert.match(globalError, /<Link href="\/status">public service status<\/Link>/);
+  assert.doesNotMatch(globalError, /contact support/i);
 
   assert.match(terms, /No new work is accepted through this website/);
   assert.match(terms, /former fixed-price payment flow is closed/);
