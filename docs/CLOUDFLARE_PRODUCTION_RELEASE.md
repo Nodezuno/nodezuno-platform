@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 5594)
-Total output lines: 350
-
 # Cloudflare production release gates
 
 This is the release checklist for the Cloudflare Worker, D1, and private R2
@@ -107,7 +104,59 @@ budget, not an exact measure of SQLite physical storage.
 Migration `0044` permits npm package watchlist subscriptions while preserving
 existing private reference entries.
 For any future migration, review the exact SQL bytes and create a new
-encrypted pre-migration exp…594 tokens truncated…er. A dry-run
+encrypted pre-migration export outside the repository before applying it.
+
+```sh
+pnpm run preflight:cloudflare
+```
+
+## Current safe defaults
+
+The production Wrangler profile is configured for the `nodezuno.com` custom
+domain only. The public `workers.dev` and preview URLs are disabled. Public
+search indexing and crypto checkout are disabled. Payment instructions remain
+unavailable until the owner explicitly approves the launch gate and changes
+payment mode to `manual_ethereum`. The application requires both settings.
+Automatic Ethereum payment verification remains off.
+
+Free tiers are a hard requirement for this deployment. Do not enable Workers
+Paid, pay-as-you-go overages, paid add-ons, paid external APIs, or paid
+compute/storage services. If an included allowance is exhausted or is at risk,
+reduce traffic or disable the affected feature and preserve data; do not upgrade
+or accept billable overage. The Cloudflare Free website plan is confirmed for
+`nodezuno.com`. Workers Free allows 100,000 requests per day, 10 ms CPU per
+HTTP request and Cron invocation, and 50 D1 queries per Worker invocation.
+Dynamic rendering and authentication may exceed the CPU ceiling and must fail
+closed within this limit. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+
+## 1. Release source
+
+Release one reviewed commit. Do not deploy the current uncommitted working
+tree. Keep secrets, `.dev.vars`, local databases, generated build output, and
+customer data out of source archives.
+
+```sh
+git status --short
+git diff --check
+git rev-parse --verify HEAD
+pnpm run release:source:verify
+pnpm install --frozen-lockfile
+pnpm audit --prod --audit-level=moderate
+pnpm run lint
+pnpm exec tsc --noEmit --incremental false
+pnpm run db:migrate:local
+pnpm test
+pnpm run verify:cloudflare-artifact
+pnpm exec wrangler deploy --dry-run --config dist/server/wrangler.json
+```
+
+The manual GitHub Cloudflare release workflow runs source verification, a
+frozen dependency install, a production dependency audit, the automated test
+suite, and artifact verification before it accepts a separately confirmed
+bootstrap or production deployment. The guarded release scripts then perform
+linting, type checking, build, secret scan, Wrangler dry-run, and remote
+preflight. The workflow does not apply D1 migrations, create backups, or
+configure Worker secrets. Treat a failed step as a release blocker. A dry-run
 does not contact production D1/R2 or deploy code.
 
 ## 2. Cloudflare account and bindings
