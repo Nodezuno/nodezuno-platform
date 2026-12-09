@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { existsSync, globSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -119,22 +119,36 @@ function readOnlyCloudflarePreflight({ bootstrap = false } = {}) {
   }
 
   if (databaseList.status === 0 && !bootstrap) {
+    const migrationsTable = String(database.migrations_table || "d1_migrations")
+      .replaceAll('"', '""');
     const migrations = wrangler([
-      "d1", "migrations", "list", database.database_name,
-      "--remote", "--config", "wrangler.jsonc",
+      "d1", "execute", database.database_name,
+      "--remote", "--command", `SELECT name FROM "${migrationsTable}" ORDER BY id`,
+      "--json", "--config", "wrangler.jsonc",
     ]);
-    const migrationOutput = `${migrations.stdout}\n${migrations.stderr}`
-      .replace(/\u001b\[[0-9;]*m/g, "");
     if (migrations.status !== 0) {
       failures.push("Could not read the remote D1 migration state.");
-    } else if (/Migrations to be applied:/i.test(migrationOutput)) {
-      const pending = [...migrationOutput.matchAll(/^\s*[│|]\s*(\d{4}_[^\s│|]+\.sql)\s*[│|]\s*$/gm)]
-        .map((match) => match[1]);
-      failures.push(
-        pending.length
-          ? `Remote D1 has ${pending.length} pending migration(s), from ${pending[0]} through ${pending.at(-1)}. Back up, review and apply them separately before deployment.`
-          : "Remote D1 reports unapplied migrations. Back up, review and apply migrations separately before deployment.",
-      );
+    } else {
+      try {
+        const response = JSON.parse(migrations.stdout);
+        if (!Array.isArray(response) || response.length !== 1 || response[0]?.success !== true || !Array.isArray(response[0]?.results)) {
+          throw new TypeError("Wrangler returned an invalid D1 migration ledger response.");
+        }
+        const applied = new Set(response[0].results.map((row) => row?.name).filter((name) => typeof name === "string"));
+        const migrationsDirectory = database.migrations_dir || "migrations";
+        const pattern = database.migrations_pattern || `${migrationsDirectory}/*.sql`;
+        const localMigrations = globSync(pattern, { cwd: repositoryRoot })
+          .map((filename) => path.relative(migrationsDirectory, filename).split(path.sep).join("/"))
+          .sort();
+        const pending = localMigrations.filter((name) => !applied.has(name));
+        if (pending.length > 0) {
+          failures.push(
+            `Remote D1 has ${pending.length} pending migration(s), from ${pending[0]} through ${pending.at(-1)}. Back up, review and apply them separately before deployment.`,
+          );
+        }
+      } catch {
+        failures.push("Wrangler returned an unreadable D1 migration ledger; the remote migration state could not be verified.");
+      }
     }
   }
 
