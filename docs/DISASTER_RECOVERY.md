@@ -7,6 +7,13 @@ runbook covers application rollback and data recovery coordination. Recovery
 targets are not yet established: no measured RPO or RTO is published, and no
 production restore drill is recorded here.
 
+The repository includes a verified local SQLite online-backup and restore
+workflow. Its 13 dedicated tests pass, covering backup integrity, tamper and
+corruption detection, refusal to overwrite existing database or sidecar files,
+and restoration into an empty isolated target. This validates the local SQLite
+scripts only; it does not validate Cloudflare D1 recovery, production R2 object
+recovery, or measured recovery targets.
+
 D1 Time Travel provides a provider-managed recovery window, but it is not a
 substitute for a tested application restore. Confirm the active database's
 available restore point and provider behavior before acting. D1 restoration
