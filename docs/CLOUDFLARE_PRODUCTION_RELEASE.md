@@ -103,13 +103,16 @@ launch approval remain false, and payments remain disabled.
 Cloudflare preflight passed after migration `0045` and again before the
 no-route bootstrap, verifying source checks, local build and dry-run, account
 resources, bindings, and required secret names. This does not prove dashboard
-launch approval, wallet administrator identity, account-wide billing usage, or
-external TLS. Public routing remains BLOCKED: the owner explicitly chose to
-leave administration disabled, and no Telegram recipient or bot destination
-has been provided for incident alerts. Do not enable admin allowlisting, bind a
-public route, or enable billable services until those choices and all other
-launch gates are satisfied. Do not turn on paid services or overages to satisfy
-any gate.
+launch approval, account-wide billing usage, or external TLS. The owner chose
+to keep administration disabled, public indexing and legal launch approval
+false, payments disabled, and outbound alert delivery deferred until Telegram
+setup is provided. Those settings must remain in force. They do not prevent
+serving the noindex public website; they do mean that administrator actions,
+search indexing, payment collection, Telegram delivery, and customer-response
+monitoring are not operational. Verify the public site and health endpoints
+after any domain release, and do not advertise staffed response or paid service
+availability until the remaining launch and operational gates are satisfied.
+Do not enable billable services or overages to satisfy any gate.
 
 The released source added migrations `0036_web3_advisory_intelligence.sql`,
 `0037_artifact_scan_quarantine.sql`, `0038_artifact_revocation_quota.sql`,
@@ -278,9 +281,11 @@ the existing D1 database. The trigger sends no outbound alerts and must stay
 within the Workers Free 10 ms Cron CPU limit. It does not apply D1 migrations,
 create the R2 bucket, or set secrets. The guarded production deploy publishes Worker code and static
 assets only after the remote D1 migrations, R2 binding, and required secret
-names are present. The dashboard acknowledgement is also confirmation that the
-wallet administrator allowlist and webhook settings were checked and the
-release CI is green. Neither command approves payments.
+names are present. The dashboard acknowledgement confirms the canonical origin
+and privacy settings, the intentionally empty administrator allowlist,
+disabled payment and indexing settings, deferred outbound alerts, and green
+release CI. It does not approve payments, enable alerts, or claim customer
+response monitoring.
 Verify the active Worker version and the custom domain in the Cloudflare
 dashboard. From a network outside the browser's machine, check:
 

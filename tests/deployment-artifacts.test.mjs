@@ -102,6 +102,7 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   const workflow = await source(".github/workflows/cloudflare-release.yml");
   const gitWorkflow = await source("docs/GIT_WORKFLOW.md");
   const releaseScript = await source("scripts/cloudflare-release.mjs");
+  const releaseGuide = await source("docs/CLOUDFLARE_PRODUCTION_RELEASE.md");
 
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /type: choice[\s\S]*- bootstrap[\s\S]*- deploy/);
@@ -128,6 +129,8 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   assert.match(releaseScript, /config\.routes = \[\];/);
   assert.doesNotMatch(releaseScript, /delete config\.triggers/);
   assert.match(releaseScript, /without a public route; retain the reviewed bounded intelligence schedule/);
+  assert.match(releaseScript, /intentionally empty admin allowlist, disabled payments and indexing, deferred outbound alerts/);
+  assert.match(releaseGuide, /Those settings must remain in force\. They do not prevent\s+serving the noindex public website/);
   assert.doesNotMatch(releaseScript, /Cloudflare R2 is unavailable for this account\. Enable R2/);
 });
 
@@ -153,7 +156,7 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   );
   assert.match(releaseGuide, /Email and general enquiry channels are unavailable/);
   assert.match(releaseGuide, /seven-day\s+recovery window/);
-  assert.match(releaseGuide, /Public routing remains BLOCKED/);
+  assert.match(releaseGuide, /They do not prevent\s+serving the noindex public website/);
   assert.match(releaseGuide, /active R2 subscription labeled\s+`R2 Paid`/);
   assert.match(releaseGuide, /`\$0\.00` billable usage/);
   assert.match(releaseGuide, /dashboard's beta\s+spend policy does not list R2/);
