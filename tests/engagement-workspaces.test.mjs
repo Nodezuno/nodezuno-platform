@@ -223,10 +223,10 @@ test("organization invitations share project access only after one use acceptanc
     await insertAccount("organization-member-two");
     await insertAccount("organization-stranger");
 
-    const created = await createOrganization({ accountId: "organization-owner", key: "organization-create-idempotency-0001", body: { name: "Protocol Security Team" } });
+    const created = await createOrganization({ accountId: "organization-owner", key: "organization-create-test-key-one", body: { name: "Protocol Security Team" } });
     const organizationId = created.organization.id;
-    const project = (await createProject({ accountId: "organization-owner", key: "organization-project-idempotency-0001", body: { name: "Shared Protocol", summary: "Shared security workspace." , organizationId } })).project;
-    const engagement = (await createEngagement({ accountId: "organization-owner", key: "organization-engagement-idempotency-01", body: { projectId: project.id, serviceArea: "smart_contract", ecosystem: "Ethereum", scope: "Review the named protocol contracts, privileged roles, accounting invariants, and upgrade controls under the authorized assessment scope.", authorizationAttested: true } })).engagement;
+    const project = (await createProject({ accountId: "organization-owner", key: "organization-project-test-key-two", body: { name: "Shared Protocol", summary: "Shared security workspace." , organizationId } })).project;
+    const engagement = (await createEngagement({ accountId: "organization-owner", key: "organization-engagement-test-key-three", body: { projectId: project.id, serviceArea: "smart_contract", ecosystem: "Ethereum", scope: "Review the named protocol contracts, privileged roles, accounting invariants, and upgrade controls under the authorized assessment scope.", authorizationAttested: true } })).engagement;
     await assert.rejects(getCustomerEngagement(engagement.id, "organization-member"), (error) => error?.status === 404);
     const invite = await createOrganizationInvitation({ accountId: "organization-owner", organizationId });
     await assert.rejects(createOrganizationInvitation({ accountId: "organization-member", organizationId }), (error) => error?.status === 404);

@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
 const repositoryRoot = new URL("../", import.meta.url);
 const secretValues = {
-  RATE_LIMIT_SECRET: "rate-7c4e91b2f8a563d09e17c42bQx42",
-  BETTER_AUTH_SECRET: "auth-6e2b94f1c8073a5d29e14f68Lm91",
-  REVIEW_CAPABILITY_SECRET: "review-8c5a31d7f0e426b9a53c18d2Qx",
-  NODEZUNO_ORIGIN_SECRET: "origin-93f0a76d1b4c825e7f6a30d1Vk",
+  RATE_LIMIT_SECRET: randomBytes(32).toString("hex"),
+  BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+  REVIEW_CAPABILITY_SECRET: randomBytes(32).toString("hex"),
+  NODEZUNO_ORIGIN_SECRET: randomBytes(32).toString("hex"),
 };
 
 function runPreflight(overrides = {}) {
@@ -56,7 +57,7 @@ function runPreflight(overrides = {}) {
         CLOUDFLARE_D1_API_TOKEN:
           "D1token-0123456789abcdef0123456789abcdef",
         CF_ACCESS_TEAM_DOMAIN: "https://nodezuno.cloudflareaccess.com",
-        CF_ACCESS_AUDIENCE: "audience-0123456789abcdef",
+        CF_ACCESS_AUDIENCE: "nodezuno-test-audience",
         ...secretValues,
         ...overrides,
       },
