@@ -103,18 +103,18 @@ pnpm exec wrangler whoami
 The production D1 database is `nodezuno-production` in APAC with ID
 `e3b0411c-c751-4fbb-8e81-34fd1e607ca5`. Wrangler and the Cloudflare account
 have been verified against this identity. The production database contains
-the application schema through migration `0044`, applied on December 9, 2026. The private
+the application schema through migration `0045`, applied on December 9, 2026. The private
 `nodezuno-deliverables` R2 bucket already exists. As checked on December 9,
 2026, D1 was 1,171,456 bytes and its prior 24-hour usage was 25,175 rows read
 and 1,014 rows written; R2 contained no objects or stored bytes. The zone has
 no DNS records and the Worker has no active routes. Confirm current state
 before release because usage and configuration can change.
 
-The nine migrations `0036` through `0044` are applied. Local migration
-`0045_engagement_access_roles.sql` is pending production review and has not been
-applied. A verified encrypted
-pre-migration export and isolated upgrade rehearsal are recorded in the
-production release guide. Do not recreate the D1 database or R2 bucket or
+The ten migrations `0036` through `0045` are applied. Migration `0045` adds
+engagement-specific access roles. A verified encrypted pre-migration export and
+isolated upgrade rehearsal are recorded in the production release guide. The
+Worker bootstrap has no public route and DNS remains empty, so the application
+is not publicly reachable. Do not recreate the D1 database or R2 bucket or
 reapply migration history. For a future migration, export and review the exact
 pending SQL separately before applying it as a production database write:
 

@@ -5,8 +5,9 @@
 
 **Applies to:** SQLite and Cloudflare D1 REST deployments
 
-**Current repository sequence:** `0000` through `0044`. Production remains on
-`0035` until a separately reviewed release applies `0036` through `0044`.
+**Current repository sequence:** `0000` through `0045`. Production D1 records
+the sequence through `0045`, applied on December 9, 2026. The public Worker
+route remains absent; schema application does not mean the application is live.
 
 ## One migration authority
 
@@ -48,7 +49,7 @@ or add further exceptions during a normal release.
 
 ## Fresh installation
 
-A new database can apply `0000` through `0044` before the first application
+A new database can apply `0000` through `0045` before the first application
 process becomes public. The intended production target is Cloudflare Workers,
 D1, and private R2. Keep both controls false:
 
@@ -223,6 +224,17 @@ subscriptions with current, non-withdrawn GitHub-reviewed advisory records and
 returns private in-app review signals. It does not inspect customer manifests
 or determine affected installed versions; alert access uses the existing
 wallet-authenticated account boundary and provides private in-app signals.
+
+## Engagement access roles migration 0045
+
+`0045_engagement_access_roles.sql` adds engagement-specific lead, contributor,
+and viewer assignments and backfills eligible existing organization members.
+The pre-migration production export was restored into isolated SQLite before
+release; migration application, integrity checks, and foreign-key checks
+passed. Production D1 applied migration `0045` on December 9, 2026. The live
+database reported no pending migrations afterward. The Worker still has no
+public route, so production API authorization has not been externally
+validated.
 
 ## Release verification
 
