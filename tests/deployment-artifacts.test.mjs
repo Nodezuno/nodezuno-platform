@@ -160,11 +160,15 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /active R2 subscription labeled\s+`R2 Paid`/);
   assert.match(releaseGuide, /`\$0\.00` billable usage/);
   assert.match(releaseGuide, /dashboard's beta\s+spend policy does not list R2/);
+  assert.match(releaseGuide, /current release is main commit `2a1632833b75051da220e03ea1151dbd5c9d2407`/);
+  assert.match(releaseGuide, /Worker version `ac4dccc4-3291-484b-a14c-14be7266c32b` at 100%/);
   assert.match(freeTierGuide, /through migration `0045`, applied on December 9, 2026/);
   assert.doesNotMatch(freeTierGuide, /Migrations `0036` through `0044` are pending/);
   assert.match(capabilityGuide, /production schema current; public route live; workflows unvalidated/);
   assert.match(capabilityGuide, /production schema current; authenticated workflow validation pending/);
   assert.match(capabilityGuide, /Migration `0045` adds engagement-role isolation and was applied to production D1/);
+  assert.match(capabilityGuide, /Worker version `ac4dccc4-3291-484b-a14c-14be7266c32b` serves the active `nodezuno.com` custom domain from main commit `2a1632833b75051da220e03ea1151dbd5c9d2407`/);
+  assert.doesNotMatch(capabilityGuide, /Worker version `3322bdf7-a162-428f-88da-eccfe724a2b4`/);
   assert.match(localConfig, /"database_name": "nodezuno-local"/);
   assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
 });
