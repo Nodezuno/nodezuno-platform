@@ -86,8 +86,9 @@ The workflow has separate confirmations for no-route bootstrap and production
 publication, and uses the guarded Cloudflare release scripts.
 
 The GitHub `production` environment restricts deployment branches to `main`
-and stores `CLOUDFLARE_ACCOUNT_ID` as an environment-scoped variable. No
-independent required reviewer is configured; do not describe this as a
+and stores `CLOUDFLARE_ACCOUNT_ID` as an environment-scoped variable. The
+environment has no required reviewers configured, and no independent required
+reviewer is configured; do not describe this as a
 two-person approval gate. Store `CLOUDFLARE_API_TOKEN` as a production
 environment secret, scoped to the Nodezuno Cloudflare account and limited to
 the Workers scripts/routes, D1, R2 read, and zone permissions required by
