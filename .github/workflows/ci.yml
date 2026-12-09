@@ -61,6 +61,7 @@ jobs:
         run: pnpm audit --prod --audit-level=moderate
 
       - name: Run isolated Solidity and Rust review fixtures
+        timeout-minutes: 12
         run: |
           docker pull semgrep/semgrep:1.188.0
           pnpm run security:analyze:solidity --target tests/fixtures/security-analysis --output /tmp/nodezuno-solidity-review.json
