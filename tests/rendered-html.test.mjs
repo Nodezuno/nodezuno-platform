@@ -188,6 +188,8 @@ test("server-renders the complete product, method, and trust journey", async () 
     ["/services", /Security assessment and engineering for Web3 systems/],
     ["/services/smart-contract-security", /Assess the code and assumptions that control digital assets/],
     ["/platform/intelligence", /security platform built with clear evidence and coverage boundaries/i],
+    ["/platform/intelligence", /first scheduled run is pending/i],
+    ["/pricing", /administrator review is unavailable while administrative access is disabled/i],
     ["/research", /no research findings are claimed until attributable work is published/i],
     ["/docs", /Methodology, authorization, and security boundaries/],
   ];

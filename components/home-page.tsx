@@ -40,7 +40,7 @@ export function HomePage() {
         <div className={styles.maturity}><div><span className={styles.dotActive} /><strong>Security engagement foundation</strong><small>Operational website, identity, protected requests, and private deliverable workflows.</small></div><div><span className={styles.dotPlanned} /><strong>Monitoring and analysis platform</strong><small>Capability development; availability is not yet represented as a live customer service.</small></div><div><span className={styles.dotPlanned} /><strong>Research publications and tools</strong><small>Only published, attributable work will be represented as completed research.</small></div></div>
       </section>
 
-      <section className={styles.cta}><p className={styles.kicker}>START A CONVERSATION</p><h2>What are you securing?</h2><p>Create a private project workspace to describe the system, request a scoped assessment, review a quote, and track authorization.</p><Link className={styles.primary} href="/signup?return_to=%2Faccount%23engagements">Request an Audit <span aria-hidden="true">↗</span></Link><small>Never send seed phrases, private keys, passwords, or live production credentials.</small></section>
+      <section className={styles.cta}><p className={styles.kicker}>START A CONVERSATION</p><h2>What are you securing?</h2><p>You can submit a scoped request in the private workspace. Administrator review is currently unavailable; a request creates no engagement, payment obligation, or permission for active testing.</p><Link className={styles.primary} href="/signup?return_to=%2Faccount%23engagements">Request an Audit <span aria-hidden="true">↗</span></Link><small>Never send seed phrases, private keys, passwords, or live production credentials.</small></section>
     </main>
   );
 }

@@ -183,8 +183,8 @@ const pages: DetailPageData[] = [
       { index: "03", title: "Coverage limits", description: "The feed covers only the listed npm packages and a bounded set of recent source pages. It does not evaluate customer manifests or monitor chains; missing advisories are not evidence of safety." },
     ],
     workflow: [
-      { label: "IMPLEMENTED", title: "Application foundation", description: "Existing application controls are documented in the repository and still require production verification." },
-      { label: "LIMITED FEED", title: "Package advisory intelligence", description: "Scheduled source ingestion is implemented and awaits production migration, deployment, freshness observation, and operational review. Chain monitoring and target-specific alerts remain planned." },
+      { label: "LIVE SITE", title: "Application foundation", description: "The public site, health endpoints, wallet-provider discovery, and session endpoint have been verified in production. Signed wallet login and authenticated customer workflows remain untested end to end." },
+      { label: "SCHEDULED", title: "Package advisory intelligence", description: "The production Worker has a daily GitHub-reviewed package advisory schedule. Its first scheduled run is pending, so successful ingestion and freshness have not yet been verified. Chain monitoring and target-specific alerts remain planned; Telegram delivery is not configured." },
     ],
   },
   {
@@ -238,7 +238,7 @@ const pages: DetailPageData[] = [
       { index: "02", title: "Written milestones", description: "Payment terms and milestones appear only in an accepted engagement agreement." },
       { index: "03", title: "No unapproved checkout", description: "The legacy order and payment flow is not the current way to initiate new work." },
     ],
-    note: "The website currently does not accept requests. This page does not create an engagement or payment obligation.",
+    note: "The private workspace accepts scoped requests, but administrator review is unavailable while administrative access is disabled. A request does not create an engagement, payment obligation, or authorization for active testing.",
   },
   {
     path: "company/about",
