@@ -1,4 +1,7 @@
-# Deploy Nodezuno professionally on AWS
+# Archived AWS deployment guide
+
+Historical reference only. AWS production deployment is disabled and this guide
+does not describe current hosting, pricing, or operating policy.
 
 This is the production deployment guide for the current stage of Nodezuno.
 It uses the smallest practical architecture while keeping the controls that
