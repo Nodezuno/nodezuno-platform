@@ -271,8 +271,11 @@ pnpm run preflight:cloudflare
 pnpm run deploy:cloudflare -- --confirm-production --acknowledge-dashboard-config
 ```
 
-The bootstrap uploads the Worker without `workers.dev`, preview URLs, a
-custom-domain route, or scheduled jobs. It does not apply D1 migrations,
+The bootstrap uploads the Worker without `workers.dev`, preview URLs, or a
+custom-domain route. It retains the reviewed daily advisory-feed Cron Trigger,
+which reads GitHub's reviewed npm advisory source and writes bounded records to
+the existing D1 database. The trigger sends no outbound alerts and must stay
+within the Workers Free 10 ms Cron CPU limit. It does not apply D1 migrations,
 create the R2 bucket, or set secrets. The guarded production deploy publishes Worker code and static
 assets only after the remote D1 migrations, R2 binding, and required secret
 names are present. The dashboard acknowledgement is also confirmation that the

@@ -211,7 +211,6 @@ function dryRun(config = generatedConfig) {
 function withBootstrapConfig(operation) {
   const config = parseJsonConfig(generatedConfig);
   config.routes = [];
-  delete config.triggers;
   config.workers_dev = false;
   config.preview_urls = false;
   writeFileSync(bootstrapConfig, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
@@ -278,7 +277,7 @@ async function main() {
     withBootstrapConfig((config) => {
       process.stdout.write("Checking the no-route bootstrap configuration with Wrangler.\n");
       dryRun(config);
-      process.stdout.write("Creating the Worker without a public route or scheduled jobs so secrets can be configured safely.\n");
+      process.stdout.write("Creating the Worker without a public route; retain the reviewed bounded intelligence schedule.\n");
       if (allowScriptApiAdoption) {
         process.stdout.write("Adopting the existing script-API-managed Worker after its live bindings, variables, and no-route state were verified against the reviewed configuration.\n");
       }

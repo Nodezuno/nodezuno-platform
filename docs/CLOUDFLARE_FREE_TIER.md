@@ -186,10 +186,9 @@ pnpm run bootstrap:cloudflare -- --confirm-bootstrap
 
 Before this, confirm the existing private R2 bucket, back up and apply the
 the reviewed D1 migration set (already applied for release `01a74f2`), and commit the exact release source. The bootstrap command
-builds and validates the Worker, then uploads it with no public route and no
-scheduled job. The reviewed production configuration includes one daily
-advisory-feed Cron Trigger; it stays absent from this no-route bootstrap and
-does not run until the production release is explicitly deployed. Use
+builds and validates the Worker, then uploads it with no public route and one
+reviewed daily advisory-feed Cron Trigger. The bounded feed uses the existing
+D1 and does not send outbound alerts. Use
 Cloudflare's protected secret settings to add the required
 Worker secrets. Configure the wallet administrator allowlist before enabling administrator
 access. The guarded production deploy

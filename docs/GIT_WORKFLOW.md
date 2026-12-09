@@ -93,8 +93,11 @@ Nodezuno Cloudflare account with only the Workers scripts/routes, D1, R2 read,
 and zone permissions required by Wrangler preflight and deployment. Keep the
 Worker application secrets in Cloudflare, never in GitHub Actions.
 
-The bootstrap operation creates a Worker with no public route or scheduled
-trigger. It still requires the reviewed D1 migration and private R2 setup. The
+The bootstrap operation creates a Worker with no public route and retains only
+the reviewed daily advisory-feed Cron Trigger. This bounded job reads GitHub's
+reviewed npm advisory feed and records matching advisories in D1; it does not
+send outbound alerts. The bootstrap still requires the reviewed D1 migration
+and private R2 setup. The
 deploy operation checks the existing Worker secret names and remote migration
 state before publishing. D1 backup and migrations remain separate reviewed
 operations; the workflow does not apply migrations or configure dashboard
