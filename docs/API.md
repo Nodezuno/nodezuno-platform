@@ -9,8 +9,8 @@ product. There is no public OpenAPI route.
 | Method | Route | Purpose |
 | --- | --- | --- |
 | GET | `/api/v1/live` | Process liveness |
-| GET | `/api/v1/ready` | Deployment configuration and dependency readiness |
-| GET | `/api/v1/health` | Health summary |
+| GET | `/api/v1/ready` | Public website configuration and database readiness; optional administrator access and payment collection may remain disabled |
+| GET | `/api/v1/health` | Public application health summary; this does not claim optional administrator or payment capabilities are enabled |
 | GET | `/api/v1/status` | Website service status and incidents |
 | GET | `/api/v1/chains` | Legacy catalog endpoint; not evidence of validated expertise or network infrastructure |
 | GET | `/api/v1/auth/providers` | Auth methods enabled by deployment configuration |
