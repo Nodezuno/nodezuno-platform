@@ -69,7 +69,7 @@ security-tool state that supports the company-wide assessment above.
 
 ## Engagement lifecycle
 
-1. **Request:** An authenticated project owner records service area, ecosystem, bounded high-level scope, and an authorization attestation. This is not permission to test.
+1. **Request:** An authenticated member of the project's organization records service area, ecosystem, bounded high-level scope, and an authorization attestation. This is not permission to test; the requester becomes engagement lead, while organization owners and admins retain manager access.
 2. **Qualification:** An administrator records the feasibility review and evaluates written authorization, conflicts, technical fit, staffing, tooling, legal conditions, data handling, and operational readiness.
 3. **Quote and acceptance:** An administrator records engagement-specific scope, exclusions, deliverables, schedule, USD price, and milestones. The customer accepts a specific, unexpired quote version in a fresh authenticated session.
 4. **Agreement, authorization, and scheduling:** An administrator records references to the accepted written agreement and separately reviewed written authorization. Scheduling and work-start transitions are rejected until quote acceptance, agreement review, and authorization review are present.
