@@ -241,10 +241,6 @@ export const securityProjects = sqliteTable(
       table.ownerAccountId,
       table.createdAt,
     ),
-    index("security_projects_owner_created_idx").on(
-      table.ownerAccountId,
-      table.createdAt,
-    ),
   ],
 );
 
