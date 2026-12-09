@@ -36,10 +36,11 @@ applied all nine pending migrations; SQLite integrity and foreign-key checks
 passed. A new export taken immediately before migration is encrypted with
 AES-256-GCM outside the repository, verified in memory, and has no retained
 plaintext. Its manifest and ciphertext are under the private Nodezuno backups
-directory; its key is in macOS Keychain. D1 now records migrations `0000`
-through `0044`, has 64 application tables, and measures 1,335,296 bytes. D1
+directory; its key is in macOS Keychain. D1 then recorded migrations `0000`
+through `0044`, had 64 application tables, and measured 1,335,296 bytes. D1
 Time Travel reports a current bookmark with the seven-day recovery window. The
-latest read-only migration check reports `0044_package_advisory_watchlists.sql`.
+latest read-only migration check at that time reported
+`0044_package_advisory_watchlists.sql`.
 The local application now also contains migration `0045_engagement_access_roles.sql`.
 On December 9, 2026 at 08:34 UTC, a fresh D1 export at migration head `0044` was
 encrypted with AES-256-GCM in the private Nodezuno backup directory and
@@ -49,16 +50,22 @@ Keychain key reference. The export was restored into an isolated SQLite file;
 `PRAGMA foreign_key_check` returned no rows. The backfill created zero
 engagement-member rows because the current export contained no qualifying
 engagement and organization-member pairs. The isolated database and plaintext
-export were removed after verification. Migration `0045` remains unapplied to
-production; this rehearsal does not replace source review, release approvals,
-or a fresh backup immediately before the eventual production migration.
+export were removed after verification. After PR #41 merged as
+`09899c61128beabdff53058f49ca4f7b0d382ff2`, Wrangler applied `0045` to
+production D1 on December 9 at 08:45:47 UTC. A subsequent read-only check
+reported no pending migrations, 66 non-`sqlite_*` tables, and 1,351,680 bytes;
+`security_engagement_members` contains zero rows, consistent with the
+rehearsed backfill. The guarded Cloudflare preflight passed after the migration.
+Keep the encrypted pre-migration export and manifest in the private backup
+directory. Create and verify a new export immediately before any later
+production migration.
 
-On December 9, 2026, a fresh Cloudflare API inspection confirmed the zone is
-active on the Free Website plan, the Worker is present without an active
-deployment target, D1 still reports 64 tables and 1,335,296 bytes, and the
-private Standard R2 bucket exists. The zone currently has no DNS records and
-the Worker has no attached custom domain. TLS certificate status is active,
-but public origin reachability is not established. As a reversible security
+Before migration `0045`, a fresh Cloudflare API inspection confirmed the zone
+was active on the Free Website plan, the Worker and private Standard R2 bucket
+existed, and D1 measured 1,335,296 bytes. After migration and no-route
+bootstrap, the zone still has no DNS records and the Worker has no attached
+custom domain. TLS certificate status is active, but public origin reachability
+is not established. As a reversible security
 hardening step, Always Use HTTPS is now `on`, minimum TLS is `1.2`, and HSTS
 is enabled for six months with `nosniff`; HSTS is not applied to subdomains or
 preloaded. These settings were read back successfully from Cloudflare. WAF
@@ -76,11 +83,13 @@ but no R2 hard cap. Keep uploads disabled until the current account-wide R2
 usage and a reliable spending limit are reviewed. Do not cancel the R2
 subscription without confirming how that would affect the existing bucket.
 
-The guarded no-route bootstrap uploaded release commit
-`01a74f269732da1893caa0f1e0073db9e1782dc1` as Worker version
-`ccbef392-3b52-4620-a55d-082dfd135967` on December 9, 2026. Wrangler reported
-“No targets deployed.” The Worker has no custom domain, route, `workers.dev`
-hostname, or preview hostname. Production Worker Observability ingestion is
+The guarded no-route bootstrap most recently uploaded main commit
+`c4ae24a5d901e29fb5b9fe86e24337858e04ff9a` as Worker version
+`23effe00-21eb-4544-af08-4a7ed25493d8` at 09:11:54 UTC on December 9, 2026.
+Wrangler reported “No targets deployed.” A post-deployment API check confirmed
+the Worker has no custom domain, route, `workers.dev` hostname, or preview
+hostname, and the zone has no DNS records. This version is uploaded but the
+public website is not reachable. Production Worker Observability ingestion is
 disabled to keep usage within the free-only requirement. The unrelated
 `path-to-moksha` Worker was left unchanged. The R2 bucket remains private and
 empty, in Standard storage, with `r2.dev` access disabled. The three required
@@ -91,10 +100,10 @@ The `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is
 not configured; administration remains fail-closed. Public indexing and legal
 launch approval remain false, and payments remain disabled.
 
-Cloudflare preflight now passes source checks, local build and dry-run, account
-resource verification, and required secret-name checks. A fresh read-only
-preflight passed on December 9, 2026. This does not prove dashboard launch
-approval, wallet administrator identity, account-wide billing usage, or
+Cloudflare preflight passed after migration `0045` and again before the
+no-route bootstrap, verifying source checks, local build and dry-run, account
+resources, bindings, and required secret names. This does not prove dashboard
+launch approval, wallet administrator identity, account-wide billing usage, or
 external TLS. Public routing remains BLOCKED: the owner explicitly chose to
 leave administration disabled, and no Telegram recipient or bot destination
 has been provided for incident alerts. Do not enable admin allowlisting, bind a
