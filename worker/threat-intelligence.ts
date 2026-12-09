@@ -2,6 +2,7 @@ import {
   SECURITY_INTELLIGENCE_MAX_PAGES as MAX_PAGES,
   SECURITY_INTELLIGENCE_MAX_PUBLIC_ADVISORIES as MAX_PUBLIC_ADVISORIES,
   SECURITY_INTELLIGENCE_MAX_STORED_ADVISORIES as MAX_STORED_ADVISORIES,
+  SECURITY_INTELLIGENCE_MAX_SYNC_RUNS as MAX_SYNC_RUNS,
   SECURITY_INTELLIGENCE_NPM_PACKAGES as monitoredNpmPackages,
   SECURITY_INTELLIGENCE_PAGE_SIZE as PAGE_SIZE,
   SECURITY_INTELLIGENCE_SCOPE_VERSION as SCOPE_VERSION,
@@ -154,6 +155,14 @@ async function saveAdvisories(db: D1Database, advisories: NormalizedAdvisory[]):
   }
 }
 
+async function pruneSyncRunHistory(db: D1Database): Promise<void> {
+  await db.prepare(`DELETE FROM security_intelligence_sync_runs
+    WHERE run_id NOT IN (
+      SELECT run_id FROM security_intelligence_sync_runs
+      ORDER BY started_at DESC, run_id DESC LIMIT ?
+    )`).bind(MAX_SYNC_RUNS).run();
+}
+
 function sourceUrl(page: number): URL {
   const url = new URL(GITHUB_API);
   url.searchParams.set("type", "reviewed");
@@ -172,7 +181,7 @@ export async function syncThreatIntelligence(db: D1Database, options: {
   const fetcher = options.fetcher ?? fetch;
   const now = options.now ?? Date.now();
   const runId = crypto.randomUUID();
-  const scope = JSON.stringify({ version: SCOPE_VERSION, ecosystem: "npm", packages: monitoredNpmPackages, maximumPages: MAX_PAGES, pageSize: PAGE_SIZE, maximumStoredAdvisories: MAX_STORED_ADVISORIES, maximumPublicAdvisories: MAX_PUBLIC_ADVISORIES, sourceType: "reviewed" });
+  const scope = JSON.stringify({ version: SCOPE_VERSION, ecosystem: "npm", packages: monitoredNpmPackages, maximumPages: MAX_PAGES, pageSize: PAGE_SIZE, maximumStoredAdvisories: MAX_STORED_ADVISORIES, maximumPublicAdvisories: MAX_PUBLIC_ADVISORIES, maximumSyncRuns: MAX_SYNC_RUNS, sourceType: "reviewed" });
   await db.prepare(`INSERT INTO security_intelligence_sync_runs (run_id, source, status, scope_json, started_at) VALUES (?, ?, 'running', ?, ?)`)
     .bind(runId, SOURCE, scope, now).run();
   let fetched = 0;
@@ -198,6 +207,7 @@ export async function syncThreatIntelligence(db: D1Database, options: {
     await db.prepare(`DELETE FROM security_intelligence_advisories WHERE ghsa_id NOT IN (SELECT ghsa_id FROM security_intelligence_advisories ORDER BY source_updated_at DESC, ghsa_id DESC LIMIT ${MAX_STORED_ADVISORIES})`).run();
     await db.prepare(`UPDATE security_intelligence_sync_runs SET status = 'complete', fetched_count = ?, imported_count = ?, completed_at = ?, failure_code = NULL WHERE run_id = ?`)
       .bind(fetched, advisories.length, Date.now(), runId).run();
+    await pruneSyncRunHistory(db);
     console.log(JSON.stringify({ event: "threat_intelligence_sync_completed", runId, fetched, imported: advisories.length, scopeVersion: SCOPE_VERSION }));
     return { runId, fetched, imported: advisories.length };
   } catch (error) {
@@ -207,6 +217,11 @@ export async function syncThreatIntelligence(db: D1Database, options: {
         .bind(fetched, Date.now(), failureCode, runId).run();
     } catch {
       console.error(JSON.stringify({ event: "threat_intelligence_sync_status_write_failed", runId }));
+    }
+    try {
+      await pruneSyncRunHistory(db);
+    } catch {
+      console.error(JSON.stringify({ event: "threat_intelligence_sync_history_prune_failed", runId }));
     }
     console.error(JSON.stringify({ event: "threat_intelligence_sync_failed", runId, fetched, failureCode }));
     throw error;
