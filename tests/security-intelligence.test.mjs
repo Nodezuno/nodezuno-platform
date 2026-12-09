@@ -149,6 +149,31 @@ test("failed source sync records failure without storing unvalidated records", a
   assert.ok(statements.some((statement) => statement.sql.includes("DELETE FROM security_intelligence_sync_runs")));
 });
 
+test("history pruning failure does not downgrade a successfully ingested run", async () => {
+  const { database, sqlite } = sqliteD1Database();
+  const failingMaintenanceDatabase = {
+    prepare(sql) {
+      if (sql.includes("DELETE FROM security_intelligence_sync_runs")) {
+        return { bind() { return this; }, async run() { throw new Error("maintenance_unavailable"); } };
+      }
+      return database.prepare(sql);
+    },
+    batch: (statements) => database.batch(statements),
+  };
+
+  const result = await syncThreatIntelligence(failingMaintenanceDatabase, {
+    now: 1_800_000_000_000,
+    fetcher: async () => new Response(JSON.stringify([advisory()]), { status: 200 }),
+  });
+
+  const run = sqlite.prepare("SELECT status, imported_count AS importedCount FROM security_intelligence_sync_runs WHERE run_id = ?").get(result.runId);
+  const stored = sqlite.prepare("SELECT COUNT(*) AS count FROM security_intelligence_advisories WHERE ghsa_id = ?").get("GHSA-abcd-1234-efgh");
+  assert.equal(run.status, "complete");
+  assert.equal(run.importedCount, 1);
+  assert.equal(stored.count, 1);
+  sqlite.close();
+});
+
 test("scheduled sync prunes D1 run history to the newest 100 rows", async () => {
   const { database, sqlite } = sqliteD1Database();
   const insertRun = sqlite.prepare(`INSERT INTO security_intelligence_sync_runs
