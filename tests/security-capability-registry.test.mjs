@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { getAllPagePaths, getPageData } from "../lib/site-data.ts";
 import {
@@ -29,4 +30,17 @@ test("every listed ecosystem has a discoverable page with an honest planned stat
     assert.equal(page.capabilities[0].title, "Status: planned coverage");
     assert.match(page.intro, /has not validated or published/);
   }
+});
+
+test("active analysis documentation matches the implemented Solidity rule inventory", async () => {
+  const [platform, analysis] = await Promise.all([
+    readFile(new URL("../docs/CYBERSECURITY_PLATFORM.md", import.meta.url), "utf8"),
+    readFile(new URL("../security-analysis/solidity-review.yml", import.meta.url), "utf8"),
+  ]);
+  const solidityRuleCount = [...analysis.matchAll(/^  - id: nodezuno\.solidity\./gm)].length;
+  assert.equal(solidityRuleCount, 9);
+  assert.match(platform, /nine Nodezuno-authored Solidity pattern rules/);
+  assert.match(platform, /direct ERC-20 `transfer` and `transferFrom` expression statements/);
+  assert.match(platform, /guarded `delegatecall` can be reported/);
+  assert.match(platform, /Findings are low-confidence manual-review candidates/);
 });
