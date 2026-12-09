@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import {
   monitoredNpmPackages,
@@ -45,6 +46,38 @@ function fakeDatabase() {
     },
   };
   return { database, statements };
+}
+
+function sqliteD1Database() {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(`
+    CREATE TABLE security_intelligence_advisories (
+      ghsa_id TEXT PRIMARY KEY, cve_id TEXT, summary TEXT NOT NULL, severity TEXT NOT NULL,
+      published_at TEXT NOT NULL, source_updated_at TEXT NOT NULL, source_reviewed_at TEXT,
+      withdrawn_at TEXT, packages_json TEXT NOT NULL, source_url TEXT NOT NULL,
+      record_sha256 TEXT NOT NULL, retrieved_at INTEGER NOT NULL
+    );
+    CREATE TABLE security_intelligence_sync_runs (
+      run_id TEXT PRIMARY KEY, source TEXT NOT NULL, status TEXT NOT NULL,
+      scope_json TEXT NOT NULL, fetched_count INTEGER NOT NULL DEFAULT 0,
+      imported_count INTEGER NOT NULL DEFAULT 0, started_at INTEGER NOT NULL,
+      completed_at INTEGER, failure_code TEXT
+    );
+  `);
+  const database = {
+    prepare(sql) {
+      const statement = { sql, values: [] };
+      statement.bind = (...values) => { statement.values = values; return statement; };
+      statement.run = async () => sqlite.prepare(sql).run(...statement.values);
+      statement.first = async () => sqlite.prepare(sql).get(...statement.values) ?? null;
+      statement.all = async () => ({ results: sqlite.prepare(sql).all(...statement.values) });
+      return statement;
+    },
+    async batch(statements) {
+      return statements.map((statement) => sqlite.prepare(statement.sql).run(...statement.values));
+    },
+  };
+  return { database, sqlite };
 }
 
 test("advisory normalization keeps provenance and only curated npm package matches", async () => {
@@ -114,4 +147,24 @@ test("failed source sync records failure without storing unvalidated records", a
   assert.equal(statements.some((statement) => statement.sql.includes("INSERT INTO security_intelligence_advisories")), false);
   assert.ok(statements.some((statement) => statement.sql.includes("status = 'failed'")));
   assert.ok(statements.some((statement) => statement.sql.includes("DELETE FROM security_intelligence_sync_runs")));
+});
+
+test("scheduled sync prunes D1 run history to the newest 100 rows", async () => {
+  const { database, sqlite } = sqliteD1Database();
+  const insertRun = sqlite.prepare(`INSERT INTO security_intelligence_sync_runs
+    (run_id, source, status, scope_json, started_at) VALUES (?, 'github-advisory-database', 'complete', '{}', ?)`);
+  for (let index = 1; index <= 105; index += 1) insertRun.run(`old-${index}`, index);
+
+  const result = await syncThreatIntelligence(database, {
+    now: 200,
+    fetcher: async () => new Response("[]", { status: 200 }),
+  });
+
+  const count = sqlite.prepare("SELECT COUNT(*) AS count FROM security_intelligence_sync_runs").get().count;
+  const oldest = sqlite.prepare("SELECT MIN(started_at) AS startedAt FROM security_intelligence_sync_runs").get().startedAt;
+  const current = sqlite.prepare("SELECT status FROM security_intelligence_sync_runs WHERE run_id = ?").get(result.runId);
+  assert.equal(count, 100);
+  assert.equal(oldest, 7);
+  assert.equal(current.status, "complete");
+  sqlite.close();
 });
