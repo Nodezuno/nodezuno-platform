@@ -97,9 +97,13 @@ test("scheduled sync is bounded, idempotent by source identifier, and records ex
   assert.match(insert.values[8], /viem/);
   const runCompletion = statements.find((statement) => statement.sql.includes("status = 'complete'"));
   assert.ok(runCompletion);
+  const runPrune = statements.find((statement) => statement.sql.includes("DELETE FROM security_intelligence_sync_runs"));
+  assert.ok(runPrune);
+  assert.deepEqual(runPrune.values, [100]);
   const scope = JSON.parse(statements[0].values[2]);
   assert.equal(scope.version, "web3-npm-packages-v1");
   assert.equal(scope.maximumPages, 1);
+  assert.equal(scope.maximumSyncRuns, 100);
 });
 
 test("failed source sync records failure without storing unvalidated records", async () => {
@@ -109,4 +113,5 @@ test("failed source sync records failure without storing unvalidated records", a
   }), /source_response_invalid_shape/);
   assert.equal(statements.some((statement) => statement.sql.includes("INSERT INTO security_intelligence_advisories")), false);
   assert.ok(statements.some((statement) => statement.sql.includes("status = 'failed'")));
+  assert.ok(statements.some((statement) => statement.sql.includes("DELETE FROM security_intelligence_sync_runs")));
 });
