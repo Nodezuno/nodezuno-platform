@@ -60,12 +60,12 @@ Keep the encrypted pre-migration export and manifest in the private backup
 directory. Create and verify a new export immediately before any later
 production migration.
 
-Before migration `0045`, a fresh Cloudflare API inspection confirmed the zone
+At the pre-release checkpoint, a fresh Cloudflare API inspection confirmed the zone
 was active on the Free Website plan, the Worker and private Standard R2 bucket
-existed, and D1 measured 1,335,296 bytes. After migration and no-route
-bootstrap, the zone still has no DNS records and the Worker has no attached
-custom domain. TLS certificate status is active, but public origin reachability
-is not established. As a reversible security
+existed, and D1 measured 1,335,296 bytes. The subsequent no-route bootstrap
+initially left the zone without DNS records or a Worker custom domain; the
+guarded public release described below later activated the domain. TLS certificate
+status was active before the live HTTPS checks. As a reversible security
 hardening step, Always Use HTTPS is now `on`, minimum TLS is `1.2`, and HSTS
 is enabled for six months with `nosniff`; HSTS is not applied to subdomains or
 preloaded. These settings were read back successfully from Cloudflare. WAF
