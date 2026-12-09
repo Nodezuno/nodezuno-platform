@@ -31,10 +31,10 @@ const SELECT = `SELECT a.id, a.engagement_id AS engagementId,
 
 export async function listEngagementArtifacts(engagementId: string, accountId: string) {
   const db = await getDatabase();
-  await requireOwner(db, engagementId, accountId);
-  const rows = await db.prepare(`${SELECT} WHERE a.engagement_id = ? AND a.uploaded_by_account_id = ? AND a.state IN ('available', 'revoked') ORDER BY a.created_at ASC LIMIT 50`)
-    .bind(engagementId, accountId).all<Artifact>();
-  return (rows.results ?? []).map(publicArtifact);
+  await requireEngagementAccess(db, engagementId, accountId, "viewer");
+  const rows = await db.prepare(`${SELECT} WHERE a.engagement_id = ? AND a.state IN ('available', 'revoked') ORDER BY a.created_at ASC LIMIT 50`)
+    .bind(engagementId).all<Artifact>();
+  return (rows.results ?? []).map((row) => ({ ...publicArtifact(row), canRevoke: row.accountId === accountId }));
 }
 
 export async function listAdminEngagementArtifacts(engagementId: string) {
@@ -51,7 +51,7 @@ export async function prepareEngagementArtifact(options: { engagementId: string;
   const { fileName, contentType, sizeBytes, sha256 } = validateManifest(options.body);
   const bucket = await requireBucket(options.bucket);
   const db = await getDatabase();
-  await requireOwner(db, options.engagementId, options.accountId);
+  await requireEngagementAccess(db, options.engagementId, options.accountId, "contributor");
   await limitArtifactActor("prepare", options.accountId, 20, 60 * 60_000);
   const now = Date.now();
   const stale = await db.prepare(`SELECT id, object_key AS objectKey FROM security_engagement_artifacts
@@ -115,7 +115,7 @@ export async function uploadEngagementArtifact(options: {
     .bind(options.artifactId, options.engagementId, options.accountId).first<Artifact>();
   if (!row) throw new HttpProblem(404, "artifact_not_found", "The evidence file was not found.");
   if (row.state !== "upload_pending" || Date.now() - row.createdAt > 30 * 60_000) throw new HttpProblem(409, "artifact_upload_closed", "This evidence upload is no longer open.");
-  await requireOwner(db, options.engagementId, options.accountId);
+  await requireEngagementAccess(db, options.engagementId, options.accountId, "contributor");
   await limitArtifactActor("upload", options.accountId, 20, 60 * 60_000);
   if (!options.contentLength || !/^\d{1,9}$/.test(options.contentLength) || Number(options.contentLength) !== row.sizeBytes ||
       options.contentType?.split(";", 1)[0]?.trim().toLowerCase() !== row.contentType || options.sha256?.trim().toLowerCase() !== row.sha256 || !options.body) {
@@ -159,7 +159,7 @@ export async function completeEngagementArtifact(options: { engagementId: string
   const row = await db.prepare(`${SELECT} WHERE a.id = ? AND a.engagement_id = ? AND a.uploaded_by_account_id = ? LIMIT 1`)
     .bind(options.artifactId, options.engagementId, options.accountId).first<Artifact>();
   if (!row) throw new HttpProblem(404, "artifact_not_found", "The evidence file was not found.");
-  await requireOwner(db, options.engagementId, options.accountId);
+  await requireEngagementAccess(db, options.engagementId, options.accountId, "contributor");
   await limitArtifactActor("verify", options.accountId, 20, 60 * 60_000);
   if (row.state === "available") return publicArtifact(row);
   if (row.state !== "upload_pending") throw new HttpProblem(409, "artifact_closed", "This evidence file is closed.");
@@ -195,10 +195,10 @@ export async function downloadEngagementArtifact(options: { engagementId: string
   if (!ID.test(options.artifactId)) throw new HttpProblem(400, "artifact_id_invalid", "The evidence file identifier is invalid.");
   const bucket = await requireBucket(options.bucket);
   const db = await getDatabase();
-  await requireOwner(db, options.engagementId, options.accountId);
+  await requireEngagementAccess(db, options.engagementId, options.accountId, "viewer");
   await limitArtifactActor("owner_download", options.accountId, 20, 60 * 60_000);
-  const row = await db.prepare(`${SELECT} WHERE a.id = ? AND a.engagement_id = ? AND a.uploaded_by_account_id = ? AND a.state = 'available' LIMIT 1`)
-    .bind(options.artifactId, options.engagementId, options.accountId).first<Artifact>();
+  const row = await db.prepare(`${SELECT} WHERE a.id = ? AND a.engagement_id = ? AND a.state = 'available' LIMIT 1`)
+    .bind(options.artifactId, options.engagementId).first<Artifact>();
   if (!row || !row.storageEtag || !row.storageVersionId) throw new HttpProblem(404, "artifact_not_found", "The verified evidence file was not found.");
   requireCleanScan(row);
   const object = await getPinnedObject(bucket, row);
@@ -288,7 +288,7 @@ export async function revokeEngagementArtifact(options: {
   type RevocableArtifact = { id: string; state: string; uploaded_by_account_id: string };
   let row: RevocableArtifact | null;
   if (options.actorType === "owner") {
-    await requireOwner(db, options.engagementId, options.actorId);
+    await requireEngagementAccess(db, options.engagementId, options.actorId, "contributor");
     row = await db.prepare(`SELECT id, state, uploaded_by_account_id FROM security_engagement_artifacts
       WHERE id = ? AND engagement_id = ? AND uploaded_by_account_id = ? LIMIT 1`)
       .bind(options.artifactId, options.engagementId, options.actorId)
@@ -326,12 +326,19 @@ export async function revokeEngagementArtifact(options: {
   return { id: row.id, state: "revoked", revokedAt: new Date(now).toISOString() };
 }
 
-async function requireOwner(db: D1Database, engagementId: string, accountId: string) {
+async function requireEngagementAccess(db: D1Database, engagementId: string, accountId: string, requiredRole: "viewer" | "contributor") {
   if (!ID.test(engagementId)) throw new HttpProblem(400, "engagement_id_invalid", "The engagement identifier is invalid.");
-  const row = await db.prepare(`SELECT e.status FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
-    JOIN security_organization_members m ON m.organization_id = p.organization_id
-    WHERE e.id = ? AND m.account_id = ? LIMIT 1`).bind(engagementId, accountId).first<{ status: string }>();
+  const row = await db.prepare(`SELECT e.status, manager.role AS organizationRole, assigned.role AS engagementRole
+    FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
+    JOIN security_organization_members manager ON manager.organization_id = p.organization_id AND manager.account_id = ?
+    LEFT JOIN security_engagement_members assigned ON assigned.engagement_id = e.id AND assigned.account_id = ?
+    WHERE e.id = ? AND (manager.role IN ('owner','admin') OR assigned.account_id IS NOT NULL) LIMIT 1`)
+    .bind(accountId, accountId, engagementId).first<{ status: string; organizationRole: string; engagementRole: string | null }>();
   if (!row) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
+  const manager = row.organizationRole === "owner" || row.organizationRole === "admin";
+  if (!manager && requiredRole === "contributor" && row.engagementRole === "viewer") {
+    throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
+  }
   if (!["scheduled", "active", "remediation", "retesting"].includes(row.status)) throw new HttpProblem(409, "artifact_transfer_unavailable", "Evidence transfer opens after an engagement is scheduled.");
 }
 async function requireBucket(override?: Bucket): Promise<Bucket> {

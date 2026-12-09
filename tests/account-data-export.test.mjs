@@ -70,6 +70,13 @@ test("account export contains current account and review data, excluding legacy 
   assert.deepEqual(data.securityProjects.map((project) => project.id), ["project-export-a"]);
   assert.deepEqual(data.securityEngagements.map((engagement) => engagement.id), ["engagement-export-a"]);
   assert.deepEqual(data.securityEngagementEvents.map((event) => event.id), ["engagement-event-export-a"]);
+  assert.deepEqual(data.securityEngagementEvents[0], {
+    id: "engagement-event-export-a",
+    engagementId: "engagement-export-a",
+    eventType: "quote.accepted",
+    createdAt: new Date(recordedAt + 1_000).toISOString(),
+  });
+  assert.equal(JSON.stringify(data.securityEngagementEvents).includes("INTERNAL_QUALIFICATION_NOTE"), false);
   assert.deepEqual(data.securityFindings.map((finding) => finding.id), ["finding-export-a"]);
   assert.deepEqual(data.securityFindingEvents.map((event) => event.id), ["finding-event-export-a"]);
   assert.equal(Object.hasOwn(data.securityFindings[0], "evidenceReference"), false);
@@ -898,8 +905,8 @@ async function seedAccountExportFixture(sqlite) {
       recordedAt, recordedAt + 1000);
     }
     insert(`INSERT INTO security_engagement_events
-      (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
-      VALUES ('engagement-event-export-a', 'engagement-export-a', 'quote.accepted', ?, '{"quoteVersion":1}', ?)`,
+      (id, engagement_id, event_type, actor_email, actor_account_hash, detail_json, created_at)
+      VALUES ('engagement-event-export-a', 'engagement-export-a', 'quote.accepted', 'private-staff@example.invalid', ?, '{"quoteVersion":1,"internalNote":"INTERNAL_QUALIFICATION_NOTE"}', ?)`,
     "a".repeat(64), recordedAt + 1000);
     insert(`INSERT INTO security_engagement_events
       (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)

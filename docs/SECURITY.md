@@ -6,7 +6,7 @@ This document describes application controls and operating principles. It does n
 
 The repository includes wallet authentication with database-backed sessions, session revocation and freshness checks, origin/CSRF checks, security headers and CSP, rate limits, abuse challenges, honeypot inputs, request validation and size bounds, idempotency, wallet signature verification and replay protection, private deliverable storage, checksum verification, authorized downloads, stablecoin payment reconciliation for legacy records, secret redaction, and release artifact checks. Administrative routes require a wallet on the configured administrator allowlist.
 
-Presence in source does not establish correct production configuration. Each deployment must verify secret values, bindings, origin settings, storage privacy, authorization behavior, rate limits, logs, backups, and recovery. The CI workflows retain dependency and CodeQL scanning; results and alerts must be reviewed.
+Presence in source does not establish correct production configuration. Each deployment must verify secret values, bindings, origin settings, storage privacy, authorization behavior, rate limits, logs, backups, and recovery. Release CI and dependency review run for pull requests; CodeQL's security-extended JavaScript/TypeScript analysis runs for pull requests targeting `main` and on its weekly schedule. Stacked pull requests receive CodeQL coverage after they target `main`. Results and alerts must be reviewed.
 
 ## Engagement safeguards
 

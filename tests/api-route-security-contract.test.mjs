@@ -101,6 +101,7 @@ const routeContracts = new Map(
     engagements: contract(["GET", "POST"], "account", { body: "json", origin: "required" }),
     "engagements/[id]": contract(["GET"], "account"),
     "engagements/[id]/findings": contract(["GET"], "account"),
+    "engagements/[id]/members": contract(["GET", "PUT", "DELETE"], "account", { body: "json", origin: "required" }),
     "engagements/[id]/findings/[findingId]/risk-decision": contract(["POST"], "account", { body: "json", origin: "required" }),
     "engagements/[id]/reports": contract(["GET", "POST", "DELETE"], "account", { body: "json", origin: "required" }),
     "engagements/[id]/artifacts": contract(["GET", "POST"], "account", { body: "json", origin: "required" }),

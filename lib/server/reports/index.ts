@@ -1,6 +1,7 @@
 import { getDatabase } from "../database-binding.ts";
 import { sha256Hex } from "../crypto.ts";
 import { HttpProblem } from "../http.ts";
+import { engagementReadAccessSql } from "../engagement-members.ts";
 
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -122,8 +123,7 @@ export async function listCustomerReports(engagementId: string, accountId: strin
   if (!idPattern.test(engagementId)) throw new HttpProblem(400, "invalid_engagement_id", "The engagement identifier is invalid.");
   const db = await getDatabase();
   const owner = await db.prepare(`SELECT 1 AS allowed FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
-    JOIN security_organization_members m ON m.organization_id = p.organization_id
-    WHERE e.id = ? AND m.account_id = ? LIMIT 1`).bind(engagementId, accountId).first<{ allowed: number }>();
+    WHERE e.id = ? AND ${engagementReadAccessSql} LIMIT 1`).bind(engagementId, accountId, accountId).first<{ allowed: number }>();
   if (!owner) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
   const rows = await db.prepare(`${reportSelect} WHERE r.engagement_id = ? AND r.state = 'approved'
     ORDER BY r.version DESC`).bind(engagementId).all<SecurityReport>();

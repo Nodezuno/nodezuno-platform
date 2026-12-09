@@ -558,18 +558,19 @@ export async function buildAccountDataExport(options: {
         e.active_started_at AS activeStartedAt,
         e.created_at AS createdAt, e.updated_at AS updatedAt
       FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
-      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      WHERE EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+         OR EXISTS (SELECT 1 FROM security_engagement_members assigned JOIN security_organization_members active_member ON active_member.organization_id = p.organization_id AND active_member.account_id = assigned.account_id WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
       ORDER BY e.created_at DESC, e.id DESC LIMIT ?`)
-      .bind(accountId, accountDataExportLimits.securityEngagements + 1),
+      .bind(accountId, accountId, accountDataExportLimits.securityEngagements + 1),
     database.prepare(`SELECT ev.id, ev.engagement_id AS engagementId,
-        ev.event_type AS eventType, ev.actor_email AS actorEmail,
-        ev.detail_json AS detailJson, ev.created_at AS createdAt
+        ev.event_type AS eventType, ev.created_at AS createdAt
       FROM security_engagement_events ev
       JOIN security_engagements e ON e.id = ev.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      WHERE EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+         OR EXISTS (SELECT 1 FROM security_engagement_members assigned JOIN security_organization_members active_member ON active_member.organization_id = p.organization_id AND active_member.account_id = assigned.account_id WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
-      .bind(accountId, accountDataExportLimits.securityEngagementEvents + 1),
+      .bind(accountId, accountId, accountDataExportLimits.securityEngagementEvents + 1),
     database.prepare(`SELECT a.id, a.engagement_id AS engagementId, a.state,
         a.file_name AS fileName, a.content_type AS contentType, a.size_bytes AS sizeBytes,
         a.sha256, a.created_at AS createdAt, a.uploaded_at AS uploadedAt,
@@ -577,18 +578,20 @@ export async function buildAccountDataExport(options: {
       FROM security_engagement_artifacts a
       JOIN security_engagements e ON e.id = a.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      WHERE EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+         OR EXISTS (SELECT 1 FROM security_engagement_members assigned JOIN security_organization_members active_member ON active_member.organization_id = p.organization_id AND active_member.account_id = assigned.account_id WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
       ORDER BY a.created_at DESC, a.id DESC LIMIT ?`)
-      .bind(accountId, accountDataExportLimits.securityEngagementArtifacts + 1),
+      .bind(accountId, accountId, accountDataExportLimits.securityEngagementArtifacts + 1),
     database.prepare(`SELECT ev.id, ev.artifact_id AS artifactId, ev.event_type AS eventType,
         ev.created_at AS createdAt
       FROM security_engagement_artifact_events ev
       JOIN security_engagement_artifacts a ON a.id = ev.artifact_id
       JOIN security_engagements e ON e.id = a.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      WHERE EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+         OR EXISTS (SELECT 1 FROM security_engagement_members assigned JOIN security_organization_members active_member ON active_member.organization_id = p.organization_id AND active_member.account_id = assigned.account_id WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
-      .bind(accountId, accountDataExportLimits.securityEngagementArtifactEvents + 1),
+      .bind(accountId, accountId, accountDataExportLimits.securityEngagementArtifactEvents + 1),
     database.prepare(`SELECT f.id, f.engagement_id AS engagementId,
         f.finding_code AS findingCode, f.title, f.weakness_id AS weaknessId,
         f.category, f.severity, f.confidence, f.summary, f.impact,
@@ -598,18 +601,20 @@ export async function buildAccountDataExport(options: {
       FROM security_findings f
       JOIN security_engagements e ON e.id = f.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      WHERE EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+         OR EXISTS (SELECT 1 FROM security_engagement_members assigned JOIN security_organization_members active_member ON active_member.organization_id = p.organization_id AND active_member.account_id = assigned.account_id WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
       ORDER BY f.created_at DESC, f.id DESC LIMIT ?`)
-      .bind(accountId, accountDataExportLimits.securityFindings + 1),
+      .bind(accountId, accountId, accountDataExportLimits.securityFindings + 1),
     database.prepare(`SELECT ev.id, ev.finding_id AS findingId,
         ev.event_type AS eventType, ev.created_at AS createdAt
       FROM security_finding_events ev
       JOIN security_findings f ON f.id = ev.finding_id
       JOIN security_engagements e ON e.id = f.engagement_id
       JOIN security_projects p ON p.id = e.project_id
-      WHERE EXISTS (SELECT 1 FROM security_organization_members m WHERE m.organization_id = p.organization_id AND m.account_id = ?)
+      WHERE EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+         OR EXISTS (SELECT 1 FROM security_engagement_members assigned JOIN security_organization_members active_member ON active_member.organization_id = p.organization_id AND active_member.account_id = assigned.account_id WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
       ORDER BY ev.created_at DESC, ev.id DESC LIMIT ?`)
-      .bind(accountId, accountDataExportLimits.securityFindingEvents + 1),
+      .bind(accountId, accountId, accountDataExportLimits.securityFindingEvents + 1),
     database.prepare(`SELECT id, label, network, target_type AS targetType,
         target_value AS targetValue, notes, created_at AS createdAt
       FROM security_watchlists WHERE owner_account_id = ?
@@ -805,10 +810,13 @@ export async function buildAccountDataExport(options: {
       createdAt: isoTimestamp(Number(row.createdAt)),
       updatedAt: isoTimestamp(Number(row.updatedAt)),
     })),
+    // Engagement timelines are shared with assigned organization members. Keep
+    // exports aligned with the customer engagement view: internal qualification
+    // notes, staff identity, and agreement references stay private.
     securityEngagementEvents: securityEngagementEvents.rows.map((row) => ({
-      ...row,
-      eventData: typeof row.detailJson === "string" ? safelyParseJson(row.detailJson) : {},
-      detailJson: undefined,
+      id: row.id,
+      engagementId: row.engagementId,
+      eventType: row.eventType,
       createdAt: isoTimestamp(Number(row.createdAt)),
     })),
     securityEngagementArtifacts: securityEngagementArtifacts.rows.map((row) => ({

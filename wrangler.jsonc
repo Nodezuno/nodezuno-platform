@@ -17,11 +17,11 @@
     "crons": ["17 4 * * *"]
   },
   "observability": {
-    "enabled": true,
+    "enabled": false,
     "head_sampling_rate": 0.1,
     "redact_query_string": true,
     "logs": {
-      "enabled": true,
+      "enabled": false,
       "head_sampling_rate": 0.1,
       "invocation_logs": false,
       "persist": true

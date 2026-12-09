@@ -15,16 +15,19 @@ type Artifact = {
   createdAt: string;
   uploadedAt: string | null;
   revokedAt: string | null;
+  canRevoke?: boolean;
 };
 
 export function EngagementArtifactPanel({
   engagementId,
   audience,
   enabled = true,
+  canUpload = true,
 }: {
   engagementId: string;
   audience: "owner" | "admin";
   enabled?: boolean;
+  canUpload?: boolean;
 }) {
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
   const [pending, setPending] = useState(false);
@@ -96,7 +99,7 @@ export function EngagementArtifactPanel({
     <section className="customer-finding-list" aria-label="Private engagement evidence">
       <h4>Private evidence files</h4>
       {notice ? <p role={notice.error ? "alert" : "status"}>{notice.text}</p> : null}
-      {audience === "owner" ? <form className="admin-deliverable-form" onSubmit={(event) => void upload(event)}>
+      {audience === "owner" && canUpload ? <form className="admin-deliverable-form" onSubmit={(event) => void upload(event)}>
         <label><span>Add an in-scope file (PDF, ZIP, JSON, or plain text; up to 90 MB)</span><input accept=".pdf,.zip,.json,.txt,application/pdf,application/zip,application/json,text/plain" disabled={pending} name="evidence" required type="file" /></label>
         <button className="button button-outline" disabled={pending} type="submit">{pending ? "Transferring…" : "Upload private evidence"}</button>
         <small>Files are limited to 50 and 512 MB per engagement. They remain quarantined until an administrator scans them using an approved offline process and records a result. You can revoke file access later; revocation keeps the object in the engagement record and does not delete it. Do not open unscanned files. Never upload credentials, private keys, or seed phrases.</small>
@@ -106,7 +109,7 @@ export function EngagementArtifactPanel({
           <div><strong>{artifact.fileName}</strong><small>{artifact.contentType} · {formatBytes(artifact.sizeBytes)}</small><small>SHA-256: {artifact.sha256}</small></div>
           <p><strong>{artifact.state.replaceAll("_", " ")}</strong><br />Scan: {artifact.scanStatus}{artifact.scanEngine ? ` · ${artifact.scanEngine} ${artifact.scanVersion ?? ""}` : ""}<br />Received {new Date(artifact.createdAt).toLocaleString()}{artifact.revokedAt ? <><br />Access revoked {new Date(artifact.revokedAt).toLocaleString()}</> : null}</p>
           {artifact.state === "available" && artifact.scanStatus === "clean" ? <a className="button button-outline" href={`${base}/${artifact.id}/download`}>{audience === "admin" ? "Download evidence" : "Download your file"}</a> : null}
-          {artifact.state !== "revoked" ? <button className="button button-outline" disabled={pending} onClick={() => void revoke(artifact)} type="button">Revoke access</button> : <span>Access revoked</span>}
+          {artifact.state !== "revoked" && (audience === "admin" || (canUpload && artifact.canRevoke === true)) ? <button className="button button-outline" disabled={pending} onClick={() => void revoke(artifact)} type="button">Revoke access</button> : artifact.state === "revoked" ? <span>Access revoked</span> : null}
           {audience === "admin" && artifact.state === "available" && artifact.scanStatus === "pending" ? <div className="admin-deliverable-form">
             <p>Quarantined file. Download only into an isolated scanner. Do not open it on a workstation. The recorded result is an operator attestation, not an automated scan.</p>
             <a className="button button-outline" href={`${base}/${artifact.id}/scan-input`}>Download for isolated scan</a>

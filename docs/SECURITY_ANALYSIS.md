@@ -62,9 +62,10 @@ The source files are copied to a private temporary directory and mounted
 read-only. The container runs without network access, as a non-root UID, with a
 read-only root filesystem, all Linux capabilities dropped, `no-new-privileges`,
 and bounded CPU, memory, PIDs, and temporary storage. Semgrep metrics are
-disabled. The source code is parsed, not executed. The JSON report contains a
-source digest, file/line locations, rule identifiers, static messages, and
-low-confidence metadata. It does not include matched source lines or code
+disabled. The source code is parsed, not executed. The v2 JSON report contains
+source and exact rule-file digests, file/line locations, rule identifiers,
+static messages, and low-confidence metadata. It does not include matched source
+lines or code
 snippets. The temporary directory is removed after the scan; an abrupt host
 termination can leave the private temporary directory for operator cleanup.
 

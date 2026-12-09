@@ -165,17 +165,37 @@ export async function removeOrganizationMember(options: { actorAccountId: string
   const now = Date.now();
   const canRemoveTarget = actor.role === "owner" || (actor.role === "admin" && target.role === "member") || targetAccountId === options.actorAccountId;
   if (!canRemoveTarget) throw new HttpProblem(404, "organization_member_not_found", "The organization member was not found.");
+  const actorHash = await privateHash("security-engagement-access-actor", options.actorAccountId);
+  const targetHash = await privateHash("security-engagement-access-target", targetAccountId);
   const result = await db.batch([
+    db.prepare(`INSERT INTO security_engagement_events
+      (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
+      SELECT lower(hex(randomblob(16))), em.engagement_id, 'engagement.access_revoked', ?, ?, ?
+      FROM security_engagement_members em
+      JOIN security_engagements e ON e.id = em.engagement_id
+      JOIN security_projects p ON p.id = e.project_id
+      WHERE em.account_id = ? AND p.organization_id = ?
+        AND EXISTS (SELECT 1 FROM security_organization_members actor WHERE actor.organization_id = ? AND actor.account_id = ?
+          AND (actor.role = 'owner' OR actor.account_id = ? OR (actor.role = 'admin' AND ? = 'member')))`)
+      .bind(actorHash, JSON.stringify({ targetAccountHash: targetHash, reason: "organization_membership_removed" }), now,
+        targetAccountId, options.organizationId, options.organizationId, options.actorAccountId, targetAccountId, target.role),
+    db.prepare(`DELETE FROM security_engagement_members
+      WHERE account_id = ? AND engagement_id IN (
+        SELECT e.id FROM security_engagements e JOIN security_projects p ON p.id = e.project_id
+        WHERE p.organization_id = ?
+      ) AND EXISTS (SELECT 1 FROM security_organization_members actor WHERE actor.organization_id = ? AND actor.account_id = ?
+        AND (actor.role = 'owner' OR actor.account_id = ? OR (actor.role = 'admin' AND ? = 'member')))`)
+      .bind(targetAccountId, options.organizationId, options.organizationId, options.actorAccountId, targetAccountId, target.role),
     db.prepare(`DELETE FROM security_organization_members WHERE organization_id = ? AND account_id = ? AND role != 'owner'
       AND EXISTS (SELECT 1 FROM security_organization_members actor WHERE actor.organization_id = ? AND actor.account_id = ?
         AND (actor.role = 'owner' OR (? = actor.account_id) OR (actor.role = 'admin' AND ? = 'member')))`)
       .bind(options.organizationId, targetAccountId, options.organizationId, options.actorAccountId, targetAccountId, target.role),
     db.prepare(`INSERT INTO security_organization_events (id, organization_id, actor_account_id, event_type, detail_json, created_at)
-      SELECT ?, ?, ?, 'organization.member_removed', ?, ? WHERE NOT EXISTS (
+      SELECT ?, ?, ?, 'organization.member_removed', ?, ? WHERE changes() = 1 AND NOT EXISTS (
         SELECT 1 FROM security_organization_members WHERE organization_id = ? AND account_id = ?)`)
       .bind(crypto.randomUUID(), options.organizationId, options.actorAccountId, JSON.stringify({ accountId: targetAccountId }), now, options.organizationId, targetAccountId),
   ]);
-  if (Number(result[0]?.meta?.changes ?? 0) !== 1 || Number(result[1]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "organization_member_update_conflict", "The member changed while access was being removed.");
+  if (Number(result[2]?.meta?.changes ?? 0) !== 1 || Number(result[3]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(409, "organization_member_update_conflict", "The member changed while access was being removed.");
   return { removed: true };
 }
 

@@ -31,6 +31,18 @@ directory; its key is in macOS Keychain. D1 now records migrations `0000`
 through `0044`, has 64 application tables, and measures 1,335,296 bytes. D1
 Time Travel reports a current bookmark with the seven-day recovery window. The
 latest read-only migration check reports `0044_package_advisory_watchlists.sql`.
+The local application now also contains migration `0045_engagement_access_roles.sql`.
+On December 9, 2026 at 08:34 UTC, a fresh D1 export at migration head `0044` was
+encrypted with AES-256-GCM in the private Nodezuno backup directory and
+verified in memory. The encrypted backup manifest records its checksums and
+Keychain key reference. The export was restored into an isolated SQLite file;
+`0045` applied successfully, `PRAGMA integrity_check` returned `ok`, and
+`PRAGMA foreign_key_check` returned no rows. The backfill created zero
+engagement-member rows because the current export contained no qualifying
+engagement and organization-member pairs. The isolated database and plaintext
+export were removed after verification. Migration `0045` remains unapplied to
+production; this rehearsal does not replace source review, release approvals,
+or a fresh backup immediately before the eventual production migration.
 
 On December 9, 2026, a fresh Cloudflare API inspection confirmed the zone is
 active on the Free Website plan, the Worker is present without an active
