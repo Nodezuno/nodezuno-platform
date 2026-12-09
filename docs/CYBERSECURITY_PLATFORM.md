@@ -10,6 +10,34 @@
 
 ## Capability register
 
+The register below covers company-wide delivery capabilities as well as
+application features. “Implemented” describes code in this repository; it does
+not mean that a staffed, independently validated customer service is available.
+No security division is currently represented as an operational, validated
+commercial service. “Blocked” records a prerequisite that must be satisfied
+before the related launch action can proceed; it does not imply that unrelated
+research or local development has stopped.
+
+| Company capability | Maturity | Evidence, limits, and next validation |
+| --- | --- | --- |
+| Company identity and public cybersecurity information | Implemented; live release validation pending | The site and canonical documentation describe Nodezuno's cybersecurity direction. Public service areas are not proof of staffing, expertise, or capacity. Validate the approved release on `https://nodezuno.com` before treating it as live. |
+| Security engagement management | Implemented; production access migration pending | Requests, scoped quotes, agreement and authorization gates, findings, review, and customer report consent are implemented. Migration `0045` adds engagement-role isolation but remains unapplied in production. Secure agreement artifact handling and a staffed reviewer process remain prerequisites for delivery. |
+| Smart contract and protocol audits | Planned service; no validated team or operational methodology evidence recorded | The local Solidity/Rust rule runners are experimental review aids and do not establish audit capability. Before accepting work, establish qualified independent reviewers, ecosystem-specific methodology, reproducible toolchains, capacity, and quality review. |
+| DeFi, cross-chain, cryptography, wallet, and institutional security | Planned; no demonstrated operational engagements recorded | These domains require documented expertise, scoped threat models, suitable tools, and independent review. The ecosystem register is a planning catalog, not a credential or promise of coverage. |
+| Web application and infrastructure security testing | Planned; customer service operation unvalidated | Repository security controls and CI are engineering safeguards, not evidence of an authorized penetration-testing service. Document methodology, staffing, rules of engagement, test boundaries, and evidence handling before accepting tests. |
+| Security analysis tooling | Experimental local Solidity and Rust static review candidates | Offline, pinned Semgrep Community Edition execution and Nodezuno-authored pattern rules have fixture coverage. They do not provide customer job isolation, measured precision/recall, dynamic analysis, fuzzing, symbolic execution, or formal verification. |
+| Monitoring and threat intelligence | Limited implemented package-advisory feed; chain monitoring planned | The scheduled feed covers a curated npm package list and emits private in-app matches. It does not inspect customer manifests, identify customer impact, or monitor on-chain activity. Telegram delivery is not configured; no recipient or bot integration has been provided. |
+| Research and disclosure operations | Intake and publication workflows implemented; research program not operationally validated | Wallet-authenticated private disclosure cases and source-backed draft publication workflows exist. No independently validated vulnerability research, staffed response commitment, funded bounty, or safe-harbor terms are recorded. |
+| Blockchain forensics and incident response | Planned; no operational case capability recorded | The app has incident-request milestones, not forensic case management or chain tracing. Establish trained responders, evidence procedures, tooling, escalation coverage, and tested runbooks before offering response services. |
+| Customer evidence vault | Implemented locally; launch blocked by migration and operational gates | Private R2 storage has bounded reservations, hash verification, quarantine, and access roles. Production migration `0045`, account-wide R2 usage review, recovery readiness, and upload launch validation are outstanding. Manual malware attestation is not automated scanning. |
+| Human staffing, independent review, and global service capacity | Blocked pending verified operating evidence | The repository contains no verified staffing roster, reviewer independence assignments, regional coverage, on-call rotation, or service-capacity evidence. Do not claim global delivery readiness until those records exist and are reviewed. |
+| Free-tier production operation | Blocked pending release validation | Cloudflare account and Worker/D1/R2 resources are configured on free/standard usage paths, with application quotas. Production release remains gated by pending D1 migration `0045`, exact artifact checks, backups and restore evidence, production resource/config review, and live post-release inspection. No paid tier or service should be enabled. |
+| Administrator authority | Disabled by owner instruction | The administrator wallet allowlist is empty. Keep administrative launch workflows unavailable until the owner separately supplies an intended public wallet address. |
+| Non-email operational alerts | Telegram selected; delivery blocked pending destination and bot setup | Email delivery is removed. Telegram has no configured recipient, bot token, or delivery integration, so no alert delivery is currently claimed. |
+
+The following implementation register records the narrower application and
+security-tool state that supports the company-wide assessment above.
+
 | Capability | Current maturity | Evidence and boundary |
 | --- | --- | --- |
 | Public website and metadata | Implemented; local validation required | Public informational Next application routes and metadata are present. The public site has no email, sales, press, or general enquiry channel. Engagement requests and vulnerability disclosures use authenticated in-app workflows. |
