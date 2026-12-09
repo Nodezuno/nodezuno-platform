@@ -161,7 +161,7 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /`\$0\.00` billable usage/);
   assert.match(releaseGuide, /dashboard's beta\s+spend policy does not list R2/);
   assert.match(releaseGuide, /current release is main commit `c89f2e0fa4c373a2b0a5316da5a1804bb818f986`/);
-  assert.match(releaseGuide, /Worker version `9af0ad88-c4b5-4b75-9781-b9c3eed76dee` at 100%/);
+  assert.match(releaseGuide, /Worker version `aa73d98a-7df0-44f1-ac83-bc86030b73a2` at 100%/);
   assert.match(freeTierGuide, /through migration `0045`, applied on December 9, 2026/);
   assert.match(freeTierGuide, /production Wrangler config disables Observability ingestion, invocation\s+logs, and traces/);
   assert.doesNotMatch(freeTierGuide, /Migrations `0036` through `0044` are pending/);
@@ -169,7 +169,7 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(capabilityGuide, /PR #67 adds a local HTTP smoke for organization\/engagement creation/);
   assert.match(capabilityGuide, /Local authenticated HTTP smoke passed; production writes unvalidated/);
   assert.match(capabilityGuide, /Migration `0045` adds engagement-role isolation and was applied to production D1/);
-  assert.match(capabilityGuide, /Worker version `9af0ad88-c4b5-4b75-9781-b9c3eed76dee` serves the active `nodezuno.com` domain from main commit `c89f2e0fa4c373a2b0a5316da5a1804bb818f986`/);
+  assert.match(capabilityGuide, /Worker version `aa73d98a-7df0-44f1-ac83-bc86030b73a2` serves the active `nodezuno.com` domain from main commit `c89f2e0fa4c373a2b0a5316da5a1804bb818f986`/);
   assert.doesNotMatch(capabilityGuide, /Worker version `3322bdf7-a162-428f-88da-eccfe724a2b4`/);
   assert.match(localConfig, /"database_name": "nodezuno-local"/);
   assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);
