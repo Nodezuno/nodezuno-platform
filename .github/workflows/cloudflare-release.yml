@@ -15,6 +15,11 @@ on:
         required: true
         default: false
         type: boolean
+      confirm_script_api_adoption:
+        description: Confirm replacing a script-API-managed Worker configuration after verifying its live settings match the reviewed release
+        required: true
+        default: false
+        type: boolean
       confirm_production:
         description: Confirm publication to https://nodezuno.com
         required: true
@@ -78,10 +83,16 @@ jobs:
         run: test "$CLOUDFLARE_ACCOUNT_ID" = "1a0c82cb26323e2fdee1d2eac7b749c4"
 
       - name: Bootstrap Worker without a public route
-        if: inputs.operation == 'bootstrap'
+        if: inputs.operation == 'bootstrap' && !inputs.confirm_script_api_adoption
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: pnpm run bootstrap:cloudflare -- --confirm-bootstrap
+
+      - name: Adopt verified script-API Worker without a public route
+        if: inputs.operation == 'bootstrap' && inputs.confirm_script_api_adoption
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm run bootstrap:cloudflare -- --confirm-bootstrap --allow-script-api-adoption
 
       - name: Deploy guarded production Worker
         if: inputs.operation == 'deploy'
