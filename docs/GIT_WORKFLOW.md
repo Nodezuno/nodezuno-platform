@@ -79,11 +79,15 @@ target environment and rollback boundary before applying those changes.
 
 ## Current deployment boundary
 
-The CI workflow validates the application and deployment artifacts. Production
-publishing is available only through the manual `Release Nodezuno to Cloudflare`
-workflow on `main`; pushing code or merging a pull request does not deploy it.
-The workflow has separate confirmations for no-route bootstrap and production
-publication, and uses the guarded Cloudflare release scripts.
+The CI workflow validates the application and deployment artifacts. Pushing code
+or merging a pull request does not deploy it. Production publishing is available
+on `main` through the manual `Release Nodezuno to Cloudflare` workflow or the
+documented guarded local `pnpm run deploy:cloudflare -- --confirm-production
+--acknowledge-dashboard-config` command. Both use the same release guard and
+target; a local release must start from the clean, CI-verified `main` commit and
+record the same checks. The local command does not validate the GitHub Actions
+production secret. The workflow has separate confirmations for no-route
+bootstrap and production publication.
 
 The GitHub `production` environment restricts deployment branches to `main`
 and stores `CLOUDFLARE_ACCOUNT_ID` as an environment-scoped variable. The
