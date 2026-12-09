@@ -12,6 +12,7 @@ const expected = {
     "nodezuno.solidity.packed-encoding-review",
     "nodezuno.solidity.unchecked-arithmetic-review",
     "nodezuno.solidity.selfdestruct-review",
+    "nodezuno.solidity.unchecked-token-transfer-review",
   ],
   rust: [
     "nodezuno.rust.unsafe-block-review",
@@ -37,6 +38,19 @@ try {
   if (missing.length) throw new Error(`The ${ecosystem} fixture did not exercise every expected rule: ${missing.join(", ")}`);
   if (candidates.some((candidate) => candidate.kind !== "manual_review_candidate" || candidate.confidence !== "low")) {
     throw new Error("Fixture candidates must remain low-confidence manual-review candidates.");
+  }
+  if (ecosystem === "solidity") {
+    const transferCandidates = candidates.filter((candidate) => candidate.ruleId === "nodezuno.solidity.unchecked-token-transfer-review");
+    if (transferCandidates.length !== 1) throw new Error("The token transfer fixture must report only the unchecked direct transfer expression.");
+    const source = await readFile(new URL("../tests/fixtures/security-analysis/Vault.sol", import.meta.url), "utf8");
+    const lines = source.split(/\r?\n/);
+    const findingLine = lines[transferCandidates[0].line - 1]?.trim();
+    if (!findingLine || !/IToken\(token\)\.transfer\(recipientAddress, 1\);/.test(findingLine)) {
+      throw new Error("The token transfer candidate must point to the synthetic unchecked transfer expression.");
+    }
+    if (!lines.some((line) => /require\(IToken\(token\)\.transfer\(recipientAddress, 1\)/.test(line))) {
+      throw new Error("The checked transfer fixture must remain present to distinguish the supported exclusion.");
+    }
   }
   process.stdout.write(`${ecosystem} fixture verified ${expected[ecosystem].length} expected rules across ${candidates.length} candidates.\n`);
 } catch (error) {

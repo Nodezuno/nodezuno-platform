@@ -6,6 +6,7 @@ Notable Nodezuno source and production changes. An Unreleased entry records repo
 
 ### Web3 cybersecurity direction
 
+- Expanded the isolated Solidity research rules with a low-confidence ERC-20 transfer return-handling candidate, backed by a synthetic positive fixture; updated capability documentation and fixture verification.
 - Repositioned Nodezuno around Web3 cybersecurity, security research, engineering, and intelligence, with a capability register that separates implemented application foundations from planned and operationally unvalidated services.
 - Replaced the retired fixed-price intake with scoped engagement requests, per-engagement quotations, written terms, and explicit authorization gates. New legacy order and payment-intent creation remain disabled; accepted agreements, historical customer and financial records, reports, and applied migrations remain intact.
 - Added owner-scoped project workspaces and private engagement workflows for findings, independent validation, remediation, retesting, report approval, and customer publication consent.

@@ -25,4 +25,23 @@ contract Vault {
             selfdestruct(recipient);
         }
     }
+
+    function riskyTransfer(address token, address recipientAddress) external {
+        IToken(token).transfer(recipientAddress, 1);
+    }
+
+    function guardedDelegate(address target, bytes calldata data) external onlyOwner {
+        target.delegatecall(data);
+    }
+
+    function checkedTransfer(address token, address recipientAddress) external {
+        require(IToken(token).transfer(recipientAddress, 1), "transfer failed");
+    }
+
+    function recipient() internal view returns (address) { return owner; }
+}
+
+interface IToken {
+    function transfer(address recipientAddress, uint256 amount) external returns (bool);
+    function transferFrom(address sender, address recipientAddress, uint256 amount) external returns (bool);
 }
