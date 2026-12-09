@@ -33,9 +33,11 @@ test("every listed ecosystem has a discoverable page with an honest planned stat
 });
 
 test("active analysis documentation matches the implemented Solidity rule inventory", async () => {
-  const [platform, analysis] = await Promise.all([
+  const [platform, analysis, runner, guide] = await Promise.all([
     readFile(new URL("../docs/CYBERSECURITY_PLATFORM.md", import.meta.url), "utf8"),
     readFile(new URL("../security-analysis/solidity-review.yml", import.meta.url), "utf8"),
+    readFile(new URL("../security-analysis/run-solidity-review.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../docs/SECURITY_ANALYSIS.md", import.meta.url), "utf8"),
   ]);
   const solidityRuleCount = [...analysis.matchAll(/^  - id: nodezuno\.solidity\./gm)].length;
   assert.equal(solidityRuleCount, 9);
@@ -43,4 +45,7 @@ test("active analysis documentation matches the implemented Solidity rule invent
   assert.match(platform, /direct ERC-20 `transfer` and `transferFrom` expression statements/);
   assert.match(platform, /guarded `delegatecall` can be reported/);
   assert.match(platform, /Findings are low-confidence manual-review candidates/);
+  assert.match(runner, /schema: "nodezuno\.security-analysis\.v2"/);
+  assert.match(runner, /ruleSetDigest: `sha256:\$\{rulesDigest\}`/);
+  assert.match(guide, /v2 JSON report contains\s+source and exact rule-file digests/);
 });

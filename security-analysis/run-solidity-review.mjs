@@ -299,7 +299,9 @@ async function main() {
     const cidFile = path.join(temporaryDirectory, "container.id");
     await mkdir(stagedSource, { mode: 0o700 });
     const source = await stageSources(sourceDirectory, stagedSource, ecosystem);
-    await copyFile(path.join(import.meta.dirname, ecosystem.rulesFile), stagedRules);
+    const rulesSource = path.join(import.meta.dirname, ecosystem.rulesFile);
+    const rulesDigest = sha256(await readFile(rulesSource));
+    await copyFile(rulesSource, stagedRules);
     await chmod(stagedRules, 0o444);
 
     const startedAt = new Date().toISOString();
@@ -328,7 +330,7 @@ async function main() {
     }
     const candidates = normalizeFindings(scan, ecosystem.supportedRuleIds);
     const report = {
-      schema: "nodezuno.security-analysis.v1",
+      schema: "nodezuno.security-analysis.v2",
       runId: randomUUID(),
       status: "complete",
       startedAt,
@@ -340,6 +342,7 @@ async function main() {
         sourceBytes: source.bytes,
         excludedEntries: source.excluded,
         ruleSet: ecosystem.ruleSet,
+        ruleSetDigest: `sha256:${rulesDigest}`,
         networkAccess: false,
         customerSourceExecuted: false,
       },

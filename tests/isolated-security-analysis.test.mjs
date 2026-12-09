@@ -92,6 +92,8 @@ test("isolated Solidity runner confines input and omits source text from output"
     const reportText = await readFile(outputPath, "utf8");
     const report = JSON.parse(reportText);
     assert.equal(report.status, "complete");
+    assert.equal(report.schema, "nodezuno.security-analysis.v2");
+    assert.match(report.coverage.ruleSetDigest, /^sha256:[a-f0-9]{64}$/);
     assert.equal(report.candidates.length, 1);
     assert.equal(report.candidates[0].file, "contracts/Vault.sol");
     assert.equal(report.candidates[0].kind, "manual_review_candidate");
@@ -158,6 +160,8 @@ test("isolated Rust analysis omits source text and labels candidates conservativ
     const reportText = await readFile(outputPath, "utf8");
     const report = JSON.parse(reportText);
     assert.equal(report.target.ecosystem, "Rust");
+    assert.equal(report.schema, "nodezuno.security-analysis.v2");
+    assert.match(report.coverage.ruleSetDigest, /^sha256:[a-f0-9]{64}$/);
     assert.equal(report.candidates.length, 1);
     assert.equal(report.candidates[0].ruleId, "nodezuno.rust.unsafe-block-review");
     assert.equal(report.candidates[0].file, "programs/Program.rs");
