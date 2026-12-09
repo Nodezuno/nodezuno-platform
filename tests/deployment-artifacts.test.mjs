@@ -163,6 +163,7 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /current release is main commit `2a1632833b75051da220e03ea1151dbd5c9d2407`/);
   assert.match(releaseGuide, /Worker version `ac4dccc4-3291-484b-a14c-14be7266c32b` at 100%/);
   assert.match(freeTierGuide, /through migration `0045`, applied on December 9, 2026/);
+  assert.match(freeTierGuide, /production Wrangler config disables Observability ingestion, invocation\s+logs, and traces/);
   assert.doesNotMatch(freeTierGuide, /Migrations `0036` through `0044` are pending/);
   assert.match(capabilityGuide, /production schema current; public route live; workflows unvalidated/);
   assert.match(capabilityGuide, /production schema current; authenticated workflow validation pending/);

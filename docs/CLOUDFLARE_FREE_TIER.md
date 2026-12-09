@@ -34,12 +34,14 @@ operations, 10 million Class B operations, and free egress each month.
 R2 usage beyond included amounts can be billed, so set usage alerts and keep
 large evidence archives out of the bucket unless needed. [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
 
-The Worker config persists sampled application logs, redacts query strings,
-and disables per-invocation logs and traces to reduce unnecessary telemetry
-and avoid logging customer URLs. Cloudflare's published Observability Free
-allowance is 0.5 GB of ingestion per day with seven-day retention; ingestion
-stops for the day when the allowance is reached. Check current account usage
-and pricing in Cloudflare before launch. [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
+The production Wrangler config disables Observability ingestion, invocation
+logs, and traces. Its query-redaction, sampling, and persistence settings do
+not send data while ingestion is off. Nodezuno does not currently retain Worker
+logs or traces in Cloudflare, which limits incident detail; use the available
+resource metrics and live health probes. Cloudflare's published Observability
+Free allowance is 0.5 GB of ingestion per day with seven-day retention if
+enabled; ingestion stops for the day when the allowance is reached. Check
+current account usage and pricing before enabling it. [Observability pricing](https://developers.cloudflare.com/observability/pricing/)
 
 Vinext is Cloudflare's newer Next.js-compatible runtime path and remains a
 fast-moving framework. Keep the app's Node and package versions pinned, review
