@@ -5,6 +5,7 @@ import {
   monitoredNpmPackages,
   normalizeAdvisory,
   readBoundedJson,
+  scheduledThreatIntelligence,
   syncThreatIntelligence,
 } from "../worker/threat-intelligence.ts";
 
@@ -192,4 +193,35 @@ test("scheduled sync prunes D1 run history to the newest 100 rows", async () => 
   assert.equal(oldest, 7);
   assert.equal(current.status, "complete");
   sqlite.close();
+});
+
+test("scheduled handler accepts only the configured Cron and records its D1 run", async () => {
+  const { database, sqlite } = sqliteD1Database();
+  const originalFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return new Response("[]", { status: 200 });
+  };
+
+  try {
+    assert.throws(
+      () => scheduledThreatIntelligence({ cron: "0 0 * * *" }, { DB: database }),
+      /unexpected_intelligence_cron/,
+    );
+    assert.equal(fetchCount, 0);
+
+    const result = await scheduledThreatIntelligence(
+      { cron: "17 4 * * *" },
+      { DB: database },
+    );
+    const run = sqlite.prepare("SELECT status, fetched_count AS fetchedCount FROM security_intelligence_sync_runs WHERE run_id = ?").get(result.runId);
+    assert.equal(result.fetched, 0);
+    assert.equal(fetchCount, 1);
+    assert.equal(run.status, "complete");
+    assert.equal(run.fetchedCount, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    sqlite.close();
+  }
 });
