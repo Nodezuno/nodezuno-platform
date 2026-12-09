@@ -39,12 +39,15 @@ Exact fields, constraints, indexes, and migration order are defined by
   legacy order creation and payment instructions return `410 Gone`.
 - Final report files are stored in private R2. D1 stores metadata, not the
   deliverable bytes. The app checks order access before streaming a download.
-- Project and engagement reads are restricted to the authenticated project
-  owner or allowlisted administrators. Quote acceptance binds the exact quote
-  hash and version. Testing cannot be scheduled or started unless the customer
-  accepts the quote and an administrator records a written-authorization
-  reference. This control records the review decision; it is not a substitute
-  for storing and verifying the underlying customer authorization document.
+- Project reads require active organization membership. Engagement data is
+  limited to organization owners/admins and active members assigned a role on
+  that engagement; organization membership removal also revokes engagement
+  assignments. Quote acceptance binds the exact quote hash and version and is
+  restricted to the engagement lead or an organization owner/admin. Testing
+  cannot be scheduled or started unless the customer accepts the quote and an
+  administrator records separate written-agreement and written-authorization
+  review references. Those references record review decisions; they do not
+  substitute for securely retaining and verifying the underlying documents.
 
 ## Migration history and retired schemas
 
