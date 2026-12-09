@@ -63,7 +63,7 @@ export default async function AccountPage() {
     <main id="main-content" className="account-page">
       <section className="account-hero">
         <div className="container">
-          <nav className="console-navigation" aria-label="Review account">
+          <nav className="account-navigation" aria-label="Review account">
             <Link aria-current="page" href="/account">
               Security workspace
             </Link>

@@ -855,3 +855,11 @@ test("backend smoke is local-only and covers current public services", async () 
   assert.match(smoke, /\/api\/v1\/rpc\/legacy-service/);
   assert.match(smoke, /Nodezuno website backend smoke check passed/);
 });
+
+test("retired RPC and gRPC product styling is absent from active styles", async () => {
+  const css = await source("app/globals.css");
+  assert.match(css, /^@import "tailwindcss";/);
+  assert.doesNotMatch(css, /(?:^|[.#])(?:rpc|grpc)-/);
+  assert.doesNotMatch(css, /(?:^|[.#])(?:developer-console-|api-key-|api-secret-|workspace-(?!navigation\b|form\b|grid\b)|service-automation-|service-row(?:-|\b)|service-list-|service-name-heading|service-archive|service-rename|key-rotate-|key-revoke-|key-action-buttons|key-revoked-label|api-auth-quickstart|available-api-grid|prelaunch-)/);
+  assert.match(css, /\.account-navigation\b/);
+});
