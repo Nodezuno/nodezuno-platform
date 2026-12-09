@@ -7,6 +7,7 @@ import { createEngagement, createProject } from "../lib/server/engagements/index
 import { attestArtifactScan, completeEngagementArtifact, downloadAdminEngagementArtifact, downloadArtifactForScan, downloadEngagementArtifact, listAdminEngagementArtifacts, listEngagementArtifacts, MAX_ENGAGEMENT_ARTIFACT_BYTES, prepareEngagementArtifact, revokeEngagementArtifact, uploadEngagementArtifact } from "../lib/server/engagement-artifacts/index.ts";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
+import { grantEngagementMemberAccess } from "../lib/server/engagement-members.ts";
 
 const MANAGED = ["NODEZUNO_RUNTIME", "NODEZUNO_DATABASE_DRIVER", "NODEZUNO_SQLITE_PATH", "RATE_LIMIT_SECRET"];
 const CONTENT = new TextEncoder().encode('{"evidence":"bounded-sample"}');
@@ -23,18 +24,26 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     process.env.RATE_LIMIT_SECRET = "security-engagement-artifact-tests-rate-limit-secret-long-enough";
     await migrateSqlite({ pathname });
     const owner = "artifact-owner-account";
+    const viewer = "artifact-viewer-account";
     const { getDatabase } = await import("../lib/server/database-binding.ts");
     const db = await getDatabase();
     await db.prepare(`INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)`)
       .bind(owner, owner, `${owner}@example.test`, Date.now(), Date.now()).run();
+    await db.prepare(`INSERT INTO auth_users (id, name, email, email_verified, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)`)
+      .bind(viewer, viewer, `${viewer}@example.test`, Date.now(), Date.now()).run();
     const project = (await createProject({ accountId: owner, key: "artifact-project-idempotency-key-0001", body: { name: "Artifact Test Project", summary: "A private project for testing the evidence transfer path." } })).project;
     const engagement = (await createEngagement({ accountId: owner, key: "artifact-engagement-idempotency-0001", body: { projectId: project.id, serviceArea: "smart_contract", ecosystem: "Ethereum", scope: "Review the named smart contract system and its bounded administrative and accounting behaviors.", authorizationAttested: true } })).engagement;
+    const personalOrganization = await db.prepare("SELECT id FROM security_organizations WHERE created_by_account_id = ? AND kind = 'personal'").bind(owner).first("id");
+    await db.prepare(`INSERT INTO security_organization_members (organization_id, account_id, role, joined_at) VALUES (?, ?, 'member', ?)`)
+      .bind(personalOrganization, viewer, Date.now()).run();
+    await grantEngagementMemberAccess({ engagementId: engagement.id, actorAccountId: owner, targetAccountId: viewer, role: "viewer" });
     const now = Date.now();
     await db.prepare(`UPDATE security_engagements SET status = 'scheduled', authorization_state = 'verified', authorization_reviewed_at = ?, authorization_reviewed_by = 'operator@nodezuno.com', authorization_reference = 'auth-record-0001', agreement_reviewed_at = ?, agreement_reviewed_by = 'operator@nodezuno.com', agreement_reference = 'agreement-record-0001', quote_json = '{}', quote_hash = ?, quote_version = 1, quote_expires_at = ?, accepted_at = ?, accepted_by_account_id = ?, updated_at = ? WHERE id = ?`)
       .bind(now, now, "a".repeat(64), now + 86_400_000, now, owner, now, engagement.id).run();
     const bucket = new MemoryR2Bucket();
     const manifest = { fileName: "bounded-evidence.json", contentType: "application/json", sizeBytes: CONTENT.byteLength, sha256: SHA };
     await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: "other-account", body: manifest, bucket }), (error) => error?.status === 404);
+    await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: viewer, body: manifest, bucket }), (error) => error?.status === 404);
     for (const bad of [{ ...manifest, fileName: "../secret.json" }, { ...manifest, contentType: "text/html" }, { ...manifest, sizeBytes: MAX_ENGAGEMENT_ARTIFACT_BYTES + 1 }, { ...manifest, sha256: "g".repeat(64) }]) {
       await assert.rejects(prepareEngagementArtifact({ engagementId: engagement.id, accountId: owner, body: bad, bucket }), (error) => error?.status === 422);
     }
@@ -92,6 +101,10 @@ test("engagement evidence uploads remain owner scoped and pinned to private R2 o
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
     assert.deepEqual(new Uint8Array(await response.arrayBuffer()), CONTENT);
+    const viewerResponse = await downloadEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, accountId: viewer, bucket });
+    assert.equal(viewerResponse.status, 200, "assigned viewers can download clean shared evidence");
+    assert.deepEqual(new Uint8Array(await viewerResponse.arrayBuffer()), CONTENT);
+    await assert.rejects(revokeEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: viewer, actorType: "owner" }), (error) => error?.status === 404, "viewers cannot revoke evidence");
     assert.equal((await listAdminEngagementArtifacts(engagement.id)).length, 1);
     await assert.rejects(downloadArtifactForScan({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorId: "reviewer@nodezuno.com", bucket }), (error) => error?.status === 409);
     const adminResponse = await downloadAdminEngagementArtifact({ engagementId: engagement.id, artifactId: prepared.artifact.id, actorEmail: "reviewer@nodezuno.com", bucket });

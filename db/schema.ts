@@ -386,6 +386,28 @@ export const securityEngagementEvents = sqliteTable(
   ],
 );
 
+export const securityEngagementMembers = sqliteTable(
+  "security_engagement_members",
+  {
+    engagementId: text("engagement_id").notNull().references(
+      () => securityEngagements.id, { onDelete: "cascade" },
+    ),
+    accountId: text("account_id").notNull().references(
+      () => authUsers.id, { onDelete: "cascade" },
+    ),
+    role: text("role").notNull(),
+    grantedByAccountId: text("granted_by_account_id").references(
+      () => authUsers.id, { onDelete: "set null" },
+    ),
+    grantedAt: integer("granted_at").notNull(),
+  },
+  (table) => [
+    check("security_engagement_members_role_check", sql`${table.role} IN ('lead','contributor','viewer')`),
+    primaryKey({ columns: [table.engagementId, table.accountId], name: "security_engagement_members_pk" }),
+    index("security_engagement_members_account_role_idx").on(table.accountId, table.role, table.engagementId),
+  ],
+);
+
 export const securityFindings = sqliteTable(
   "security_findings",
   {

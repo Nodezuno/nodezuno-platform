@@ -110,7 +110,9 @@ and 1,014 rows written; R2 contained no objects or stored bytes. The zone has
 no DNS records and the Worker has no active routes. Confirm current state
 before release because usage and configuration can change.
 
-The nine migrations `0036` through `0044` are applied. A verified encrypted
+The nine migrations `0036` through `0044` are applied. Local migration
+`0045_engagement_access_roles.sql` is pending production review and has not been
+applied. A verified encrypted
 pre-migration export and isolated upgrade rehearsal are recorded in the
 production release guide. Do not recreate the D1 database or R2 bucket or
 reapply migration history. For a future migration, export and review the exact

@@ -1,6 +1,7 @@
 import { getDatabase } from "../database-binding.ts";
 import { sha256Hex } from "../crypto.ts";
 import { HttpProblem } from "../http.ts";
+import { engagementReadAccessSql } from "../engagement-members.ts";
 
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const evidenceReferencePattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,199}$/;
@@ -230,9 +231,8 @@ export async function listCustomerFindings(engagementId: string, accountId: stri
   const db = await getDatabase();
   const owner = await db.prepare(`SELECT 1 AS allowed FROM security_engagements e
     JOIN security_projects p ON p.id = e.project_id
-    JOIN security_organization_members m ON m.organization_id = p.organization_id
-    WHERE e.id = ? AND m.account_id = ? LIMIT 1`)
-    .bind(engagementId, accountId).first<{ allowed: number }>();
+    WHERE e.id = ? AND ${engagementReadAccessSql} LIMIT 1`)
+    .bind(engagementId, accountId, accountId).first<{ allowed: number }>();
   if (!owner) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
   const result = await db.prepare(`SELECT f.id, f.engagement_id AS engagementId,
       f.finding_code AS findingCode, f.title, f.weakness_id AS weaknessId,
@@ -244,11 +244,10 @@ export async function listCustomerFindings(engagementId: string, accountId: stri
     FROM security_findings f
     JOIN security_engagements e ON e.id = f.engagement_id
     JOIN security_projects p ON p.id = e.project_id
-    JOIN security_organization_members m ON m.organization_id = p.organization_id
-    WHERE f.engagement_id = ? AND m.account_id = ?
+    WHERE f.engagement_id = ? AND ${engagementReadAccessSql}
       AND f.state IN ('confirmed','remediation','retest','resolved','risk_pending','accepted_risk')
     ORDER BY f.created_at ASC, f.finding_code ASC`)
-    .bind(engagementId, accountId).all<CustomerFinding>();
+    .bind(engagementId, accountId, accountId).all<CustomerFinding>();
   return result.results ?? [];
 }
 

@@ -17,6 +17,7 @@ import { acceptOrganizationInvitation, changeOrganizationMemberRole, createOrgan
 import { readFile } from "node:fs/promises";
 import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
+import { grantEngagementMemberAccess, listEngagementMemberAccess, revokeEngagementMemberAccess } from "../lib/server/engagement-members.ts";
 
 const managedEnvironment = [
   "NODEZUNO_RUNTIME", "NODEZUNO_DATABASE_DRIVER", "NODEZUNO_SQLITE_PATH", "RATE_LIMIT_SECRET",
@@ -231,7 +232,26 @@ test("organization invitations share project access only after one use acceptanc
     await assert.rejects(createOrganizationInvitation({ accountId: "organization-member", organizationId }), (error) => error?.status === 404);
     const accepted = await acceptOrganizationInvitation({ accountId: "organization-member", token: invite.token });
     assert.equal(accepted.organization.id, organizationId);
+    await assert.rejects(getCustomerEngagement(engagement.id, "organization-member"), (error) => error?.status === 404);
+    await assert.rejects(listEngagementMemberAccess({ engagementId: engagement.id, actorAccountId: "organization-member" }), (error) => error?.status === 404);
+    await grantEngagementMemberAccess({ engagementId: engagement.id, actorAccountId: "organization-owner", targetAccountId: "organization-member", role: "viewer" });
     assert.equal((await getCustomerEngagement(engagement.id, "organization-member")).id, engagement.id);
+    assert.equal((await listEngagementMemberAccess({ engagementId: engagement.id, actorAccountId: "organization-owner" })).members.find((item) => item.accountId === "organization-member")?.engagementRole, "viewer");
+    await adminUpdateEngagement({ id: engagement.id, actorEmail: "operator@nodezuno.com", body: { action: "qualify", note: "Reviewed service scope, authorization boundaries, conflicts, and available capacity." } });
+    const memberQuote = await adminUpdateEngagement({ id: engagement.id, actorEmail: "operator@nodezuno.com", body: { action: "quote", quote: {
+      scope: "Review the requested contracts, access control, accounting, and integrations.",
+      exclusions: "No production testing, custody, deployment, or unlisted systems.",
+      terms: "Work is limited to the accepted scope, authorized systems, and documented schedule.",
+      deliverables: ["Evidence-backed assessment report"], schedule: "Schedule after written authorization review.",
+      amountMinor: 100000, currency: "USD", milestones: [{ label: "Delivery", amountMinor: 100000 }],
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    } } });
+    await assert.rejects(acceptEngagementQuote({ id: engagement.id, accountId: "organization-member", quoteVersion: memberQuote.quoteVersion, accepted: true }), (error) => error?.status === 404);
+    await revokeEngagementMemberAccess({ engagementId: engagement.id, actorAccountId: "organization-owner", targetAccountId: "organization-member" });
+    await assert.rejects(getCustomerEngagement(engagement.id, "organization-member"), (error) => error?.status === 404);
+    await grantEngagementMemberAccess({ engagementId: engagement.id, actorAccountId: "organization-owner", targetAccountId: "organization-member", role: "contributor" });
+    assert.equal((await getCustomerEngagement(engagement.id, "organization-member")).id, engagement.id);
+    assert.equal((await listEngagements("organization-member")).find((item) => item.id === engagement.id)?.accountRole, "contributor");
     assert.equal((await listProjects("organization-member")).some((item) => item.id === project.id), true);
     await assert.rejects(acceptOrganizationInvitation({ accountId: "organization-stranger", token: invite.token }), (error) => error?.status === 404);
     const memberOrg = (await listOrganizations("organization-member")).find((item) => item.id === organizationId);
@@ -257,6 +277,7 @@ test("organization invitations share project access only after one use acceptanc
     assert.equal((await listOrganizations("organization-member-two")).some((item) => item.id === organizationId), false);
     await removeOrganizationMember({ actorAccountId: "organization-member", organizationId, targetAccountId: "organization-member" });
     assert.equal((await listOrganizations("organization-member")).some((item) => item.id === organizationId), false);
+    assert.equal(await db.prepare("SELECT COUNT(*) AS total FROM security_engagement_members WHERE engagement_id = ? AND account_id = ?").bind(engagement.id, "organization-member").first("total"), 0);
     access = await listOrganizationAccess({ accountId: "organization-owner", organizationId });
     assert.deepEqual(access.members.map((item) => item.accountId), ["organization-owner"]);
   } finally {

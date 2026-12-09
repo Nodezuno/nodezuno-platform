@@ -2,6 +2,7 @@ import { getDatabase } from "../database-binding.ts";
 import { privateHash, sha256Hex, stableStringify } from "../crypto.ts";
 import { consumeRateLimit } from "../database.ts";
 import { HttpProblem } from "../http.ts";
+import { engagementReadAccessSql } from "../engagement-members.ts";
 
 export const engagementServiceAreas = [
   "smart_contract", "protocol", "defi", "cross_chain", "cryptography",
@@ -11,7 +12,7 @@ export const engagementServiceAreas = [
 
 const projectIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const engagementSelect = `SELECT e.id, e.project_id AS projectId,
-  p.name AS projectName, p.owner_account_id AS ownerAccountId,
+  p.name AS projectName, p.organization_id AS organizationId, p.owner_account_id AS ownerAccountId,
   e.created_by_account_id AS createdByAccountId,
   e.service_area AS serviceArea, e.ecosystem, e.scope_text AS scope,
   e.status, e.authorization_state AS authorizationState,
@@ -32,7 +33,8 @@ const engagementSelect = `SELECT e.id, e.project_id AS projectId,
   JOIN security_projects p ON p.id = e.project_id`;
 
 type EngagementRow = {
-  id: string; projectId: string; projectName: string; ownerAccountId: string;
+  id: string; projectId: string; projectName: string; organizationId: string; ownerAccountId: string;
+  accountRole?: "manager" | "lead" | "contributor" | "viewer" | null;
   createdByAccountId: string; serviceArea: string; ecosystem: string;
   scope: string; status: string; authorizationState: string;
   authorizationStatement: string; authorizationAttestedAt: number;
@@ -47,6 +49,7 @@ type EngagementRow = {
 
 export type EngagementView = Omit<EngagementRow, "quoteJson"> & {
   quote: EngagementQuote | null;
+  accountRole: "manager" | "lead" | "contributor" | "viewer" | null;
 };
 
 export type EngagementQuote = {
@@ -70,7 +73,16 @@ function view(row: EngagementRow): EngagementView {
   const rest = Object.fromEntries(
     Object.entries(row).filter(([key]) => key !== "quoteJson"),
   ) as Omit<EngagementRow, "quoteJson">;
-  return { ...rest, quote };
+  return { ...rest, quote, accountRole: row.accountRole ?? null };
+}
+
+function engagementSelectForAccount() {
+  return engagementSelect.replace("FROM security_engagements e", `,
+    CASE WHEN EXISTS (SELECT 1 FROM security_organization_members role_member
+      WHERE role_member.organization_id = p.organization_id AND role_member.account_id = ? AND role_member.role IN ('owner','admin'))
+    THEN 'manager' ELSE (SELECT role FROM security_engagement_members role_assignment
+      WHERE role_assignment.engagement_id = e.id AND role_assignment.account_id = ? LIMIT 1) END AS accountRole
+    FROM security_engagements e`);
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -111,10 +123,10 @@ function parseDate(value: unknown, now: number) {
 async function readOwnedProject(projectId: string, accountId: string) {
   if (!projectIdPattern.test(projectId)) throw new HttpProblem(400, "invalid_project_id", "The project identifier is invalid.");
   const db = await getDatabase();
-  const project = await db.prepare(`SELECT p.id, p.name, p.summary, p.state FROM security_projects p
+  const project = await db.prepare(`SELECT p.id, p.name, p.summary, p.state, p.organization_id AS organizationId FROM security_projects p
     JOIN security_organization_members m ON m.organization_id = p.organization_id
     WHERE p.id = ? AND m.account_id = ? LIMIT 1`).bind(projectId, accountId)
-    .first<{ id: string; name: string; summary: string; state: string }>();
+    .first<{ id: string; name: string; summary: string; state: string; organizationId: string }>();
   if (!project || project.state !== "active") throw new HttpProblem(404, "project_not_found", "The private project workspace was not found.");
   return project;
 }
@@ -124,10 +136,13 @@ export async function listProjects(accountId: string) {
   const result = await db.prepare(`SELECT p.id, p.name, p.summary, p.state,
       p.organization_id AS organizationId, o.name AS organizationName,
       p.created_at AS createdAt, p.updated_at AS updatedAt,
-      (SELECT COUNT(*) FROM security_engagements e WHERE e.project_id = p.id) AS engagementCount
+      (SELECT COUNT(*) FROM security_engagements e WHERE e.project_id = p.id AND (
+        EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+        OR EXISTS (SELECT 1 FROM security_engagement_members assigned WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
+      )) AS engagementCount
     FROM security_projects p JOIN security_organization_members m ON m.organization_id = p.organization_id
     JOIN security_organizations o ON o.id = p.organization_id
-    WHERE m.account_id = ? ORDER BY p.updated_at DESC LIMIT 100`).bind(accountId).all<ProjectSummary>();
+    WHERE m.account_id = ? ORDER BY p.updated_at DESC LIMIT 100`).bind(accountId, accountId, accountId).all<ProjectSummary>();
   return result.results ?? [];
 }
 
@@ -184,10 +199,13 @@ export async function createProject(options: { accountId: string; key: string; b
     .bind(id, options.accountId, selectedOrganizationId, name, summary, options.key, requestHash, now, now).run();
   const stored = await db.prepare(`SELECT p.id, p.name, p.summary, p.state,
       p.organization_id AS organizationId, p.created_at AS createdAt, p.updated_at AS updatedAt,
-      (SELECT COUNT(*) FROM security_engagements e WHERE e.project_id = p.id) AS engagementCount,
+      (SELECT COUNT(*) FROM security_engagements e WHERE e.project_id = p.id AND (
+        EXISTS (SELECT 1 FROM security_organization_members manager WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+        OR EXISTS (SELECT 1 FROM security_engagement_members assigned WHERE assigned.engagement_id = e.id AND assigned.account_id = ?)
+      )) AS engagementCount,
       p.request_hash AS requestHash
     FROM security_projects p WHERE p.owner_account_id = ? AND p.idempotency_key = ? LIMIT 1`)
-    .bind(options.accountId, options.key).first<ProjectSummary & { requestHash: string }>();
+    .bind(options.accountId, options.accountId, options.accountId, options.key).first<ProjectSummary & { requestHash: string }>();
   if (!stored) throw new HttpProblem(503, "project_unavailable", "The project workspace could not be read after storage.");
   if (stored.requestHash !== requestHash) throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different project details.");
   const project = Object.fromEntries(
@@ -198,10 +216,9 @@ export async function createProject(options: { accountId: string; key: string; b
 
 export async function listEngagements(accountId: string) {
   const db = await getDatabase();
-  const result = await db.prepare(`${engagementSelect}
-    JOIN security_organization_members m ON m.organization_id = p.organization_id
-    WHERE m.account_id = ? ORDER BY e.updated_at DESC LIMIT 100`)
-    .bind(accountId).all<EngagementRow>();
+  const result = await db.prepare(`${engagementSelectForAccount()}
+    WHERE ${engagementReadAccessSql} ORDER BY e.updated_at DESC LIMIT 100`)
+    .bind(accountId, accountId, accountId, accountId).all<EngagementRow>();
   return (result.results ?? []).map(view);
 }
 
@@ -228,7 +245,7 @@ export async function createEngagement(options: { accountId: string; key: string
   if (existing) {
     const storedHash = await db.prepare("SELECT request_hash AS requestHash FROM security_engagements WHERE id = ?").bind(existing.id).first<{ requestHash: string }>();
     if (storedHash?.requestHash !== requestHash) throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different engagement details.");
-    return { engagement: view(existing), replayed: true };
+    return { engagement: { ...view(existing), accountRole: "lead" }, replayed: true };
   }
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -240,11 +257,17 @@ export async function createEngagement(options: { accountId: string; key: string
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(created_by_account_id, idempotency_key) DO NOTHING`)
       .bind(id, projectId, options.accountId, serviceArea, ecosystem, scope, authorizationStatement, now, options.key, requestHash, now, now),
+    db.prepare(`INSERT INTO security_engagement_members
+      (engagement_id, account_id, role, granted_by_account_id, granted_at)
+      SELECT ?, ?, 'lead', ?, ? WHERE EXISTS (
+        SELECT 1 FROM security_engagements WHERE id = ? AND request_hash = ?)
+      ON CONFLICT(engagement_id, account_id) DO NOTHING`)
+      .bind(id, options.accountId, options.accountId, now, id, requestHash),
     db.prepare(`INSERT INTO security_engagement_events
       (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
       SELECT ?, ?, 'engagement.requested', ?, ?, ? WHERE EXISTS (
-        SELECT 1 FROM security_engagements WHERE id = ? AND request_hash = ?)`)
-      .bind(crypto.randomUUID(), id, await sha256Hex(options.accountId), JSON.stringify({ projectId, serviceArea, ecosystem }), now, id, requestHash),
+        SELECT 1 FROM security_engagement_members WHERE engagement_id = ? AND account_id = ? AND role = 'lead')`)
+      .bind(crypto.randomUUID(), id, await sha256Hex(options.accountId), JSON.stringify({ projectId, serviceArea, ecosystem }), now, id, options.accountId),
     db.prepare(`UPDATE security_projects SET updated_at = ?
       WHERE id = ? AND EXISTS (SELECT 1 FROM security_organization_members WHERE organization_id = security_projects.organization_id AND account_id = ?) AND EXISTS (
         SELECT 1 FROM security_engagements WHERE id = ? AND request_hash = ?)`)
@@ -256,12 +279,13 @@ export async function createEngagement(options: { accountId: string; key: string
       .bind(options.accountId, options.key).first<EngagementRow>();
     const storedHash = raced && await db.prepare("SELECT request_hash AS requestHash FROM security_engagements WHERE id = ?").bind(raced.id).first<{ requestHash: string }>();
     if (!raced || storedHash?.requestHash !== requestHash) throw new HttpProblem(409, "idempotency_conflict", "This request key was already used for different engagement details.");
-    return { engagement: view(raced), replayed: true };
+    return { engagement: { ...view(raced), accountRole: "lead" }, replayed: true };
   }
-  if (Number(results[1]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(503, "engagement_event_unavailable", "The engagement request could not be recorded with its audit event.");
+  if (Number(results[1]?.meta?.changes ?? 0) !== 1 || Number(results[2]?.meta?.changes ?? 0) !== 1) throw new HttpProblem(503, "engagement_event_unavailable", "The engagement request could not be recorded with its access and audit records.");
   return {
     engagement: {
-      id, projectId, projectName: project.name, ownerAccountId: options.accountId,
+      id, projectId, projectName: project.name, organizationId: project.organizationId, ownerAccountId: options.accountId,
+      accountRole: "lead",
       createdByAccountId: options.accountId, serviceArea, ecosystem, scope,
       status: "requested", authorizationState: "customer_attested",
       authorizationStatement, authorizationAttestedAt: now,
@@ -281,8 +305,12 @@ export async function acceptEngagementQuote(options: { id: string; accountId: st
   if (!projectIdPattern.test(options.id) || !Number.isSafeInteger(options.quoteVersion) || options.quoteVersion < 1 || options.accepted !== true) throw new HttpProblem(422, "validation_failed", "Confirm acceptance of the current quote version.");
   const db = await getDatabase();
   const row = await db.prepare(`${engagementSelect}
-    JOIN security_organization_members m ON m.organization_id = p.organization_id
-    WHERE e.id = ? AND m.account_id = ? LIMIT 1`).bind(options.id, options.accountId).first<EngagementRow>();
+    WHERE e.id = ? AND (
+      EXISTS (SELECT 1 FROM security_organization_members manager
+        WHERE manager.organization_id = p.organization_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+      OR EXISTS (SELECT 1 FROM security_engagement_members lead
+        WHERE lead.engagement_id = e.id AND lead.account_id = ? AND lead.role = 'lead')
+    ) LIMIT 1`).bind(options.id, options.accountId, options.accountId).first<EngagementRow>();
   if (!row) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
   if (row.status === "accepted" && row.quoteVersion === options.quoteVersion && row.acceptedByAccountId === options.accountId) {
     return getCustomerEngagement(options.id, options.accountId);
@@ -293,8 +321,13 @@ export async function acceptEngagementQuote(options: { id: string; accountId: st
     db.prepare(`UPDATE security_engagements
     SET status = 'accepted', accepted_at = ?, accepted_by_account_id = ?, updated_at = ?
     WHERE id = ? AND project_id = ? AND status = 'quoted' AND quote_version = ?
-      AND quote_hash = ? AND quote_expires_at > ? AND accepted_at IS NULL`)
-      .bind(now, options.accountId, now, options.id, row.projectId, row.quoteVersion, row.quoteHash, now),
+      AND quote_hash = ? AND quote_expires_at > ? AND accepted_at IS NULL
+      AND (EXISTS (SELECT 1 FROM security_projects access_project JOIN security_organization_members manager
+          ON manager.organization_id = access_project.organization_id
+          WHERE access_project.id = security_engagements.project_id AND manager.account_id = ? AND manager.role IN ('owner','admin'))
+        OR EXISTS (SELECT 1 FROM security_engagement_members lead
+          WHERE lead.engagement_id = security_engagements.id AND lead.account_id = ? AND lead.role = 'lead'))`)
+      .bind(now, options.accountId, now, options.id, row.projectId, row.quoteVersion, row.quoteHash, now, options.accountId, options.accountId),
     db.prepare(`INSERT INTO security_engagement_events
       (id, engagement_id, event_type, actor_account_hash, detail_json, created_at)
       SELECT ?, ?, 'quote.accepted', ?, ?, ? WHERE EXISTS (
@@ -309,9 +342,8 @@ export async function acceptEngagementQuote(options: { id: string; accountId: st
 export async function getCustomerEngagement(id: string, accountId: string) {
   if (!projectIdPattern.test(id)) throw new HttpProblem(400, "invalid_engagement_id", "The engagement identifier is invalid.");
   const db = await getDatabase();
-  const row = await db.prepare(`${engagementSelect}
-    JOIN security_organization_members m ON m.organization_id = p.organization_id
-    WHERE e.id = ? AND m.account_id = ? LIMIT 1`).bind(id, accountId).first<EngagementRow>();
+  const row = await db.prepare(`${engagementSelectForAccount()}
+    WHERE e.id = ? AND ${engagementReadAccessSql} LIMIT 1`).bind(accountId, accountId, id, accountId, accountId).first<EngagementRow>();
   if (!row) throw new HttpProblem(404, "engagement_not_found", "The private engagement was not found.");
   const events = await db.prepare(`SELECT event_type AS type,
       created_at AS createdAt

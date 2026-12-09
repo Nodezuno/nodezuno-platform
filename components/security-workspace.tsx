@@ -11,9 +11,14 @@ type OrganizationAccess = {
   canManage: boolean;
   actorAccountId: string;
 };
+type EngagementAccess = {
+  engagementId: string;
+  members: { accountId: string; displayName: string; organizationRole: "owner" | "admin" | "member"; engagementRole: "lead" | "contributor" | "viewer" | null; hasAccess: number }[];
+};
 type Quote = { scope: string; exclusions: string; terms: string; deliverables: string[]; schedule: string; amountMinor: number; currency: "USD"; milestones: { label: string; amountMinor: number }[] };
 type Engagement = {
-  id: string; projectId: string; projectName: string; serviceArea: string;
+  id: string; projectId: string; projectName: string; organizationId: string; createdByAccountId: string; serviceArea: string;
+  accountRole: "manager" | "lead" | "contributor" | "viewer" | null;
   ecosystem: string; scope: string; status: string; authorizationState: string;
   authorizationStatement: string; quote: Quote | null; quoteHash: string | null;
   quoteVersion: number; quoteExpiresAt: number | null; acceptedAt: number | null;
@@ -58,6 +63,7 @@ export function SecurityWorkspace({
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [inviteTokens, setInviteTokens] = useState<Record<string, string>>({});
   const [organizationAccess, setOrganizationAccess] = useState<Record<string, OrganizationAccess>>({});
+  const [engagementAccess, setEngagementAccess] = useState<Record<string, EngagementAccess>>({});
 
   async function createOrganization(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,6 +115,47 @@ export function SecurityWorkspace({
       await loadOrganizationAccess(organization);
       setNotice({ error: false, text: method === "PATCH" ? "Organization role updated." : path === "members" ? "Organization access removed." : "Pending invitation revoked." });
     } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "Organization access could not be updated." }); }
+    finally { setBusy(false); }
+  }
+
+  async function loadEngagementAccess(engagement: Engagement) {
+    setBusy(true); setNotice(null);
+    try {
+      const response = await fetch(`/api/v1/engagements/${engagement.id}/members`, { cache: "no-store" });
+      const body = await response.json() as { data?: EngagementAccess; title?: string; detail?: string };
+      if (!response.ok || !body.data) throw new Error(body.title ?? body.detail ?? "Engagement access could not be loaded.");
+      setEngagementAccess((items) => ({ ...items, [engagement.id]: body.data! }));
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "Engagement access could not be loaded." }); }
+    finally { setBusy(false); }
+  }
+
+  async function updateEngagementAccess(event: React.FormEvent<HTMLFormElement>, engagement: Engagement) {
+    event.preventDefault(); setBusy(true); setNotice(null);
+    const form = new FormData(event.currentTarget);
+    const value = { accountId: String(form.get("accountId") ?? ""), role: String(form.get("role") ?? "") };
+    try {
+      const response = await fetch(`/api/v1/engagements/${engagement.id}/members`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value),
+      });
+      const body = await response.json() as { title?: string; detail?: string };
+      if (!response.ok) throw new Error(body.title ?? body.detail ?? "Engagement access could not be updated.");
+      await loadEngagementAccess(engagement);
+      setNotice({ error: false, text: "Engagement access updated." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "Engagement access could not be updated." }); }
+    finally { setBusy(false); }
+  }
+
+  async function revokeEngagementAccess(engagement: Engagement, accountId: string) {
+    setBusy(true); setNotice(null);
+    try {
+      const response = await fetch(`/api/v1/engagements/${engagement.id}/members`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountId }),
+      });
+      const body = await response.json() as { title?: string; detail?: string };
+      if (!response.ok) throw new Error(body.title ?? body.detail ?? "Engagement access could not be revoked.");
+      await loadEngagementAccess(engagement);
+      setNotice({ error: false, text: "Engagement access revoked." });
+    } catch (error) { setNotice({ error: true, text: error instanceof Error ? error.message : "Engagement access could not be revoked." }); }
     finally { setBusy(false); }
   }
 
@@ -228,7 +275,7 @@ export function SecurityWorkspace({
         <div>
           <span className="section-kicker">Engagement platform</span>
           <h2 id="security-workspace-title">Projects and security engagements.</h2>
-          <p>Private workspaces are visible only to the signed-in account owner and Nodezuno administrators. Each engagement records scope, quote acceptance, and the separate authorization review gate.</p>
+          <p>Organization owners and admins can manage the organization. Other members see only engagements they requested or were assigned to. Each engagement records scope, quote acceptance, and the separate authorization review gate.</p>
         </div>
       </div>
       {!available ? <p className="account-partial-warning" role="status">Project workspaces are temporarily unavailable. Existing enquiries and retained records remain available below.</p> : null}
@@ -296,8 +343,23 @@ export function SecurityWorkspace({
             <div><strong>{engagement.projectName}</strong><span>{engagement.serviceArea.replaceAll("_", " ")} · {engagement.ecosystem}</span></div>
             <p><strong>Status:</strong> {engagement.status.replaceAll("_", " ")} · <strong>Authorization:</strong> {engagement.authorizationState.replaceAll("_", " ")}</p>
             <p>{engagement.scope}</p>
+            {organizations.some((organization) => organization.id === engagement.organizationId && (organization.role === "owner" || organization.role === "admin")) ? <section className="customer-finding-list" aria-label={`Access management for ${engagement.projectName}`}>
+              <button className="button button-outline" disabled={busy} onClick={() => void loadEngagementAccess(engagement)} type="button">Manage engagement access</button>
+              {engagementAccess[engagement.id] ? <div>
+                <p>Organization owners and admins always have access. Other members need an assignment. The engagement requester keeps the lead role.</p>
+                <form className="security-workspace-form" onSubmit={(event) => void updateEngagementAccess(event, engagement)}>
+                  <label><span>Organization member</span><select name="accountId" required defaultValue=""><option disabled value="">Choose member</option>{engagementAccess[engagement.id].members.filter((member) => member.organizationRole === "member" && member.accountId !== engagement.createdByAccountId && member.engagementRole !== "lead").map((member) => <option key={member.accountId} value={member.accountId}>{member.displayName}</option>)}</select></label>
+                  <label><span>Engagement role</span><select name="role" defaultValue="contributor"><option value="contributor">Contributor · can upload evidence</option><option value="viewer">Viewer · read only</option></select></label>
+                  <button className="button button-outline" disabled={busy} type="submit">Grant or change access</button>
+                </form>
+                {engagementAccess[engagement.id].members.filter((member) => member.engagementRole).map((member) => <div className="security-engagement-card" key={member.accountId}>
+                  <strong>{member.displayName} · {member.engagementRole}</strong>
+                  {member.engagementRole !== "lead" ? <button className="button button-outline" disabled={busy} onClick={() => void revokeEngagementAccess(engagement, member.accountId)} type="button">Revoke access</button> : null}
+                </div>)}
+              </div> : null}
+            </section> : null}
             {engagement.serviceArea === "incident_response" ? <section className="customer-finding-list" aria-label={`Incident response request timeline for ${engagement.projectName}`}><h4>Incident response request timeline</h4><p>This timeline shows recorded engagement milestones only. It is not a live incident feed or response-time commitment.</p>{engagement.events.length ? <ol>{engagement.events.map((event, index) => <li key={`${event.type}-${event.createdAt}-${index}`}><strong>{incidentTimelineLabels[event.type] ?? "Engagement milestone recorded"}</strong><span> · {new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(event.createdAt))} UTC</span></li>)}</ol> : <p>No request milestones are recorded yet.</p>}</section> : null}
-            <EngagementArtifactPanel engagementId={engagement.id} audience="owner" enabled={["scheduled", "active", "remediation", "retesting"].includes(engagement.status)} />
+            <EngagementArtifactPanel engagementId={engagement.id} audience="owner" canUpload={engagement.accountRole === "manager" || engagement.accountRole === "lead" || engagement.accountRole === "contributor"} enabled={["scheduled", "active", "remediation", "retesting"].includes(engagement.status)} />
             {(findingRecords[engagement.id] ?? []).length > 0 ? <section className="customer-finding-list" aria-label={`Confirmed findings for ${engagement.projectName}`}>
               <h4>Confirmed security findings</h4>
               {(findingRecords[engagement.id] ?? []).map((finding) => <article className="engagement-quote" key={finding.id}>
@@ -306,7 +368,7 @@ export function SecurityWorkspace({
                 {finding.weaknessId ? <p><strong>Weakness reference:</strong> {finding.weaknessId}</p> : null}
                 <p>{finding.summary}</p><p><strong>Impact:</strong> {finding.impact}</p>
                 <p><strong>Recommended remediation:</strong> {finding.recommendation}</p><p><strong>Severity rationale:</strong> {finding.severityRationale}</p>
-                {finding.state === "risk_pending" ? <div className="account-actions"><p>Nodezuno requested a decision on the remaining risk. Your response does not authorize additional testing.</p><button className="button button-solid" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, true)} type="button">Accept documented risk</button><button className="button button-outline" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, false)} type="button">Decline</button></div> : null}
+                {finding.state === "risk_pending" && engagement.accountRole === "manager" ? <div className="account-actions"><p>Nodezuno requested a decision on the remaining risk. Your response does not authorize additional testing.</p><button className="button button-solid" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, true)} type="button">Accept documented risk</button><button className="button button-outline" disabled={busy} onClick={() => void decideRisk(engagement.id, finding, false)} type="button">Decline</button></div> : null}
               </article>)}
             </section> : null}
             {(reportRecords[engagement.id] ?? []).length > 0 ? <section className="customer-finding-list" aria-label={`Approved reports for ${engagement.projectName}`}>
@@ -315,7 +377,7 @@ export function SecurityWorkspace({
                 <h5>{report.title} · version {report.version}</h5>
                 <p>Content SHA-256: <code>{report.contentHash}</code></p>
                 <details><summary>View approved report</summary><pre className="security-report-content">{report.bodyMarkdown}</pre></details>
-                {report.publicationState === "published" ? <><p>This report is public under your consent.</p><a href={`/api/v1/public/reports/${report.id}`} rel="noreferrer" target="_blank">View public report record</a><button className="button button-outline" disabled={busy} onClick={() => void publicationDecision(engagement.id, report.id, true)} type="button">Revoke publication consent</button></> : <button className="button button-outline" disabled={busy} onClick={() => void publicationDecision(engagement.id, report.id)} type="button">Authorize public publication</button>}
+                {report.publicationState === "published" ? <><p>This report is public under your consent.</p><a href={`/api/v1/public/reports/${report.id}`} rel="noreferrer" target="_blank">View public report record</a>{engagement.accountRole === "manager" ? <button className="button button-outline" disabled={busy} onClick={() => void publicationDecision(engagement.id, report.id, true)} type="button">Revoke publication consent</button> : null}</> : engagement.accountRole === "manager" ? <button className="button button-outline" disabled={busy} onClick={() => void publicationDecision(engagement.id, report.id)} type="button">Authorize public publication</button> : null}
               </article>)}
             </section> : null}
             {engagement.quote ? <div className="engagement-quote">
@@ -325,7 +387,7 @@ export function SecurityWorkspace({
               <ul>{engagement.quote.deliverables.map((item) => <li key={item}>{item}</li>)}</ul>
               <p><strong>Schedule:</strong> {engagement.quote.schedule}</p>
               <ul>{engagement.quote!.milestones.map((item) => <li key={item.label}>{item.label}: {engagement.quote!.currency} {(item.amountMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}</li>)}</ul>
-              {engagement.status === "quoted" && engagement.quoteExpiresAt && engagement.quoteExpiresAt > now ? <button className="button button-outline" disabled={busy} onClick={() => void acceptQuote(engagement)} type="button">Accept this quote</button> : null}
+              {engagement.status === "quoted" && engagement.quoteExpiresAt && engagement.quoteExpiresAt > now && (engagement.accountRole === "manager" || engagement.accountRole === "lead") ? <button className="button button-outline" disabled={busy} onClick={() => void acceptQuote(engagement)} type="button">Accept this quote</button> : null}
             </div> : null}
             <small>Request does not authorize or schedule active testing. No secret material should be submitted through this form.</small>
           </article>

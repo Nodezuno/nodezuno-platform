@@ -31,6 +31,10 @@ directory; its key is in macOS Keychain. D1 now records migrations `0000`
 through `0044`, has 64 application tables, and measures 1,335,296 bytes. D1
 Time Travel reports a current bookmark with the seven-day recovery window. The
 latest read-only migration check reports `0044_package_advisory_watchlists.sql`.
+The local application now also contains migration `0045_engagement_access_roles.sql`.
+It has not been applied to production; its backfill, authorization queries, and
+rollback/recovery implications require an isolated rehearsal and a fresh verified
+backup before any future database release.
 
 On December 9, 2026, a fresh Cloudflare API inspection confirmed the zone is
 active on the Free Website plan, the Worker is present without an active
