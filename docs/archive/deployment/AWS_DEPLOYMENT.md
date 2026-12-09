@@ -3,7 +3,7 @@
 Historical reference only. AWS production deployment is disabled and this guide
 does not describe current hosting, pricing, or operating policy.
 
-This is the production deployment guide for the current stage of Nodezuno.
+This document preserves the former AWS production deployment process for historical reference.
 It uses the smallest practical architecture while keeping the controls that
 matter from the first customer: reproducible infrastructure, short-lived
 credentials, immutable releases, private secrets, encrypted storage, verified
@@ -14,7 +14,7 @@ availability. PostgreSQL and multiple application replicas must exist before a
 load balancer or Kubernetes can improve availability.
 
 Create a private release record from
-[PRODUCTION_RELEASE_EVIDENCE.md](PRODUCTION_RELEASE_EVIDENCE.md) before the
+[PRODUCTION_RELEASE_EVIDENCE.md](../evidence/PRODUCTION_RELEASE_EVIDENCE.md) before the
 first infrastructure change. Keep each gate `BLOCKED` until current evidence
 is attached; source code and local health cannot prove an external AWS fact.
 
@@ -319,8 +319,8 @@ Save only endpoint names, chain ID, block numbers, and healthy state.
 
 Ethereum Mainnet stablecoin verification is the only payment implementation.
 
-Follow [UPGRADE_ASSURANCE_COMMERCE.md](UPGRADE_ASSURANCE_COMMERCE.md) and
-[OPERATIONS.md](OPERATIONS.md) for the full payment and reconciliation gates.
+Follow [UPGRADE_ASSURANCE_COMMERCE.md](../product/UPGRADE_ASSURANCE_COMMERCE.md) and
+[OPERATIONS.md](../../OPERATIONS.md) for the full payment and reconciliation gates.
 
 The payment worker refreshes a persisted verifier heartbeat during every pass.
 All configured providers must report Ethereum chain ID 1, fresh latest and
@@ -342,7 +342,7 @@ ambiguous receipts remain blocked. The transaction atomically resolves the
 case, advances the order, writes the immutable confirmation and audits, and
 queues the buyer lifecycle email. The buyer confirmation download is private
 no-store JSON and is not a tax invoice or custody receipt. Follow the exact
-procedure in [OPERATIONS.md](OPERATIONS.md); never use a database edit as a
+procedure in [OPERATIONS.md](../../OPERATIONS.md); never use a database edit as a
 payment operation.
 
 ### Configure secure deliverable storage
@@ -449,7 +449,7 @@ backward-compatible.
 
 Migration `0024` is a contract migration and is supported automatically only
 on a fresh database before the first application is live. An existing
-pre-`0024` installation must follow [MIGRATIONS.md](MIGRATIONS.md). The standard
+pre-`0024` installation must follow [MIGRATIONS.md](../../MIGRATIONS.md). The standard
 deployment path refuses the contract override so it cannot automatically roll
 back old code onto a contracted schema.
 
@@ -658,7 +658,7 @@ Initial targets, which must be confirmed by a restore drill, are:
 - availability: best effort, with no public SLA;
 - restore drill: once per quarter and before a material data-model change.
 
-Follow [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md) for a real restore. Never
+Follow [DISASTER_RECOVERY.md](../../DISASTER_RECOVERY.md) for a real restore. Never
 restore an older database merely because an application image failed. Roll
 back the image digest first.
 
@@ -679,5 +679,5 @@ Use this order:
 8. Consider EKS only when multiple services and a platform owner justify it.
 
 The exact promotion gates and current costs are in
-[AWS_COST_MODEL.md](AWS_COST_MODEL.md). The broader operational design is in
-[AWS_ARCHITECTURE.md](AWS_ARCHITECTURE.md).
+[AWS_COST_MODEL.md](../aws/AWS_COST_MODEL.md). The broader operational design is in
+[AWS_ARCHITECTURE.md](../aws/AWS_ARCHITECTURE.md).

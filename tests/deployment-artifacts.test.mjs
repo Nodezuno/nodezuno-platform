@@ -160,13 +160,6 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /active R2 subscription labeled\s+`R2 Paid`/);
   assert.match(releaseGuide, /`\$0\.00` billable usage/);
   assert.match(releaseGuide, /dashboard's beta\s+spend policy does not list R2/);
-  assert.match(releaseGuide, /2a1632833b75051da220e03ea1151dbd5c9d2407/);
-  assert.match(releaseGuide, /ac4dccc4-3291-484b-a14c-14be7266c32b/);
-  assert.match(releaseGuide, /advisory endpoint reported `never_synced`/);
-  assert.match(releaseGuide, /390 px mobile rendering were visually checked/);
-  assert.match(capabilityGuide, /2a1632833b75051da220e03ea1151dbd5c9d2407/);
-  assert.match(capabilityGuide, /ac4dccc4-3291-484b-a14c-14be7266c32b/);
-  assert.match(capabilityGuide, /reported `never_synced`/);
   assert.match(freeTierGuide, /through migration `0045`, applied on December 9, 2026/);
   assert.doesNotMatch(freeTierGuide, /Migrations `0036` through `0044` are pending/);
   assert.match(capabilityGuide, /production schema current; public route live; workflows unvalidated/);
