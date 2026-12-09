@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 4069)
-Total output lines: 518
-
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
@@ -238,7 +235,16 @@ test("SQLite migration batches roll back as one transaction", async () => {
   }
 });
 
-test("SQLite migration rejects…69 tokens truncated…(), "nodezuno-migration-link-"),
+test("SQLite migration rejects unsafe database paths", async () => {
+  await assert.rejects(
+    migrateSqlite({ pathname: "../nodezuno.sqlite" }),
+    /absolute/,
+  );
+});
+
+test("SQLite migration refuses a symbolic database file", async () => {
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "nodezuno-migration-link-"),
   );
   const target = path.join(directory, "target.sqlite");
   const pathname = path.join(directory, "nodezuno.sqlite");
