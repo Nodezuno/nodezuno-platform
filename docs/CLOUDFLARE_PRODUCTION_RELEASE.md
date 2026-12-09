@@ -69,8 +69,7 @@ status was active before the live HTTPS checks. As a reversible security
 hardening step, Always Use HTTPS is now `on`, minimum TLS is `1.2`, and HSTS
 is enabled for six months with `nosniff`; HSTS is not applied to subdomains or
 preloaded. These settings were read back successfully from Cloudflare. WAF
-remains off. Keep `email_obfuscation` off if the zone is used for Nodezuno
-content; email channels have been removed by owner instruction.
+remains off.
 
 The Cloudflare dashboard billing view checked on December 9 showed the account
 on Workers Free, `nodezuno.com` on Free Plan, an active R2 subscription labeled
@@ -191,7 +190,7 @@ BETTER_AUTH_SECRET
 REVIEW_CAPABILITY_SECRET
 ```
 
-Email and general enquiry channels are unavailable. Authenticated engagement
+General enquiry channels are unavailable. Authenticated engagement
 requests and vulnerability disclosures stay inside the customer workspace.
 Historical records remain in D1 for legal and data-integrity reasons; the
 application does not collect new general enquiry details or send messages.

@@ -137,7 +137,7 @@ function PrivacyDocument() {
           <div>
             <h3>Data collected</h3>
             <p>
-              Email and general enquiry channels are unavailable. Existing
+              No public enquiry channel is provided. Existing
               request records retain the details and consent data provided
               when they were submitted.
             </p>
