@@ -207,7 +207,13 @@ export async function syncThreatIntelligence(db: D1Database, options: {
     await db.prepare(`DELETE FROM security_intelligence_advisories WHERE ghsa_id NOT IN (SELECT ghsa_id FROM security_intelligence_advisories ORDER BY source_updated_at DESC, ghsa_id DESC LIMIT ${MAX_STORED_ADVISORIES})`).run();
     await db.prepare(`UPDATE security_intelligence_sync_runs SET status = 'complete', fetched_count = ?, imported_count = ?, completed_at = ?, failure_code = NULL WHERE run_id = ?`)
       .bind(fetched, advisories.length, Date.now(), runId).run();
-    await pruneSyncRunHistory(db);
+    try {
+      await pruneSyncRunHistory(db);
+    } catch {
+      // History retention is housekeeping. Do not turn a successful source
+      // ingestion into a failed run if pruning old run metadata is unavailable.
+      console.error(JSON.stringify({ event: "threat_intelligence_sync_history_prune_failed", runId }));
+    }
     console.log(JSON.stringify({ event: "threat_intelligence_sync_completed", runId, fetched, imported: advisories.length, scopeVersion: SCOPE_VERSION }));
     return { runId, fetched, imported: advisories.length };
   } catch (error) {
