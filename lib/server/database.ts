@@ -3,7 +3,6 @@ import {
   allValuesAreDistinct,
   isContainerRuntime,
   normalizeApplicationOrigin,
-  parseAdministratorWalletAllowlist,
   normalizedRuntimeSecret,
   runtimeConfigurationSnapshot,
 } from "./runtime-config.ts";
@@ -212,7 +211,6 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
       rateLimitSecret,
       reviewCapabilitySecret,
       secretIsolation,
-      administratorAllowlist,
       accountAuthentication,
       databaseConnection,
       ingressBoundary,
@@ -224,7 +222,6 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
         rateLimitSecret &&
         reviewCapabilitySecret &&
         secretIsolation &&
-        administratorAllowlist &&
         accountAuthentication &&
         databaseConnection &&
         ingressBoundary &&
@@ -243,7 +240,8 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
     localPreview,
     reviewCapabilitySecret,
     deliverablesBucket,
-    administratorWallets,
+    publicIndexing,
+    legalLaunchApproval,
   ] = await Promise.all([
     siteEnvironmentValue("RATE_LIMIT_SECRET"),
     siteEnvironmentValue("BETTER_AUTH_SECRET"),
@@ -251,7 +249,8 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
     siteEnvironmentValue("NODEZUNO_LOCAL_PREVIEW"),
     siteEnvironmentValue("REVIEW_CAPABILITY_SECRET"),
     siteDeliverablesBucket(),
-    siteEnvironmentValue("NODEZUNO_ADMIN_WALLET_ADDRESSES"),
+    siteEnvironmentValue("NODEZUNO_PUBLIC_INDEXING"),
+    siteEnvironmentValue("NODEZUNO_LEGAL_LAUNCH_APPROVED"),
   ]);
   const normalizedRateLimitSecret = normalizedRuntimeSecret(
     typeof rateLimitSecret === "string" ? rateLimitSecret : undefined,
@@ -266,11 +265,6 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
       ? reviewCapabilitySecret
       : undefined,
   );
-  const administratorIdentityReady = parseAdministratorWalletAllowlist(
-    typeof administratorWallets === "string"
-      ? administratorWallets
-      : undefined,
-  ).size > 0;
   const deliverableStorageReady =
     localPreview === "true" || Boolean(deliverablesBucket);
   return Boolean(
@@ -287,8 +281,8 @@ export async function checkRuntimeConfiguration(): Promise<boolean> {
         betterAuthUrl,
         localPreview === "true",
       ) === betterAuthUrl &&
-      administratorIdentityReady &&
       deliverableStorageReady &&
+      (publicIndexing !== "true" || legalLaunchApproval === "true") &&
       stablecoinPayments.ready,
   );
 }
