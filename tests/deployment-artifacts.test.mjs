@@ -70,6 +70,7 @@ test("Cloudflare bindings have one authoritative configuration source", async ()
   assert.equal(wrangler.account_id, "1a0c82cb26323e2fdee1d2eac7b749c4");
   assert.equal(wrangler.workers_dev, false);
   assert.equal(wrangler.preview_urls, false);
+  assert.deepEqual(wrangler.triggers.crons, ["17 4 * * *"]);
   assert.deepEqual(wrangler.routes, [
     { pattern: "nodezuno.com", custom_domain: true },
   ]);
@@ -124,6 +125,9 @@ test("Cloudflare releases require explicit production workflow gates", async () 
   assert.match(releaseScript, /databaseList\.status === 0 && !bootstrap/);
   assert.match(releaseScript, /allowScriptApiAdoption && action !== "bootstrap"/);
   assert.match(releaseScript, /deploy\(config, \{ strict: !allowScriptApiAdoption \}\)/);
+  assert.match(releaseScript, /config\.routes = \[\];/);
+  assert.doesNotMatch(releaseScript, /delete config\.triggers/);
+  assert.match(releaseScript, /without a public route; retain the reviewed bounded intelligence schedule/);
   assert.doesNotMatch(releaseScript, /Cloudflare R2 is unavailable for this account\. Enable R2/);
 });
 
