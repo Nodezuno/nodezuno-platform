@@ -262,7 +262,7 @@ async function main() {
     requireFlag("--confirm-bootstrap", "Bootstrap deploy creates the Worker script without its production domain route. Pass --confirm-bootstrap only after reviewing the release guide.");
   } else {
     requireFlag("--confirm-production", "This publishes code to the production Worker. Pass --confirm-production only after reviewing the release and rollback plan.");
-    requireFlag("--acknowledge-dashboard-config", "Confirm the Worker has the documented wallet-admin, canonical-origin, webhook and privacy configuration, and that CI is green, by passing --acknowledge-dashboard-config.");
+    requireFlag("--acknowledge-dashboard-config", "Confirm the canonical origin and privacy settings, the intentionally empty admin allowlist, disabled payments and indexing, deferred outbound alerts, and green CI before publishing the production domain.");
   }
 
   runLocalReleaseChecks();
