@@ -83,35 +83,11 @@ but no R2 hard cap. Keep uploads disabled until the current account-wide R2
 usage and a reliable spending limit are reviewed. Do not cancel the R2
 subscription without confirming how that would affect the existing bucket.
 
-The guarded no-route bootstrap most recently uploaded main commit
-`c4ae24a5d901e29fb5b9fe86e24337858e04ff9a` as Worker version
-`23effe00-21eb-4544-af08-4a7ed25493d8` at 09:11:54 UTC on December 9, 2026.
-Wrangler reported “No targets deployed.” A post-deployment API check confirmed
-the Worker has no custom domain, route, `workers.dev` hostname, or preview
-hostname, and the zone has no DNS records. This version is uploaded but the
-public website is not reachable. Production Worker Observability ingestion is
-disabled to keep usage within the free-only requirement. The unrelated
-`path-to-moksha` Worker was left unchanged. The R2 bucket remains private and
-empty, in Standard storage, with `r2.dev` access disabled. The three required
-secrets are configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and
-`REVIEW_CAPABILITY_SECRET`). The zone has no DNS records, so the public domain is not externally reachable;
-the TLS certificate status is active, but public TLS has not been validated.
-The `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is
-not configured; administration remains fail-closed. Public indexing and legal
-launch approval remain false, and payments remain disabled.
+The historical no-route bootstrap was replaced by the guarded public release. Main commit `637a5e378a2e15360b5a4e73be89f404788c4243` is active as Worker version `c728b4d1-cf96-4e96-bede-3aa444703a99`, deployed at 2026-12-09 10:29:31 UTC. Cloudflare confirms the `nodezuno.com` custom domain is active. External checks returned 200 for the homepage, `/api/v1/live`, `/api/v1/ready`, `/api/v1/health`, `/api/v1/status`, wallet provider discovery, and session lookup. An unauthenticated `/api/v1/admin/engagements` request returned 401. The homepage and `robots.txt` are noindex; TLS and security headers were observed. This confirms public website availability, not end-to-end authenticated customer workflows or staffing.
 
-Cloudflare preflight passed after migration `0045` and again before the
-no-route bootstrap, verifying source checks, local build and dry-run, account
-resources, bindings, and required secret names. This does not prove dashboard
-launch approval, account-wide billing usage, or external TLS. The owner chose
-to keep administration disabled, public indexing and legal launch approval
-false, payments disabled, and outbound alert delivery deferred until Telegram
-setup is provided. Those settings must remain in force. They do not prevent
-serving the noindex public website; they do mean that administrator actions,
-search indexing, payment collection, Telegram delivery, and customer-response
-monitoring are not operational. Verify the public site and health endpoints
-after any domain release, and do not advertise staffed response or paid service
-availability until the remaining launch and operational gates are satisfied.
+Production Worker Observability ingestion is disabled to keep usage within the free-only requirement. The unrelated `path-to-moksha` Worker was left unchanged. The R2 bucket remains private and empty, in Standard storage, with `r2.dev` access disabled and no public custom domain. The three required secrets are configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and `REVIEW_CAPABILITY_SECRET`). The `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is absent; administration remains fail-closed. Public indexing and legal launch approval remain false, and payments remain disabled. The daily advisory Cron is configured for 04:17 UTC; its first production execution is pending. Telegram alert delivery is deferred pending the owner’s destination and bot token.
+
+Cloudflare preflight passed before deployment, verifying source checks, local build and dry-run, account resources, bindings, and required secret names. The owner chose to keep administration disabled, public indexing and legal launch approval false, payments disabled, and outbound alert delivery deferred until Telegram setup is provided. These settings do not prevent serving the noindex public website; administrator actions, search indexing, payment collection, and Telegram delivery remain unavailable. No external alerting or staffed customer-response monitoring is configured. Do not advertise staffed response or paid service availability until the remaining launch and operational gates are satisfied.
 Do not enable billable services or overages to satisfy any gate.
 
 The released source added migrations `0036_web3_advisory_intelligence.sql`,
@@ -120,9 +96,7 @@ The released source added migrations `0036_web3_advisory_intelligence.sql`,
 `0041_r2_free_tier_operation_budget.sql`, `0042_confidential_security_disclosures.sql`,
 `0043_disclosure_free_tier_storage_budget.sql`, and
 `0044_package_advisory_watchlists.sql`. The isolated upgrade rehearsal passed,
-and production now records all ten migrations through `0045`. Disclosure intake
-remains unavailable until the production application is deployed and all public
-launch gates pass. Migration `0043` reserves
+and production now records all ten migrations through `0045`. Disclosure intake is reachable through the live application, but its authenticated workflow has not been end-to-end validated and it is not a staffed or time-bound response service. Migration `0043` reserves
 no more than 64,000,000 logical bytes for UTF-8 disclosure case text, messages,
 and events, including a fixed metadata allowance per row; it is a content
 budget, not an exact measure of SQLite physical storage.
