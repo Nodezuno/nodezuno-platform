@@ -162,8 +162,8 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /dashboard's beta\s+spend policy does not list R2/);
   assert.match(freeTierGuide, /through migration `0045`, applied on December 9, 2026/);
   assert.doesNotMatch(freeTierGuide, /Migrations `0036` through `0044` are pending/);
-  assert.match(capabilityGuide, /production schema current; public launch and operational validation pending/);
-  assert.match(capabilityGuide, /production schema current; public access pending/);
+  assert.match(capabilityGuide, /production schema current; public route live; workflows unvalidated/);
+  assert.match(capabilityGuide, /production schema current; authenticated workflow validation pending/);
   assert.match(capabilityGuide, /Migration `0045` adds engagement-role isolation and was applied to production D1/);
   assert.match(localConfig, /"database_name": "nodezuno-local"/);
   assert.match(localConfig, /Stable local D1 state identifier\. db:migrate:local always uses --local\./);

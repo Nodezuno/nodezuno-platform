@@ -232,9 +232,7 @@ and viewer assignments and backfills eligible existing organization members.
 The pre-migration production export was restored into isolated SQLite before
 release; migration application, integrity checks, and foreign-key checks
 passed. Production D1 applied migration `0045` on December 9, 2026. The live
-database reported no pending migrations afterward. The Worker still has no
-public route, so production API authorization has not been externally
-validated.
+database reported no pending migrations afterward. The public Worker route is live. Public health and unauthenticated admin denial were externally checked on December 9, 2026; authenticated customer authorization workflows have not been end-to-end validated.
 
 ## Release verification
 

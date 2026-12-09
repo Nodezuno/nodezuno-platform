@@ -15,7 +15,8 @@ Browser
 ```
 
 The Worker, D1, R2, and DNS have independent limits and failure modes. The
-public route remains disabled until the release gates pass.
+public informational route is live; sensitive customer and administrator
+workflows remain gated by authentication, authorization, and operational readiness.
 
 ## Application responsibilities
 
