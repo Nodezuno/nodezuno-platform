@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runner = path.join(repositoryRoot, "security-analysis/run-solidity-review.mjs");
 
-async function runWithMockDocker({ target, root, dockerSource, ecosystem = "solidity", extraEnv = [], args = [] }) {
+async function runWithMockDocker({ target, root, dockerSource, ecosystem = "solidity", extraEnv = [], args = [], runnerArgs = null }) {
   const bin = path.join(root, "bin");
   const log = path.join(root, "docker-args.json");
   await mkdir(bin, { recursive: true });
@@ -45,7 +45,7 @@ process.stdout.write(JSON.stringify({version:"1.188.0",errors:[],results:[{
     ...Object.fromEntries(extraEnv),
   };
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [runner, "--target", target, ...args], {
+    const child = spawn(process.execPath, [runner, ...(runnerArgs ?? ["--target", target, ...args])], {
       cwd: repositoryRoot,
       env: environment,
       stdio: ["ignore", "pipe", "pipe"],
@@ -175,6 +175,28 @@ test("isolated Rust analysis omits source text and labels candidates conservativ
     const dockerArgs = JSON.parse(await readFile(result.log, "utf8"));
     assert.ok(dockerArgs.includes("--network=none"));
     assert.ok(dockerArgs.includes("--read-only"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Rust runner accepts pnpm's separator after its fixed ecosystem argument", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "nodezuno-rust-pnpm-args-"));
+  try {
+    const target = await makeTarget(root);
+    const outputPath = path.join(root, "rust-pnpm-report.json");
+    const result = await runWithMockDocker({
+      target,
+      root,
+      ecosystem: "rust",
+      dockerSource: path.join(root, "staged-rust-source.txt"),
+      runnerArgs: ["--ecosystem", "rust", "--", "--target", target, "--output", outputPath],
+    });
+
+    assert.equal(result.code, 0, result.stderr);
+    const report = JSON.parse(await readFile(outputPath, "utf8"));
+    assert.equal(report.target.ecosystem, "Rust");
+    assert.equal(report.candidates[0].ruleId, "nodezuno.rust.unsafe-block-review");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

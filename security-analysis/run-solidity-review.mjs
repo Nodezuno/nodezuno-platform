@@ -65,7 +65,7 @@ const ecosystems = {
 };
 
 function parseArguments(argv) {
-  if (argv[0] === "--") argv = argv.slice(1);
+  argv = argv.filter((argument) => argument !== "--");
   const options = { target: null, output: null, ecosystem: "solidity", timeoutSeconds: 240 };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
