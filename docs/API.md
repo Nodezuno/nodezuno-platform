@@ -1,73 +1,1 @@
-# Nodezuno website API
-
-This is the first-party API used by the Nodezuno website, private account
-workspace, and restricted administration interface. It is not a public API
-product. There is no public OpenAPI route.
-
-## Public website routes
-
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/api/v1/live` | Process liveness |
-| GET | `/api/v1/ready` | Deployment configuration and dependency readiness |
-| GET | `/api/v1/health` | Health summary |
-| GET | `/api/v1/status` | Website service status and incidents |
-| GET | `/api/v1/chains` | Legacy catalog endpoint; not evidence of validated expertise or network infrastructure |
-| GET | `/api/v1/auth/providers` | Auth methods enabled by deployment configuration |
-| GET | `/api/v1/auth/session` | Current first-party account session |
-| GET | `/api/v1/abuse-challenge` | Short-lived form-abuse challenge |
-| GET | `/api/v1/watchlists` | List authenticated customer's private reference identifiers |
-| POST | `/api/v1/watchlists` | Save a public identifier to the authenticated customer's private watchlist |
-| DELETE | `/api/v1/watchlists/{id}` | Remove an owner-scoped private watchlist entry |
-| POST | `/api/v1/review-orders` | Retired legacy endpoint; returns `410 Gone` |
-| POST | `/api/v1/account/export` | Export the authenticated account's data |
-
-Better Auth handles account and session operations under `/api/auth/*`.
-Only EVM-wallet and Solana-wallet authentication are enabled.
-
-## Private customer portal
-
-| Method | Route | Boundary |
-| --- | --- | --- |
-| POST | `/api/v1/review-orders/{id}/access` | Exchange the order's private access credential |
-| GET | `/api/v1/review-orders/{id}` | Read that order using its authorized capability |
-| POST | `/api/v1/review-orders/{id}/payment-intents` | Retired legacy endpoint; returns `410 Gone` |
-| POST | `/api/v1/review-orders/{id}/payment-intents/{intentId}/claims` | Submit a transaction hash and required Telegram username |
-| GET | `/api/v1/review-orders/{id}/payment-confirmations/{confirmationId}` | Download an authorized payment confirmation |
-| GET | `/api/v1/review-orders/{id}/deliverables/{deliverableId}/download` | Stream an authorized private deliverable |
-
-Historical payment claims and confirmations remain available through
-authorized record access. The retired order flow cannot create new payment
-instructions. Existing signed agreements and payment evidence remain governed
-by their original records.
-
-## Restricted administration
-
-All `/api/v1/admin/*` routes require an authenticated wallet listed in
-`NODEZUNO_ADMIN_WALLET_ADDRESSES`. The endpoints support
-historical engagement and enquiry queues, payment reconciliation for existing
-records, status and chain-catalog administration, deliverable upload and
-finalization, and bounded database maintenance. Administrative controls are
-not public customer APIs.
-
-## Request and security expectations
-
-- Use the canonical HTTPS origin in production.
-- Mutating browser requests are subject to the route's origin, session,
-  challenge, idempotency, rate-limit, and authorization controls.
-- Do not place credentials, private source, seed phrases, signing keys, or
-  confidential customer artifacts in public forms.
-- Keep order-access links private. Do not put them in issue trackers, public
-  chat, or analytics.
-- Store no customer secret in client-side configuration or request URLs.
-- Responses and error shapes are defined by the individual route. Clients
-  should handle non-2xx responses without assuming a particular provider error
-  message.
-
-## Source boundary
-
-Routes live in `app/api/v1/`; Better Auth handlers live in
-`app/api/auth/`; shared request and identity logic lives in `lib/` and
-`lib/server/`. Retired RPC, gRPC, node, explorer, and developer-workspace
-routes have been removed. Historical D1 migrations are retained unchanged;
-they are not an active API contract.
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×~vN‹Z–‹­¦ëeŠw¬ÔŒ9½‘•éÕ¹¼İ•‰Í¥Ñ”A$()Q¡¥Ì¥ÌÑ¡”™¥ÉÍĞµÁ…ÉÑäA$ÕÍ•‰äÑ¡”9½‘•éÕ¹¼İ•‰Í¥Ñ”°ÁÉ¥Ù…Ñ”…½Õ¹Ğ)İ½É­ÍÁ…”°…¹É•ÍÑÉ¥Ñ•…‘µ¥¹¥ÍÑÉ…Ñ¥½¸¥¹Ñ•É™…”¸%Ğ¥Ì¹½Ğ„ÁÕ‰±¥ŒA$)ÁÉ½‘ÕĞ¸Q¡•É”¥Ì¹¼ÁÕ‰±¥Œ=Á•¹A$É½ÕÑ”¸((ŒŒAÕ‰±¥Œİ•‰Í¥Ñ”É½ÕÑ•Ì()ğ5•Ñ¡½ğI½ÕÑ”ğAÕÉÁ½Í”ğ)ğ€´´´ğ€´´´ğ€´´´ğ)ğPğ€½…Á¤½ØÄ½±¥Ù•€ğAÉ½•ÍÌ±¥Ù•¹•ÍÌğ)ğPğ€½…Á¤½ØÄ½É•…‘å€ğAÕ‰±¥Œİ•‰Í¥Ñ”½¹™¥ÕÉ…Ñ¥½¸…¹‘…Ñ…‰…Í”É•…‘¥¹•ÍÌì½ÁÑ¥½¹…°…‘µ¥¹¥ÍÑÉ…Ñ½È…•ÍÌ…¹Á…åµ•¹Ğ½±±•Ñ¥½¸µ…äÉ•µ…¥¸‘¥Í…‰±•ğ)ğPğ€½…Á¤½ØÄ½¡•…±Ñ¡€ğAÕ‰±¥Œ…ÁÁ±¥…Ñ¥½¸¡•…±Ñ ÍÕµµ…ÉäìÑ¡¥Ì‘½•Ì¹½Ğ±…¥´½ÁÑ¥½¹…°…‘µ¥¹¥ÍÑÉ…Ñ½È½ÈÁ…åµ•¹Ğ…Á…‰¥±¥Ñ¥•Ì…É”•¹…‰±•ğ)ğPğ€½…Á¤½ØÄ½ÍÑ…ÑÕÍ€ğ]•‰Í¥Ñ”Í•ÉÙ¥”ÍÑ…ÑÕÌ…¹¥¹¥‘•¹ÑÌğ)ğPğ€½…Á¤½ØÄ½¡…¥¹Í€ğ1•…ä…Ñ…±½œ•¹‘Á½¥¹Ğì¹½Ğ•Ù¥‘•¹”½˜Ù…±¥‘…Ñ••áÁ•ÉÑ¥Í”½È¹•Ñİ½É¬¥¹™É…ÍÑÉÕÑÕÉ”ğ)ğPğ€½…Á¤½ØÄ½…ÕÑ ½ÁÉ½Ù¥‘•ÉÍ€ğÕÑ µ•Ñ¡½‘Ì•¹…‰±•‰ä‘•Á±½åµ•¹Ğ½¹™¥ÕÉ…Ñ¥½¸ğ)ğPğ€½…Á¤½ØÄ½…ÕÑ ½Í•ÍÍ¥½¹€ğÕÉÉ•¹Ğ™¥ÉÍĞµÁ…ÉÑä…½Õ¹ĞÍ•ÍÍ¥½¸ğ)ğPğ€½…Á¤½ØÄ½…‰ÕÍ”µ¡…±±•¹•€ğM¡½ÉĞµ±¥Ù•™½É´µ…‰ÕÍ”¡…±±•¹”ğ)ğPğ€½…Á¤½ØÄ½İ…Ñ¡±¥ÍÑÍ€ğ1¥ÍĞ…ÕÑ¡•¹Ñ¥…Ñ•ÕÍÑ½µ•ÈÌÁÉ¥Ù…Ñ”É•™•É•¹”¥‘•¹Ñ¥™¥•ÉÌğ)ğA=MPğ€½…Á¤½ØÄ½İ…Ñ¡±¥ÍÑÍ€ğM…Ù”„ÁÕ‰±¥Œ¥‘•¹Ñ¥™¥•ÈÑ¼Ñ¡”…ÕÑ¡•¹Ñ¥…Ñ•ÕÍÑ½µ•ÈÌÁÉ¥Ù…Ñ”İ…Ñ¡±¥ÍĞğ)ğ1Qğ€½…Á¤½ØÄ½İ…Ñ¡±¥ÍÑÌ½í¥‘õ€ğI•µ½Ù”…¸½İ¹•ÈµÍ½Á•ÁÉ¥Ù…Ñ”İ…Ñ¡±¥ÍĞ•¹ÑÉäğ)ğA=MPğ€½…Á¤½ØÄ½É•Ù¥•Üµ½É‘•ÉÍ€ğI•Ñ¥É•±•…ä•¹‘Á½¥¹ĞìÉ•ÑÕÉ¹Ì€ĞÄÀ½¹•€ğ)ğA=MPğ€½…Á¤½ØÄ½…½Õ¹Ğ½•áÁ½ÉÑ€ğáÁ½ÉĞÑ¡”…ÕÑ¡•¹Ñ¥…Ñ•…½Õ¹ĞÌ‘…Ñ„ğ()	•ÑÑ•Èƒ~v¶‰ËkºwµçX[™^[Y[]šY[˜ÙH™[XZ[ˆÛİ™\›™Y˜HZ\ˆÜšYÚ[˜[™XÛÜ™Ë‚‚ˆÈÈ™\İšXİYYZ[š\İ˜][Û‚‚[Ø\KİŒKØYZ[‹Ê˜›İ]\È™\]Z\™H[ˆ]][XØ]YØ[]\İY[‚˜“ÑV•S“×ĞQRS—ÕĞSUĞQ‘TÔÑTØˆH[™Ú[Èİ\Üš\İÜšXØ[[™ØYÙ[Y[[™[œ]Z\H]Y]Y\Ë^[Y[™XÛÛ˜Ú[X][Ûˆ›Üˆ^\İ[™Âœ™XÛÜ™Ëİ]\È[™ÚZ[‹XØ][ÙÈYZ[š\İ˜][Û‹[]™\˜X›H\ØY[™™š[˜[^˜][Û‹[™›İ[™Y]X˜\ÙHXZ[[˜[˜ÙKˆYZ[š\İ˜]]™HÛÛ›ÛÈ\™B››İX›XÈİ\İÛY\ˆT\Ë‚‚ˆÈÈ™\]Y\İ[™ÙXİ\š]H^Xİ][ÛœÂ‚‹H\ÙHHØ[›ÛšXØ[ÈÜšYÚ[ˆ[ˆ›ÙXİ[Û‹‚‹H]]][™Èœ›İÜÙ\ˆ™\]Y\İÈ\™HİXš™XİÈH›İ]IÜÈÜšYÚ[‹Ù\ÜÚ[Û‹ˆÚ[[™ÙKY[\İ[˜ŞK˜]K[[Z][™]]Üš^˜][ÛˆÛÛ›ÛË‚‹HÈ›İXÙHÜ™Y[X[Ëš]˜]HÛİ\˜ÙKÙYY˜\Ù\ËÚYÛš[™ÈÙ^\ËÜ‚ˆÛÛ™šY[X[İ\İÛY\ˆ\Y˜XİÈ[ˆX›XÈ›Ü›\Ë‚‹HÙY\Ü™\‹XXØÙ\ÜÈ[šÜÈš]˜]KˆÈ›İ][H[ˆ\ÜİYH˜XÚÙ\œËX›XÂˆÚ]Üˆ[˜[]XÜË‚‹HİÜ™H›Èİ\İÛY\ˆÙXÜ™][ˆÛY[\ÚYHÛÛ™šYİ\˜][ÛˆÜˆ™\]Y\İT“Ë‚‹H™\ÜÛœÙ\È[™\œ›ÜˆÚ\\È\™HYš[™YHH[™]šYX[›İ]KˆÛY[ÂˆÚİ[[™H›Û‹L™\ÜÛœÙ\ÈÚ]İ]\Üİ[Z[™ÈH\Xİ[\ˆ›İšY\ˆ\œ›Ü‚ˆY\ÜØYÙK‚‚ˆÈÈÛİ\˜ÙH›İ[™\B‚”›İ]\È]™H[ˆ\Ø\KİŒKØÈ™]\ˆ]][™\œÈ]™H[‚˜\Ø\KØ]]ØÈÚ\™Y™\]Y\İ[™Y[]HÙÚXÈ]™\È[ˆX‹Ø[™˜X‹ÜÙ\™\‹Øˆ™]\™Y”ËÔ”Ë›ÙK^Ü™\‹[™]™[Ü\‹]ÛÜšÜÜXÙBœ›İ]\È]™H™Y[ˆ™[[İ™Yˆ\İÜšXØ[HZYÜ˜][ÛœÈ\™H™]Z[™Y[˜Ú[™ÙYÂ^H\™H›İ[ˆXİ]™HTHÛÛ˜Xİ‚
