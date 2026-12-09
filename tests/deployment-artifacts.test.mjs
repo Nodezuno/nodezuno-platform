@@ -145,7 +145,7 @@ test("Cloudflare release evidence matches the verified production D1 and plan", 
   assert.match(releaseGuide, /5,000 Class A and 50,000 Class B operations/);
   assert.match(
     releaseGuide,
-    /D1 now records migrations `0000`\s+through `0044`, has 64 application tables, and measures 1,335,296 bytes/,
+    /D1 then recorded migrations `0000`\s+through `0044`, had 64 application tables, and measured 1,335,296 bytes/,
   );
   assert.match(releaseGuide, /Email and general enquiry channels are unavailable/);
   assert.match(releaseGuide, /seven-day\s+recovery window/);

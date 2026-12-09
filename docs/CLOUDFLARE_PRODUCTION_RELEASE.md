@@ -117,7 +117,7 @@ The released source added migrations `0036_web3_advisory_intelligence.sql`,
 `0041_r2_free_tier_operation_budget.sql`, `0042_confidential_security_disclosures.sql`,
 `0043_disclosure_free_tier_storage_budget.sql`, and
 `0044_package_advisory_watchlists.sql`. The isolated upgrade rehearsal passed,
-and production now records all nine migrations through `0044`. Disclosure intake
+and production now records all ten migrations through `0045`. Disclosure intake
 remains unavailable until the production application is deployed and all public
 launch gates pass. Migration `0043` reserves
 no more than 64,000,000 logical bytes for UTF-8 disclosure case text, messages,
