@@ -108,7 +108,7 @@ test("pointer effects honor motion, input, and high-contrast preferences", async
   );
   assert.match(
     styles,
-    /@media \(hover: none\), \(pointer: coarse\)[\s\S]+?\.console-notice button \{[\s\S]+?width: 44px;[\s\S]+?height: 44px;/,
+    /@media \(max-width: 1050px\)[\s\S]+?\.mobile-disclosure-trigger,[\s\S]+?min-height: 58px;/,
   );
   assert.match(
     styles,
