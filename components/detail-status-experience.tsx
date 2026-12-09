@@ -88,7 +88,7 @@ export function StatusExperience() {
       <div className="module-head">
         <div>
           <span className="section-kicker">Current service health</span>
-          <h2 id="service-status-title">Public website and enquiry availability.</h2>
+          <h2 id="service-status-title">Public website availability.</h2>
         </div>
         <div className="preview-badge" role="status">
           {loadState === "loading"

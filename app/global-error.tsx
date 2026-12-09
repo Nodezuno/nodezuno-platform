@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function GlobalError({
   reset,
 }: {
@@ -14,8 +16,8 @@ export default function GlobalError({
             <span className="section-kicker">Contained application failure</span>
             <h1>Nodezuno could not render this request.</h1>
             <p>
-              Retry once. If the problem persists, use the public health
-              endpoint or contact support with the time of the failure.
+              Try again. If the problem persists, check the{" "}
+              <Link href="/status">public service status</Link> and retry later.
             </p>
             <button className="button button-solid" onClick={reset} type="button">
               Retry application
