@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 5594)
+Total output lines: 350
+
 # Cloudflare production release gates
 
 This is the release checklist for the Cloudflare Worker, D1, and private R2
@@ -84,6 +87,8 @@ subscription without confirming how that would affect the existing bucket.
 
 The historical no-route bootstrap was replaced by the guarded public release. Main commit `637a5e378a2e15360b5a4e73be89f404788c4243` is active as Worker version `c728b4d1-cf96-4e96-bede-3aa444703a99`, deployed at 2026-12-09 10:29:31 UTC. Cloudflare confirms the `nodezuno.com` custom domain is active. External checks returned 200 for the homepage, `/api/v1/live`, `/api/v1/ready`, `/api/v1/health`, `/api/v1/status`, wallet provider discovery, and session lookup. An unauthenticated `/api/v1/admin/engagements` request returned 401. The homepage and `robots.txt` are noindex; TLS and security headers were observed. This confirms public website availability, not end-to-end authenticated customer workflows or staffing.
 
+The next verified release, main commit `130938d936be65f7eae3a84231b65bcda8abe43a`, is active as Worker version `3322bdf7-a162-428f-88da-eccfe724a2b4` at 100%, deployed on December 9, 2026 at 12:22:51 UTC. PR #53's security and release workflows passed. The manual Cloudflare workflow also passed its source checks, dependency audit, full tests, and artifact verification, but its GitHub Actions token could not read the R2 bucket inventory; that workflow made no deployment. A repository-scoped `CLOUDFLARE_ACCOUNT_ID` variable allowed the account guard to pass; the same value is now also scoped to the `production` environment. The R2 permission failure remains. The exact merged commit then passed `pnpm run deploy:cloudflare -- --confirm-production --acknowledge-dashboard-config` and the documented read-only local Cloudflare preflight using the authenticated Wrangler session. Public checks after deployment returned 200 for `/`, `/api/v1/live`, `/api/v1/ready`, `/api/v1/health`, and `/api/v1/auth/providers`; the homepage remained noindex and contained the Request an Audit action with no email copy. HTTP redirects to HTTPS, and TLS plus security headers were observed. This still does not validate wallet signing, authenticated customer workflows, or staffed services.
+
 Production Worker Observability ingestion is disabled to keep usage within the free-only requirement. The unrelated `path-to-moksha` Worker was left unchanged. The R2 bucket remains private and empty, in Standard storage, with `r2.dev` access disabled and no public custom domain. The three required secrets are configured (`BETTER_AUTH_SECRET`, `RATE_LIMIT_SECRET`, and `REVIEW_CAPABILITY_SECRET`). The `NODEZUNO_ADMIN_WALLET_ADDRESSES` allowlist is absent; administration remains fail-closed. Public indexing and legal launch approval remain false, and payments remain disabled. The daily advisory Cron is configured for 04:17 UTC; its first production execution is pending. Telegram alert delivery is deferred pending the owner’s destination and bot token.
 
 Cloudflare preflight passed before deployment, verifying source checks, local build and dry-run, account resources, bindings, and required secret names. The owner chose to keep administration disabled, public indexing and legal launch approval false, payments disabled, and outbound alert delivery deferred until Telegram setup is provided. Those settings must remain in force. They do not prevent serving the noindex public website; administrator actions, search indexing, payment collection, and Telegram delivery remain unavailable. No external alerting or staffed customer-response monitoring is configured. Do not advertise staffed response or paid service availability until the remaining launch and operational gates are satisfied.
@@ -102,59 +107,7 @@ budget, not an exact measure of SQLite physical storage.
 Migration `0044` permits npm package watchlist subscriptions while preserving
 existing private reference entries.
 For any future migration, review the exact SQL bytes and create a new
-encrypted pre-migration export outside the repository before applying it.
-
-```sh
-pnpm run preflight:cloudflare
-```
-
-## Current safe defaults
-
-The production Wrangler profile is configured for the `nodezuno.com` custom
-domain only. The public `workers.dev` and preview URLs are disabled. Public
-search indexing and crypto checkout are disabled. Payment instructions remain
-unavailable until the owner explicitly approves the launch gate and changes
-payment mode to `manual_ethereum`. The application requires both settings.
-Automatic Ethereum payment verification remains off.
-
-Free tiers are a hard requirement for this deployment. Do not enable Workers
-Paid, pay-as-you-go overages, paid add-ons, paid external APIs, or paid
-compute/storage services. If an included allowance is exhausted or is at risk,
-reduce traffic or disable the affected feature and preserve data; do not upgrade
-or accept billable overage. The Cloudflare Free website plan is confirmed for
-`nodezuno.com`. Workers Free allows 100,000 requests per day, 10 ms CPU per
-HTTP request and Cron invocation, and 50 D1 queries per Worker invocation.
-Dynamic rendering and authentication may exceed the CPU ceiling and must fail
-closed within this limit. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
-
-## 1. Release source
-
-Release one reviewed commit. Do not deploy the current uncommitted working
-tree. Keep secrets, `.dev.vars`, local databases, generated build output, and
-customer data out of source archives.
-
-```sh
-git status --short
-git diff --check
-git rev-parse --verify HEAD
-pnpm run release:source:verify
-pnpm install --frozen-lockfile
-pnpm audit --prod --audit-level=moderate
-pnpm run lint
-pnpm exec tsc --noEmit --incremental false
-pnpm run db:migrate:local
-pnpm test
-pnpm run verify:cloudflare-artifact
-pnpm exec wrangler deploy --dry-run --config dist/server/wrangler.json
-```
-
-The manual GitHub Cloudflare release workflow runs source verification, a
-frozen dependency install, a production dependency audit, the automated test
-suite, and artifact verification before it accepts a separately confirmed
-bootstrap or production deployment. The guarded release scripts then perform
-linting, type checking, build, secret scan, Wrangler dry-run, and remote
-preflight. The workflow does not apply D1 migrations, create backups, or
-configure Worker secrets. Treat a failed step as a release blocker. A dry-run
+encrypted pre-migration exp…594 tokens truncated…er. A dry-run
 does not contact production D1/R2 or deploy code.
 
 ## 2. Cloudflare account and bindings
