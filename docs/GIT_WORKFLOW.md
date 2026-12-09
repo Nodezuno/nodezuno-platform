@@ -85,13 +85,26 @@ workflow on `main`; pushing code or merging a pull request does not deploy it.
 The workflow has separate confirmations for no-route bootstrap and production
 publication, and uses the guarded Cloudflare release scripts.
 
-Before enabling it, configure the GitHub `production` environment with required
-reviewers and restrict deployment branches to `main`. Add the account-scoped
-`CLOUDFLARE_API_TOKEN` as an environment secret and the verified
-`CLOUDFLARE_ACCOUNT_ID` as an environment variable. Scope the token to the
-Nodezuno Cloudflare account with only the Workers scripts/routes, D1, R2 read,
-and zone permissions required by Wrangler preflight and deployment. Keep the
-Worker application secrets in Cloudflare, never in GitHub Actions.
+The GitHub `production` environment restricts deployment branches to `main`
+and stores `CLOUDFLARE_ACCOUNT_ID` as an environment-scoped variable. The
+environment has no required reviewers configured, and no independent required
+reviewer is configured; do not describe this as a
+two-person approval gate. Store `CLOUDFLARE_API_TOKEN` as a production
+environment secret, scoped to the Nodezuno Cloudflare account and limited to
+the Workers scripts/routes, D1, R2 read, and zone permissions required by
+Wrangler preflight and deployment. Cloudflare's `Workers R2 Storage Read`
+permission allows listing all account buckets, viewing bucket configuration,
+and reading/listing objects; it does not allow writes or deletes. Keep the
+Worker application secrets in Cloudflare, never in GitHub Actions. Recheck the
+token's effective permissions before the next GitHub Actions production
+release. On December 9, the initial CI token could not read the R2 inventory;
+the replacement token passed that check, then the workflow stopped at D1
+inventory without deploying. The replacement now has D1 Read, which is
+read-only, but its route-write scope does not include `nodezuno.com`. PR #54
+changes the migration gate to query the existing ledger without creating it;
+merge that change and validate a `nodezuno.com`-scoped route permission before
+claiming CI production deployment readiness. See Cloudflare's [R2 token
+permission definitions](https://developers.cloudflare.com/r2/api/tokens/).
 
 The bootstrap operation creates a Worker with no public route and retains only
 the reviewed daily advisory-feed Cron Trigger. This bounded job reads GitHub's
