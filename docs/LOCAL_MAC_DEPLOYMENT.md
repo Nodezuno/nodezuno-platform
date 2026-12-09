@@ -1,7 +1,7 @@
 # Native macOS single-host deployment
 
 This profile runs Nodezuno as a real long-lived service on one Mac. It models
-the low-cost first AWS topology: one application host, one persistent disk,
+a local single-user rehearsal environment: one application process, one local database,
 one supervised web process, and separately supervised bounded background
 workers. It does not use Docker, Cloudflare Pages, or an ephemeral
 development server.
@@ -9,7 +9,7 @@ development server.
 The profile is appropriate for local integration and private operator
 rehearsal. It is not a public production launch by itself. The generated origin
 is loopback HTTP, there is no TLS load balancer, and one SQLite process cannot
-be scaled horizontally. The AWS mapping later in this document identifies the
+be scaled horizontally. Production runs on Cloudflare as described in the
 production replacements.
 
 ## What the installer creates
@@ -257,34 +257,18 @@ place. Record the backup manifest hash and health results in the incident log.
 Local backups on the same disk do not protect against disk loss. Copy verified
 backup and manifest pairs to a separately controlled encrypted destination.
 
-## AWS mapping
+## Production boundary
 
-| This Mac profile | One-host AWS equivalent | Production responsibility |
-| --- | --- | --- |
-| Mac login user | Dedicated unprivileged EC2 service user | Deny interactive access except audited operations |
-| web LaunchAgent plus one-minute payment worker LaunchAgent | web systemd service plus one-minute payment timer | Restart policy, boot start, exclusive one-shot workers, deployment health gate |
-| `127.0.0.1:3000` | Private application listener | Never expose the raw Next.js port publicly |
-| Local browser | Existing Caddy edge on the same EC2 host | HTTPS certificate, canonical host, forwarded header policy |
-| `Application Support/Nodezuno/data` | Encrypted EBS volume mounted at `/var/lib/nodezuno` | Capacity alarms, snapshots, tested restore |
-| Owner-only environment file | AWS Secrets Manager or SSM Parameter Store | KMS policy, rotation, access audit |
-| `logs/` | CloudWatch Logs | Retention, redaction, alerts, incident queries |
-| `health.sh` | Caddy readiness checks and external monitor | Probe `/api/v1/live`, `/ready`, and `/health` |
-| Versioned `releases/` | Immutable CI artifact or image | Signed build provenance and rollback catalog |
-| Verified SQLite backup | Encrypted S3 backup plus EBS snapshot | Object lock, lifecycle policy, restore rehearsal |
-| macOS firewall | Security groups, NACLs, and host firewall | Minimum ingress and only required payment-verification egress |
-
-The first low-cost AWS deployment may use the same SQLite single-instance
-shape on encrypted EBS, but it must keep exactly one writer. Move the database
-to a managed multi-instance design before autoscaling the web tier. The
-existing AWS bundle uses Caddy on the same host, avoiding a separate paid load
-balancer for the initial deployment. Configure HTTPS, Secrets Manager,
-CloudWatch, alarms, off-host backups, and named incident owners before public
-self-service traffic.
+This local Mac profile is for development and isolated operational rehearsal.
+It is not a production hosting alternative. Production releases use Cloudflare
+Workers, D1, and private R2 through the reviewed GitHub workflow. Local backups
+on the same disk do not protect against disk loss, and local health checks do
+not prove production recovery.
 
 ## Operational limits
 
-- launchd user agents start after that user logs in. A public server must use a
-  boot-level service manager such as systemd or ECS instead.
+- launchd user agents start after that user logs in; this profile is not a
+  public production server.
 - This profile has brief deployment downtime while migrations and the release
   switch occur.
 - SQLite provides durable single-host state, not multi-host consensus.

@@ -7,7 +7,7 @@ Assign named people for these roles in a private operations record:
 | Role | Responsibility |
 | --- | --- |
 | Incident commander | Severity, decisions, timeline, and closure |
-| Operations owner | AWS, deployment, logs, alarms, and recovery |
+| Operations owner | Cloudflare deployment, logs, provider controls, and recovery coordination |
 | Data steward | Backup and deliverable-version selection, restore approval, privacy impact |
 | Security reviewer | Containment, credentials, evidence, and disclosure |
 | Communications owner | Customer, partner, legal, and public updates |
@@ -47,15 +47,15 @@ Use the smallest reversible action that removes active risk:
 
 1. revoke a compromised customer account session or review-order capability;
 2. disable an affected authentication provider;
-3. roll back to the last healthy immutable image;
+3. roll back to the last known good Cloudflare Worker release;
 4. rotate one exposed secret and redeploy;
 5. disable new payment instructions and stop the payment worker when Ethereum
    evidence, reconciliation, or receipt integrity is in question;
-6. restrict public DNS or security-group ingress;
-7. stop the application while preserving the database;
-8. stop deliverable uploads and downloads by removing runtime access without
-   deleting the bucket, object versions, or KMS key;
-9. isolate or replace the host;
+6. restrict the affected Cloudflare route or hostname;
+7. disable the affected Worker route while preserving D1 data;
+8. keep file uploads and downloads disabled while preserving R2 objects and
+   metadata;
+9. restrict access to affected account resources;
 10. restore data only for confirmed corruption or destructive change.
 
 Do not delete containers, logs, database files, or cloud resources during
@@ -95,8 +95,9 @@ minimum required data and preserve a hash for each exported artifact.
 
 ## Recovery and communications
 
-Follow [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md) for image, host, volume, or
-database recovery. Confirm the safety condition before restoring traffic.
+Follow [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md) for Worker rollback and
+controlled D1 or R2 recovery coordination. Confirm the safety condition before
+restoring traffic.
 
 Customer communications must state known impact, affected period, current
 status, customer action, and next update time. Do not speculate, understate, or

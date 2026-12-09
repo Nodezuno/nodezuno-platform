@@ -232,8 +232,9 @@ Run one processing pass manually:
 pnpm run payments:process
 ```
 
-The local installer supplies a LaunchAgent. The AWS compose profiles supply a
-separate payment-worker service. Each execution refreshes the verifier
+The local installer supplies a LaunchAgent for isolated rehearsal. The
+production Cloudflare profile schedules its verifier through the reviewed
+Worker release configuration. Each execution refreshes the verifier
 heartbeat, selects at most 25 due claims, processes at most three concurrently,
 has a 120-second pass budget, and uses database leases so overlapping
 invocations cannot normally process the same claim at the same time.

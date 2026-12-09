@@ -174,8 +174,8 @@ test("active release docs and deployment samples use current company policy", as
     await Promise.all([
       source("docs/payments/STATE_MACHINE.md"),
       source("docs/CONTAINER_DEPLOYMENT.md"),
-      source("docs/AWS_ARCHITECTURE.md"),
-      source("docs/AWS_COST_MODEL.md"),
+      source("docs/archive/aws/AWS_ARCHITECTURE.md"),
+      source("docs/archive/aws/AWS_COST_MODEL.md"),
       source("CHANGELOG.md"),
       source("deploy/aws/terraform/bootstrap/terraform.tfvars.example"),
       Promise.all([
@@ -188,7 +188,7 @@ test("active release docs and deployment samples use current company policy", as
   assert.doesNotMatch(paymentState, /UPGRADE_ASSURANCE_COMMERCE|UPGRADE_ASSURANCE\.md/);
   assert.match(paymentState, /historical compatibility documentation only/);
   assert.match(paymentState, /New legacy fixed-price order\s+creation/);
-  assert.match(containerGuide, /canonical production profile/);
+  assert.match(containerGuide, /only production hosting profile/);
   assert.match(awsArchitecture, /not the canonical production plan/);
   assert.match(awsCost, /not a current Nodezuno/);
   assert.match(changelog, /Web3 cybersecurity direction/);
@@ -607,8 +607,8 @@ test("direct Ethereum payment deployment is disabled by default and legally gate
   );
 });
 
-test("AWS production deployment is immutable, secret-isolated, and recoverable", async () => {
-  const [compose, edge, deployment, activator, firewall, compute, stage, userData, identity, release] = await Promise.all([
+test("archived AWS deployment templates retain isolated safeguards", async () => {
+  const [compose, edge, deployment, activator, firewall, compute, stage, userData, identity] = await Promise.all([
     source("deploy/aws/compose.ec2.yaml"),
     source("deploy/aws/Caddy.ec2.conf"),
     source("deploy/aws/scripts/nodezuno-deploy.sh"),
@@ -618,9 +618,10 @@ test("AWS production deployment is immutable, secret-isolated, and recoverable",
     source("deploy/aws/terraform/bootstrap/templates/stage-host-bundle.sh.tftpl"),
     source("deploy/aws/terraform/bootstrap/templates/user-data.sh.tftpl"),
     source("deploy/aws/terraform/bootstrap/iam.tf"),
-    source(".github/workflows/aws-release.yml"),
   ]);
 
+  const archivedGuide = await source("docs/archive/deployment/AWS_DEPLOYMENT.md");
+  assert.match(archivedGuide, /Historical reference only/);
   assert.match(compose, /image: \$\{NODEZUNO_IMAGE:\?/);
   assert.match(compose, /pull_policy: missing/);
   assert.match(compose, /\/opt\/nodezuno\/data:\/var\/lib\/nodezuno:ro/);
@@ -702,8 +703,14 @@ test("AWS production deployment is immutable, secret-isolated, and recoverable",
     identity,
     /repo:\$\{var\.github_repository\}:environment:\$\{var\.github_environment\}/,
   );
-  assert.match(release, /steps\.scan\.outputs\.digest/);
-  assert.match(release, /platform\.architecture == "arm64"/);
+
+});
+
+test("free-tier policy keeps the AWS release workflow disabled and absent", async () => {
+  const { access } = await import("node:fs/promises");
+  await assert.rejects(
+    access(new URL("../.github/workflows/aws-release.yml", import.meta.url)),
+  );
 });
 
 test("AWS launch stack omits premature managed infrastructure", async () => {
