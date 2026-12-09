@@ -232,7 +232,7 @@ export async function createNodezunoAuth(
           }),
       }),
       {
-        id: "nodezuno-email-free-auth",
+        id: "nodezuno-wallet-identity-guard",
         hooks: {
           before: [
             {
@@ -244,8 +244,8 @@ export async function createNodezunoAuth(
                   "email" in context.body
                 ) {
                   throw APIError.fromStatus("BAD_REQUEST", {
-                    message: "Email identity claims are not accepted.",
-                    code: "EMAIL_IDENTITY_DISABLED",
+                    message: "Untrusted identity claims are not accepted.",
+                    code: "UNTRUSTED_IDENTITY_CLAIM",
                   });
                 }
               }),

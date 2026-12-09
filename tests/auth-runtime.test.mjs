@@ -17,7 +17,7 @@ import {
 const localOrigin = "http://localhost:3000";
 const authSecret = "auth-runtime-test-secret-with-more-than-32-characters";
 
-test("authentication configuration disables email and social sign-in", async () => {
+test("authentication configuration disables password and social sign-in", async () => {
   const authSource = await readFile(
     new URL("../lib/server/auth.ts", import.meta.url),
     "utf8",
@@ -25,7 +25,7 @@ test("authentication configuration disables email and social sign-in", async () 
   assert.match(authSource, /emailAndPassword:\s*\{\s*enabled:\s*false\s*\}/);
   assert.match(authSource, /socialProviders:\s*\{\}/);
   assert.doesNotMatch(authSource, /emailDomainName/);
-  assert.match(authSource, /EMAIL_IDENTITY_DISABLED/);
+  assert.match(authSource, /UNTRUSTED_IDENTITY_CLAIM/);
   assert.doesNotMatch(authSource, /sendVerificationEmail|sendResetPassword|ZOHO_SMTP/);
 });
 
@@ -254,27 +254,28 @@ test("wallet-only authentication works with EVM and Solana", async () => {
     });
     assert.ok(session?.user.id);
 
-    const emailClaimNonce = await authRequest(auth, "/siwe/nonce", {});
-    const emailClaimIssuedAt = new Date();
-    const emailClaimMessage = createSiweMessage({
+    const identityClaimNonce = await authRequest(auth, "/siwe/nonce", {});
+    const identityClaimIssuedAt = new Date();
+    const identityClaimMessage = createSiweMessage({
       address: evm.address,
       chainId: 1,
       domain: "localhost:3000",
       scheme: "http",
-      nonce: emailClaimNonce.payload.nonce,
+      nonce: identityClaimNonce.payload.nonce,
       uri: localOrigin,
       version: "1",
-      issuedAt: emailClaimIssuedAt,
-      expirationTime: new Date(emailClaimIssuedAt.getTime() + 5 * 60 * 1000),
+      issuedAt: identityClaimIssuedAt,
+      expirationTime: new Date(identityClaimIssuedAt.getTime() + 5 * 60 * 1000),
     });
-    const emailClaimSignature = await evm.signMessage({ message: emailClaimMessage });
-    const emailClaimLogin = await authRequest(auth, "/siwe/verify", {
-      message: emailClaimMessage,
-      signature: emailClaimSignature,
+    const identityClaimSignature = await evm.signMessage({ message: identityClaimMessage });
+    const identityClaimLogin = await authRequest(auth, "/siwe/verify", {
+      message: identityClaimMessage,
+      signature: identityClaimSignature,
       email: "claim@example.com",
     });
-    assert.equal(emailClaimLogin.response.status, 400);
-    assert.equal(emailClaimLogin.payload.code, "EMAIL_IDENTITY_DISABLED");
+    assert.equal(identityClaimLogin.response.status, 400);
+    assert.equal(identityClaimLogin.payload.code, "UNTRUSTED_IDENTITY_CLAIM");
+    assert.equal(identityClaimLogin.payload.message, "Untrusted identity claims are not accepted.");
 
     const evmReplay = await authRequest(auth, "/siwe/verify", {
       message: evmMessage,
