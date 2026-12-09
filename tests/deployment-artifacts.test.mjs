@@ -49,12 +49,13 @@ test("production image uses the locked workspace policy and a non-root runtime",
 });
 
 test("Cloudflare bindings have one authoritative configuration source", async () => {
-  const [wranglerSource, vite, packageSource, artifactVerifier, continuousIntegration] = await Promise.all([
+  const [wranglerSource, vite, packageSource, artifactVerifier, continuousIntegration, releaseGuard] = await Promise.all([
     source("wrangler.jsonc"),
     source("vite.config.ts"),
     source("package.json"),
     source("scripts/verify-cloudflare-artifact.mjs"),
     source(".github/workflows/ci.yml"),
+    source("scripts/cloudflare-release.mjs"),
   ]);
   const wrangler = JSON.parse(wranglerSource);
   const d1Bindings = (wrangler.d1_databases ?? []).map(
@@ -72,11 +73,15 @@ test("Cloudflare bindings have one authoritative configuration source", async ()
   assert.deepEqual(wrangler.routes, [
     { pattern: "nodezuno.com", custom_domain: true },
   ]);
-  assert.equal(wrangler.observability.enabled, true);
+  assert.equal(wrangler.observability.enabled, false);
   assert.equal(wrangler.observability.redact_query_string, true);
+  assert.equal(wrangler.observability.logs.enabled, false);
   assert.equal(wrangler.observability.logs.invocation_logs, false);
   assert.equal(wrangler.observability.logs.head_sampling_rate, 0.1);
   assert.equal(wrangler.observability.traces.enabled, false);
+  assert.match(releaseGuard, /config\.observability\?\.enabled === false/);
+  assert.match(releaseGuard, /config\.observability\?\.logs\?\.enabled === false/);
+  assert.match(releaseGuard, /config\.observability\?\.traces\?\.enabled === false/);
   assert.equal(wrangler.vars.NODEZUNO_LEGAL_LAUNCH_APPROVED, "false");
   assert.equal(wrangler.vars.NODEZUNO_STABLECOIN_PAYMENT_MODE, "disabled");
   assert.match(vite, /command === "build" \? \{ secrets: \{ required: \[\] \} \}/);

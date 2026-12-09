@@ -63,6 +63,9 @@ function assertTargetConfig(config) {
   );
   const vars = config.vars ?? {};
   const safeLaunchDefaults =
+    config.observability?.enabled === false &&
+    config.observability?.logs?.enabled === false &&
+    config.observability?.traces?.enabled === false &&
     vars.NODEZUNO_LOCAL_PREVIEW === "false" &&
     vars.NODEZUNO_PUBLIC_INDEXING === "false" &&
     vars.NODEZUNO_LEGAL_LAUNCH_APPROVED === "false" &&
