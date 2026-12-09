@@ -6,7 +6,7 @@ retired RPC, node, explorer, gRPC, or developer-workspace products.
 
 ## Service boundaries
 
-- Public informational pages run through the Cloudflare Worker. There are no email, sales, press, or general enquiry channels. Signed-in accounts can submit scoped engagement requests and private disclosure reports through the customer workspace; acceptance and active testing still require separate review and authorization.
+- Public informational pages run through the Cloudflare Worker. There are no sales, press, or general enquiry channels. Signed-in accounts can submit scoped engagement requests and private disclosure reports through the customer workspace; acceptance and active testing still require separate review and authorization.
 - D1 stores accounts, retained legacy engagement records, payment history,
   status content, and administrative history.
 - Private R2 stores finalized deliverables. The Worker authorizes downloads.
@@ -67,7 +67,7 @@ deployed, monitored, and supported by current evidence.
   amount, success, and finality, then record the manual decision.
 - Never request a seed phrase, private key, transaction signature, or wallet
   approval.
-- Do not ask a customer to resend while a transfer is unresolved. Handle any
+- Do not ask a customer to resubmit while a transfer is unresolved. Handle any
   duplicate, wrong-network, wrong-token, late, or mismatched transfer as an
   operator case.
 - Do not begin a new assessment until a dedicated engagement workflow records

@@ -103,12 +103,20 @@ pnpm exec wrangler whoami
 The production D1 database is `nodezuno-production` in APAC with ID
 `e3b0411c-c751-4fbb-8e81-34fd1e607ca5`. Wrangler and the Cloudflare account
 have been verified against this identity. The production database contains
-the application schema through migration `0045`, applied on December 9, 2026. The private
-`nodezuno-deliverables` R2 bucket already exists. As checked on December 9,
-2026, D1 was 1,171,456 bytes and its prior 24-hour usage was 25,175 rows read
-and 1,014 rows written; R2 contained no objects or stored bytes. The public
-domain and Worker route are active. Confirm current state before future
-releases because usage and configuration can change.
+the application schema through migration `0045`, applied on December 9, 2026.
+The private `nodezuno-deliverables` R2 bucket already exists. A later Wrangler
+check on December 9 reported 65 D1 tables and a database size of about 1.3 MiB.
+The public domain and Worker route are active. Confirm current state before
+future releases because usage and configuration can change.
+
+The December 9 Cloudflare account review showed Workers Free active and the
+`nodezuno.com` zone on Free Plan. Cloudflare R2 uses a monthly free allowance
+for Standard storage and operations, with usage-based billing beyond it. The
+billable-usage view showed R2 operations within the included allowance; that
+view did not show storage volume, so check bucket storage before enabling
+uploads. Account invoices can include registrar transfer or renewal charges;
+classify those separately from Worker, D1, and R2 usage. [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
+documents the free allowance and usage rates.
 
 The ten migrations `0036` through `0045` are applied. Migration `0045` adds
 engagement-specific access roles. A verified encrypted pre-migration export and
@@ -165,7 +173,7 @@ off on Free. Do not flip the mode to `ethereum_mainnet` to make the manual flow
 work. `disabled` is the emergency switch that stops new payment instructions.
 Manual crypto acceptance still requires the owner to confirm the applicable
 legal, tax, and customer-disclosure requirements before taking real payments.
-Email and general enquiry channels are unavailable. Authenticated engagement
+General enquiry channels are unavailable. Authenticated engagement
 requests and vulnerability disclosures stay inside the customer workspace.
 Historical D1 contact records remain preserved. No outbound communication
 service is configured.
