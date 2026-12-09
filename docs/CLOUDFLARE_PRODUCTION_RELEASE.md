@@ -16,6 +16,15 @@ it for local secrets, runs lint and type checks, and runs Wrangler's dry-run.
 It does not run the automated test suite locally. CI must be green before the
 production command is acknowledged.
 
+Wrangler strict mode remains enabled for production deployments. If an
+existing Worker was last modified through Cloudflare's script API, Wrangler
+strict mode refuses the upload. First compare its live bindings, variables,
+routes, domains, and privacy settings with the reviewed configuration. Only
+after they match, use the manual workflow's separate script-API adoption
+confirmation for a no-route bootstrap; that exception disables strict mode for
+that bootstrap command only. The production deploy continues to use strict
+mode.
+
 Cloudflare inspection on December 9, 2026 confirmed the active `nodezuno.com`
 zone, the `nodezuno-production` D1 database
 (`e3b0411c-c751-4fbb-8e81-34fd1e607ca5`), and the private
