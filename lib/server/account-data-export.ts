@@ -563,8 +563,7 @@ export async function buildAccountDataExport(options: {
       ORDER BY e.created_at DESC, e.id DESC LIMIT ?`)
       .bind(accountId, accountId, accountDataExportLimits.securityEngagements + 1),
     database.prepare(`SELECT ev.id, ev.engagement_id AS engagementId,
-        ev.event_type AS eventType, ev.actor_email AS actorEmail,
-        ev.detail_json AS detailJson, ev.created_at AS createdAt
+        ev.event_type AS eventType, ev.created_at AS createdAt
       FROM security_engagement_events ev
       JOIN security_engagements e ON e.id = ev.engagement_id
       JOIN security_projects p ON p.id = e.project_id
@@ -811,10 +810,13 @@ export async function buildAccountDataExport(options: {
       createdAt: isoTimestamp(Number(row.createdAt)),
       updatedAt: isoTimestamp(Number(row.updatedAt)),
     })),
+    // Engagement timelines are shared with assigned organization members. Keep
+    // exports aligned with the customer engagement view: internal qualification
+    // notes, staff identity, and agreement references stay private.
     securityEngagementEvents: securityEngagementEvents.rows.map((row) => ({
-      ...row,
-      eventData: typeof row.detailJson === "string" ? safelyParseJson(row.detailJson) : {},
-      detailJson: undefined,
+      id: row.id,
+      engagementId: row.engagementId,
+      eventType: row.eventType,
       createdAt: isoTimestamp(Number(row.createdAt)),
     })),
     securityEngagementArtifacts: securityEngagementArtifacts.rows.map((row) => ({
