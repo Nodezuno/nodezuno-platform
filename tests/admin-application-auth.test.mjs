@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { createSiweMessage } from "viem/siwe";
 import { requireAdminRequest } from "../lib/server/admin.ts";
 import { createNodezunoAuth } from "../lib/server/auth.ts";
@@ -11,12 +11,8 @@ import { closeSqliteDatabase } from "../lib/server/sqlite-database.ts";
 import { migrateSqlite } from "../scripts/migrate-sqlite.mjs";
 
 const localOrigin = "http://localhost:3000";
-const administrator = privateKeyToAccount(
-  "0x59c6995e998f97a5a0044976f7ad3f3b66c4c35f06bd5f61e92dca5dcf9e85c5",
-);
-const ordinary = privateKeyToAccount(
-  "0x8b3a350cf5c34c9194ca3a545d8c6a7d8e7a8701234567890123456789012345",
-);
+const administrator = privateKeyToAccount(generatePrivateKey());
+const ordinary = privateKeyToAccount(generatePrivateKey());
 const managedEnvironment = [
   "BETTER_AUTH_SECRET",
   "BETTER_AUTH_URL",

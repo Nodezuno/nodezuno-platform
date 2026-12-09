@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { createSignInMessage } from "@solana/wallet-standard-util";
 import bs58 from "bs58";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { createSiweMessage } from "viem/siwe";
 
 const base = normalizeLocalOrigin(
@@ -20,9 +20,7 @@ const disabledEmailSignup = await postAuth("/sign-up/email", {
 });
 assert.notEqual(disabledEmailSignup.response.status, 200, "Email signup must remain disabled.");
 
-const evm = privateKeyToAccount(
-  "0x59c6995e998f97a5a0044976f7ad3f3b66c4c35f06bd5f61e92dca5dcf9e85c5",
-);
+const evm = privateKeyToAccount(generatePrivateKey());
 // Better Auth's SIWE nonce endpoint accepts an empty strict body.
 const evmNonce = await postAuth("/siwe/nonce", {});
 assert.equal(evmNonce.response.status, 200, JSON.stringify(evmNonce.payload));
