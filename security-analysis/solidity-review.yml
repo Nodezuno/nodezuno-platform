@@ -80,3 +80,18 @@ rules:
       nodezuno_category: lifecycle
       nodezuno_confidence: low
       nodezuno_kind: manual_review_candidate
+
+  - id: nodezuno.solidity.unchecked-token-transfer-review
+    languages: [solidity]
+    message: "Manual review candidate: ERC-20 transfer or transferFrom appears without visible return-value handling. Check token compatibility and safe-transfer wrappers."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $TOKEN.transfer(...);
+          - pattern: $TOKEN.transferFrom(...);
+      - pattern-not-inside: require($TOKEN.transfer(...), ...);
+      - pattern-not-inside: require($TOKEN.transferFrom(...), ...);
+    metadata:
+      nodezuno_category: token_integration
+      nodezuno_confidence: low
+      nodezuno_kind: manual_review_candidate

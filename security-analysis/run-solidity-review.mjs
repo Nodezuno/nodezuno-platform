@@ -36,7 +36,7 @@ const ecosystems = {
     label: "Solidity",
     extension: ".sol",
     rulesFile: "solidity-review.yml",
-    ruleSet: "Nodezuno Solidity review candidates v2",
+    ruleSet: "Nodezuno Solidity review candidates v3",
     supportedRuleIds: [
       "nodezuno.solidity.tx-origin-review",
       "nodezuno.solidity.delegatecall-review",
@@ -46,6 +46,7 @@ const ecosystems = {
       "nodezuno.solidity.packed-encoding-review",
       "nodezuno.solidity.unchecked-arithmetic-review",
       "nodezuno.solidity.selfdestruct-review",
+      "nodezuno.solidity.unchecked-token-transfer-review",
     ],
     limitations: "Dependencies, compiler behavior, tests, economic assumptions, generated files, and other languages are outside this pass.",
   },
