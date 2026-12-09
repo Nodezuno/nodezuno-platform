@@ -194,10 +194,10 @@ function requireFlag(flag, message) {
   if (!process.argv.includes(flag)) throw new Error(message);
 }
 
-function deploy(config = generatedConfig) {
-  const result = run("pnpm", [
-    "exec", "wrangler", "deploy", "--config", path.relative(repositoryRoot, config), "--strict",
-  ]);
+function deploy(config = generatedConfig, { strict = true } = {}) {
+  const args = ["exec", "wrangler", "deploy", "--config", path.relative(repositoryRoot, config)];
+  if (strict) args.push("--strict");
+  const result = run("pnpm", args);
   if (result.status !== 0) throw new Error("Wrangler deployment failed. Check the Cloudflare dashboard before retrying.");
 }
 
@@ -254,6 +254,11 @@ async function main() {
     return;
   }
 
+  const allowScriptApiAdoption = process.argv.includes("--allow-script-api-adoption");
+  if (allowScriptApiAdoption && action !== "bootstrap") {
+    throw new Error("--allow-script-api-adoption is available only for the no-route bootstrap operation.");
+  }
+
   if (action === "bootstrap") {
     requireFlag("--confirm-bootstrap", "Bootstrap deploy creates the Worker script without its production domain route. Pass --confirm-bootstrap only after reviewing the release guide.");
   } else {
@@ -274,7 +279,10 @@ async function main() {
       process.stdout.write("Checking the no-route bootstrap configuration with Wrangler.\n");
       dryRun(config);
       process.stdout.write("Creating the Worker without a public route or scheduled jobs so secrets can be configured safely.\n");
-      deploy(config);
+      if (allowScriptApiAdoption) {
+        process.stdout.write("Adopting the existing script-API-managed Worker after its live bindings, variables, and no-route state were verified against the reviewed configuration.\n");
+      }
+      deploy(config, { strict: !allowScriptApiAdoption });
     });
     process.stdout.write("Bootstrap complete. Add the required secrets and dashboard variables, then run pnpm run preflight:cloudflare before production deployment.\n");
     return;
